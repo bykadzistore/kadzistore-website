@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KADZI STORE Admin · V15.13.04</title>
+
+<style>
+:root{color-scheme:dark;--bg:#090909;--panel:#151515;--line:#292929;--red:#ef3434;--muted:#999;--green:#37c978;--yellow:#f3b544}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f5f5;font:14px Inter,system-ui,Arial,sans-serif}
+header{padding:18px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#090909;z-index:3}
+.logo{font-weight:900;letter-spacing:1px;font-size:20px}.logo b{color:var(--red)}.tag{font-size:11px;color:var(--muted)}
+main{max-width:900px;margin:auto;padding:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px}
+.stat,.order{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:21px;margin-top:5px}
+.filters{display:flex;gap:7px;overflow:auto;padding:3px 0 12px}.filters button{white-space:nowrap}
+button{border:1px solid var(--line);background:#202020;color:white;border-radius:9px;padding:9px 12px;font-weight:650;cursor:pointer}
+button.primary{background:var(--red);border-color:var(--red)}button.good{background:#145d37;border-color:#145d37}button.warn{background:#684715;border-color:#684715}
+button:disabled{opacity:.5;cursor:wait}.order{margin:9px 0}.top{display:flex;justify-content:space-between;gap:10px}.number{font-weight:800;font-size:16px}.status{font-size:11px;border-radius:20px;padding:5px 8px;background:#333;white-space:nowrap}.status.awaiting_fulfillment{color:#f5f6fa;border:1px solid #ffffff38;background:#ffffff0b}.status.processing{color:var(--yellow);border:1px solid #f3b54455;background:#f3b54412}.status.in_delivery,.status.delivering,.status.shipping{color:#80baff;border:1px solid #80baff55;background:#80baff12}.status.fulfilled{color:var(--green);border:1px solid #37c97855;background:#37c97812}.status.refunded,.status.cancelled{color:#ff8585;border:1px solid #ff858555;background:#ff858512}
+.meta{color:var(--muted);font-size:12px;line-height:1.6;margin:9px 0}.price{font-weight:800;font-size:17px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.empty,.notice{padding:24px;text-align:center;color:var(--muted);background:var(--panel);border-radius:12px}
+.error{color:#ff8585}.refresh{font-size:12px;color:var(--muted)}.hide{display:none}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}.tabs button{min-width:0;white-space:normal}.tabs button.primary{background:linear-gradient(135deg,#f33d52,#c9233c)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px;margin:10px 0}
+.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:12px;color:var(--muted)}
+input:not([type="checkbox"]):not([type="hidden"]){width:100%;min-width:0;min-height:46px;background:#141418;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:11px 13px;color:#f5f5f5;font:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+input::placeholder{color:#777b86}input:focus{border-color:#d93668;box-shadow:0 0 0 3px #d9366825,0 0 18px #d9366818}
+input[type="checkbox"]{accent-color:#d93668}
+.dropdown{position:relative}.dropdown-menu{display:none;position:absolute;z-index:8;top:calc(100% + 6px);left:0;right:0;padding:5px;background:#17171c;border:1px solid rgba(255,255,255,.12);border-radius:12px;box-shadow:0 14px 35px #000b;max-height:220px;overflow:auto}.dropdown.open .dropdown-menu{display:block}.dropdown-option{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:10px;color:#eee}.dropdown-option:hover,.dropdown-option.active{background:#d9366822;color:#ff8aa9}.product{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px;margin:9px 0}
+.product-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.muted{color:var(--muted);font-size:12px;line-height:1.5}
+.planline{padding:7px 0;border-top:1px solid var(--line);font-size:12px}
+@media(max-width:480px){.stats{grid-template-columns:repeat(3,1fr)}.stat{padding:10px}.stat strong{font-size:17px}.order{padding:11px}}
+
+/* KADZI STORE V8 · Glass Hybrid admin */
+:root{--bg:#08070c;--panel:#151019;--line:#ffffff24;--red:#ff2947;--green:#ff5b72;--muted:#aaa2b0}
+body{background:radial-gradient(ellipse at 10% 0%,#e51e3c25,transparent 36%),linear-gradient(150deg,#08070c,#120a12 55%,#08070c);background-attachment:fixed}
+header{background:#0b080de0!important;border-bottom:1px solid #ffffff22!important;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.logo b{color:#ff2947!important}.tabs{background:#ffffff08;border:1px solid #ffffff1e;border-radius:17px;padding:6px;backdrop-filter:blur(18px)}
+button{border-radius:13px!important;transition:transform .2s,filter .2s,box-shadow .2s}button.primary{background:linear-gradient(110deg,#ff2947,#c70d30)!important;border-color:#ff6578!important;box-shadow:0 7px 20px #ff183a36,inset 0 1px #ffffff44}
+.panel,.order,.product,.stat{background:linear-gradient(145deg,#ffffff13,#ffffff05 60%,#ff233b0b)!important;border:1px solid #ffffff24!important;border-radius:19px!important;box-shadow:0 12px 30px #0006,inset 0 1px #ffffff18;backdrop-filter:blur(18px) saturate(135%);-webkit-backdrop-filter:blur(18px) saturate(135%)}
+input,textarea,select{background:#0c0911!important;border:1px solid #ffffff2b!important;border-radius:12px!important;color:#fff!important}input:focus,textarea:focus,select:focus{outline:1px solid #ff4962;box-shadow:0 0 0 3px #ff29471c}
+.status{border:1px solid #ff52633a;background:#ff294714;color:#ff8292}.announcement-editor{border-color:#ff52636b!important}.announcement-button-fields{padding:13px;border:1px solid #ffffff20;border-radius:15px;background:#ffffff08;margin:14px 0}.announcement-button-fields>b{display:block;margin-bottom:5px}.ann-button-row{display:grid;grid-template-columns:70px 1fr;gap:7px;align-items:center;margin-top:10px}.ann-button-row span{font-size:11px;color:#ff8292;font-weight:850}.ann-button-row input:last-child{grid-column:2}.ann-preview{display:flex;gap:12px;align-items:flex-start}.ann-preview img{width:86px;height:70px;object-fit:cover;border-radius:11px;border:1px solid #ffffff2a}.ann-preview-content{flex:1;min-width:0}.ann-meta{font-size:10px;color:#ff8292;font-weight:900;letter-spacing:1px;margin:4px 0}.actions button{min-height:39px}
+@media(max-width:480px){.ann-button-row{grid-template-columns:1fr}.ann-button-row input:last-child{grid-column:1}.tabs{gap:5px}}
+
+.glass-dropdown .dropdown-menu{background:linear-gradient(145deg,#211723f2,#100d17f5);border:1px solid #ffffff35;backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:0 18px 45px #000b,inset 0 1px #ffffff20;border-radius:15px;padding:7px}.glass-dropdown .dropdown-option{border-radius:10px;padding:12px}.glass-dropdown .dropdown-option.active,.glass-dropdown .dropdown-option:hover{background:linear-gradient(110deg,#ff29472c,#b20f3020);color:#ff9aaa}.bulk-check{accent-color:#ff2947;width:18px;height:18px}.notice-pill{display:inline-flex;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#f3b54420;color:#ffd17b;border:1px solid #f3b54455}.audit-row{padding:12px 0;border-bottom:1px solid #ffffff16}.file-pick{display:block;width:100%;padding:12px;border:1px dashed #ffffff44;border-radius:13px;background:#ffffff08;color:#ddd}.modal-backdrop{position:fixed;inset:0;background:#000b;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}.modal-card{width:min(100%,520px);max-height:90vh;overflow:auto;background:linear-gradient(145deg,#211723,#100d17);border:1px solid #ffffff30;border-radius:20px;padding:16px;box-shadow:0 20px 70px #000c}.hide{display:none!important}
+
+/* KADZI STORE ADMIN PERFORMANCE: preserve glass panels, reduce expensive blur on phones/tablets. */
+@media (pointer:coarse) and (max-width:900px){
+ header,.tabs,.panel,.order,.product,.stat,.glass-dropdown .dropdown-menu{
+  -webkit-backdrop-filter:blur(12px) saturate(135%) !important;
+  backdrop-filter:blur(12px) saturate(135%) !important;
+ }
+}
+
+.market-admin-card{border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0;background:#141821}
+.market-admin-card h3{margin:0 0 7px;font-size:15px}.market-admin-card p{margin:5px 0;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.market-admin-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.market-admin-actions button{min-width:110px}
+.market-admin-message{padding:9px 11px;border-radius:11px;background:#1a202a;margin:7px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}.market-admin-message.mine{background:#19372b;margin-left:18px}
+/* V15.10.22 support message types */ .market-admin-message.system{background:rgba(125,135,150,.13);border:1px solid rgba(160,170,185,.35)}.market-admin-message.delivery{background:rgba(40,150,110,.12);border:1px solid rgba(70,190,145,.35)}
+
+#marketAdminChatOverlay{position:fixed;inset:0;z-index:100;background:#07060beF;backdrop-filter:blur(20px);display:flex;flex-direction:column;padding:12px;}
+#marketAdminChatOverlay.hide{display:none!important}.market-chat-head{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px;border-bottom:1px solid #ffffff20}.market-chat-title{font-weight:850;font-size:16px}.market-chat-sub{font-size:11px;color:var(--muted);margin-top:4px}.market-chat-feed{flex:1;min-height:0;overflow:auto;padding:12px 3px;display:flex;flex-direction:column;gap:8px}.market-chat-msg{max-width:min(88%,600px);align-self:flex-start;background:#1b1721;border:1px solid #ffffff16;padding:11px 13px;border-radius:15px 15px 15px 4px;white-space:pre-wrap;overflow-wrap:anywhere}.market-chat-msg.mine{align-self:flex-end;background:#35202a;border-color:#ff294733;border-radius:15px 15px 4px 15px}.market-chat-msg.system{align-self:center;max-width:96%;background:#ffffff0a;border-color:#ffffff20;text-align:center;font-size:12px}.market-chat-msg.delivery{border-color:#37c97855;background:#153126}.market-chat-msg small{display:block;color:#a99fac;font-size:10px;margin-top:7px}.market-chat-msg img{display:block;max-width:min(100%,280px);border-radius:10px;margin-top:8px}.market-chat-compose{display:flex;gap:8px;padding-top:10px;border-top:1px solid #ffffff20;align-items:flex-end}.market-chat-compose textarea{flex:1;min-width:0;max-height:120px;resize:vertical;border-radius:14px;padding:12px;background:#0c0911;border:1px solid #ffffff2b;color:white;font:inherit}.market-chat-compose button{min-height:45px}.market-admin-card .market-admin-actions button{min-width:0}
+
+
+/* KDSbot searchable selectors */
+.supplier-picker{position:relative;width:100%}
+.supplier-picker>input[type="search"]{width:100%;box-sizing:border-box;min-height:48px;padding:12px 42px 12px 14px;border-radius:13px;border:1px solid var(--border,#ffffff26);background:var(--input,#100d15);color:var(--text,#fff);font:inherit;font-size:14px;outline:none}
+.supplier-picker>input[type="search"]:focus{border-color:#ff365d;box-shadow:0 0 0 2px #ff365d22}
+.supplier-picker-list{display:none;position:absolute;z-index:50;top:calc(100% + 6px);left:0;right:0;max-height:260px;overflow:auto;background:#17131d;border:1px solid #ffffff24;border-radius:13px;box-shadow:0 14px 35px #0009;padding:5px}
+.supplier-picker.open .supplier-picker-list{display:block}
+.supplier-picker-option{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-radius:9px;background:transparent;color:#f7f4fa;font:inherit;font-size:13px;line-height:1.4;cursor:pointer}
+.supplier-picker-option:hover,.supplier-picker-option:focus{background:#ffffff12;outline:none}
+.supplier-picker-option small{display:block;color:#aaa1b1;font-size:11px;margin-top:3px}
+.supplier-picker-empty{padding:14px 12px;color:#aaa1b1;font-size:13px}
+#KDSbotPlanSelected,#KDSbotProductSelected{display:block;margin-top:6px;font-size:11px}
+body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#adminApp{display:none!important}</style><style>#inventoryTab,#inventorySection,[data-admin-section='inventorySection']{display:none!important}</style></head>
+<body class="kds-admin-locked">
+<header><div><div class="logo"><b>KD</b>S ADMIN</div><div class="tag">Панель управления магазином</div></div><div class="actions" style="margin:0"><button id="backToStore">← В магазин</button><button id="reload">↻ Обновить</button></div></header>
+<main>
+<div class="tabs"><button id="ordersTab" class="primary">Заказы</button><button id="productsTab">Товары</button><button id="inventoryTab">Склад</button><button id="announcementsTab">Объявления</button><button id="gamesTab">Игры</button><button id="analyticsTab">Аналитика</button><button id="auditTab">Журнал</button><button id="marketplaceTab">Маркетплейс</button><button id="mediaPartnersTab">Медиа-партнёрство</button><button id="amlTab">AML</button><button id="withdrawalsTab">Выводы</button><button id="sanctionsTab">Наказания</button><button id="supplierTab">KDSbot</button><button id="KDSoxideTab">KDSoxide</button></div>
+<section id="ordersSection">
+<div class="stats"><div class="stat"><small>Новые</small><strong id="sNew">—</strong></div><div class="stat"><small>В работе</small><strong id="sWork">—</strong></div><div class="stat"><small>Выполнено</small><strong id="sDone">—</strong></div></div>
+<section class="panel" id="orderSearchPanel"><div class="number">Поиск заказов</div><div class="muted">Номер заказа, ник KADZI, KADZI ID, Telegram ID / username или товар.</div><div class="actions" style="align-items:center"><input id="orderSearch" placeholder="Номер, ник KADZI, KDS-…, Telegram ID или @username" style="flex:1;min-width:180px"><button class="primary" id="orderSearchBtn">Найти</button><button id="orderSearchClear">Сбросить</button></div><div id="orderSearchResult" class="muted"></div></section>
+<section class="order" style="margin:0 0 16px">
+  <div class="number">Баланс пользователей</div>
+  <div class="meta">Поиск по нику KADZI, KADZI ID, Telegram ID, @username или имени. Все идентификаторы видны только администратору.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <input id="userSearch" placeholder="KADZI ник, KDS-…, Telegram ID или @username" style="flex:1;min-width:190px">
+    <button class="primary" id="userFind">Найти</button>
+  </div>
+  <div id="userResult" style="margin-top:12px"></div>
+</section>
+<section class="panel" id="adminUsersPanel">
+  <div class="number">Пользователи</div><div class="muted">Показывает никнеймы KADZI и закрытые идентификаторы аккаунтов. Поиск доступен по любому из них.</div>
+  <div class="actions"><button id="loadRecentUsers">Последние пользователи</button></div>
+  <div id="adminUsersResult" style="margin-top:10px"></div>
+</section>
+<section class="panel" id="adminWalletHistoryPanel">
+  <div class="number">История пополнений и списаний через админку</div><div class="muted">Все ручные операции привязаны к постоянному аккаунту KADZI STORE. Нажми «Открыть пользователя», чтобы перейти к его профилю и истории.</div>
+  <div class="actions"><button class="primary" id="reloadAdminWalletHistory">↻ Обновить историю</button></div>
+  <div id="adminWalletHistory" style="margin-top:10px"></div>
+</section>
+<div class="filters" id="filters">
+<button data-filter="all" class="primary">Все</button><button data-filter="awaiting_fulfillment">Оплачено</button><button data-filter="processing">В обработке</button><button data-filter="in_delivery">В доставке</button><button data-filter="fulfilled">Выполнены</button><button data-filter="refunded">Возвраты</button>
+</div>
+<div class="refresh" id="updated">Загрузка заказов…</div><div id="orders"></div>
+</section>
+<section id="mediaPartnersSection" class="hide">
+ <div class="panel"><div class="number">Медиа-партнёрство</div><div class="muted">Управление партнёрами, охватами, уровнями и комиссионными. Вывод средств партнёры оформляют самостоятельно через Финансы.</div>
+  <div id="mediaAdminStats" class="stats" style="margin-top:12px"><div class="stat"><small>Партнёры</small><strong>—</strong></div><div class="stat"><small>Начислено партнёрам</small><strong>—</strong></div><div class="stat"><small>Заморожено · 48 ч.</small><strong>—</strong></div></div>
+  <div class="actions"><button class="primary" id="mediaAdminReload">↻ Обновить</button><button id="mediaAdminExport">Экспорт CSV</button></div>
+  <div class="panel" style="margin-top:12px"><div class="number">Полная информация пользователя</div><div class="actions"><input id="mediaAdminLookupId" inputmode="text" autocomplete="off" placeholder="KADZI ник, KDS-…, Telegram ID или @username" style="flex:1;min-width:170px"><button class="primary" id="mediaAdminLookup">Найти</button></div><div id="mediaAdminLookupResult" class="muted" style="margin-top:10px"></div></div>
+ </div>
+ <div class="panel"><div class="number" id="mediaAdminFormTitle">Добавить партнёра</div><div class="muted">Можно указать ник KADZI, KADZI ID, Telegram ID или @username. Данные отображаются только в админке.</div>
+  <div class="field"><label>Пользователь (любой идентификатор)</label><input id="mediaAdminUser" placeholder="KADZI ник, KDS-…, Telegram ID или @username"></div>
+  <div class="muted" style="margin:8px 0">Вознаграждение партнёра: 1% / 2% / 3% от полной суммы подтверждённой сделки, а не от комиссии площадки.</div><div class="actions"><select id="mediaAdminTier"><option value="START">START · 1% от сделки</option><option value="PRO">PRO · 2% от сделки</option><option value="VIP">VIP · 3% от сделки</option></select><input id="mediaAdminViews" type="number" min="0" placeholder="Просмотры / 30 дней (START без порога)"></div>
+  <div class="field"><label>Ссылка на канал / медиа-аккаунт</label><input id="mediaAdminAccount" placeholder="https://t.me/... или ссылка на канал"></div>
+  <div class="field"><label>Заметка администратора (необязательно)</label><input id="mediaAdminNote" placeholder="Комментарий / детали проверки"></div>
+  <div class="actions"><button class="primary" id="mediaAdminAdd">Добавить партнёра</button><button id="mediaAdminCancelEdit" class="hide">Отмена редактирования</button></div><div id="mediaAdminMsg" class="muted" style="margin-top:8px"></div><input id="mediaAdminEditId" type="hidden">
+ </div>
+ <div class="panel"><div class="number">Партнёры</div><div class="actions"><input id="mediaAdminSearch" placeholder="Поиск по нику KADZI, KDS ID, @username, Telegram ID или каналу" style="flex:1;min-width:180px"><select id="mediaAdminTierFilter"><option value="all">Все уровни</option><option value="START">START</option><option value="PRO">PRO</option><option value="VIP">VIP</option></select><select id="mediaAdminFilter"><option value="all">Все статусы</option><option value="active">Активные</option><option value="paused">Приостановлены</option><option value="review">На проверке</option><option value="disabled">Отключены</option></select></div><div class="actions"><label style="display:flex;align-items:center;gap:6px"><input id="mediaAdminSelectAll" type="checkbox"> Выбрать видимых</label><select id="mediaAdminBulkStatus"><option value="">Массовое действие</option><option value="active">Активировать</option><option value="paused">Приостановить</option><option value="review">На проверку</option><option value="disabled">Отключить</option></select><button id="mediaAdminBulkApply">Применить к выбранным</button></div><div id="mediaAdminPartners" style="margin-top:12px"><div class="notice">Загружаю…</div></div></div>
+ <div class="panel"><div class="number">Заявки на проверку охватов</div><div class="muted">Проверяй ссылку и заявленные просмотры. Подтверждение обновит уровень партнёра согласно порогам.</div><div id="mediaAdminChecks" style="margin-top:10px"><div class="notice">Загрузка…</div></div></div>
+ 
+</section>
+<section id="productsSection" class="hide">
+ <div class="panel">
+  <div class="number">Управление товарами</div>
+  <div class="muted">Добавляй и редактируй товары, тарифы, цены и видимость в магазине.</div>
+  <div class="actions"><button class="primary" id="newProduct">＋ Добавить товар</button><button id="reloadProducts">↻ Обновить список</button></div>
+ </div>
+ <div id="productEditor" class="panel hide">
+  <div class="number" id="editorTitle">Новый товар</div>
+  <input type="hidden" id="pId">
+  <div class="field"><label>Название</label><input id="pName" placeholder="Например, MAGIC VIP"></div>
+   <div class="field"><label>Slug (латиницей, например magic-vip)</label><input id="pSlug" placeholder="magic-vip"></div>
+  <div class="field"><label>Краткое описание</label><input id="pSubtitle" type="text" placeholder="Короткий текст на карточке"></div>
+  <div class="field"><label>Полное описание</label><textarea id="pDescription" rows="4" placeholder="Подробное описание товара"></textarea></div>
+  <div class="field"><label>Особенности (разделяй точкой с запятой)</label><input id="pFeatures" type="text" placeholder="Функция 1; Функция 2"></div>
+  <div class="field"><label>Игра</label><select id="pGame"><option>Oxide Survival Island</option><option>PUBG Mobile</option><option>Standoff 2</option><option>Mobile Legends</option><option>Genshin Impact</option><option>Free Fire</option><option>Counter Flame</option></select></div>
+  <div class="field"><label>Раздел каталога</label><div class="dropdown glass-dropdown"><input id="pSection" type="text" readonly placeholder="Выбери раздел"><div class="dropdown-menu"></div></div></div><div class="field"><label>Подраздел</label><div class="dropdown glass-dropdown"><input id="pSubcategory" type="text" readonly placeholder="Выбери подраздел"><div class="dropdown-menu"></div></div></div>
+  <div class="field"><label>Платформа</label><select id="pPlatform"><option value="Android">Android</option><option value="iOS">iOS</option><option value="PC">PC</option></select></div>
+  <div class="field"><label>Ссылка на изображение (HTTPS)</label><input id="pImage" type="url" placeholder="https://..."></div>
+  <div class="field"><label>Порядок сортировки</label><input id="pSort" type="text" inputmode="numeric" value="0"></div>
+  <div class="field"><label>Тарифы и обычные цены (Название | дни | цена ₽ | on/off)</label><input id="pPlans" type="text" placeholder="1 день | 1 | 255 | on; 7 дней | 7 | 1440 | on"></div>
+  <div class="field"><label>Скидочные цены ₽ (в том же порядке через ;)</label><input id="pDiscounts" type="text" inputmode="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="233; ; "><div class="muted">Оставь поле пустым, чтобы скидок не было. Для отдельных тарифов используй пустые позиции, например: 233; ; 1200. В магазине старая цена будет зачёркнута, рядом появится новая цена и процент скидки. Скидка не активируется, если новая цена не ниже обычной.</div></div>
+  <div class="field"><label>Закупочные цены в рублях ₽ (в том же порядке, через точку с запятой)</label><input id="pCosts" type="text" inputmode="decimal" placeholder="123,2; 410,7; 821,5"><div class="muted">USD пересчитан по курсу ЦБ РФ на 24.11.2026: 1 USD = 82,1488 ₽. При изменении курса суммы можно обновить.</div></div>
+  <div class="field"><label>Статус товара</label><select id="pNoticeStatus"><option value="">Без статуса</option><option value="НА ОБНОВЛЕНИИ">НА ОБНОВЛЕНИИ</option><option value="Ожидает обновления">Ожидает обновления</option><option value="Технические работы">Технические работы</option></select><div class="muted">Статус отображается на карточке и внутри товара. Он не скрывает товар и не отключает покупку.</div></div>
+  <div class="field"><label>Пояснение для покупателей (необязательно)</label><textarea id="pNoticeText" rows="2" maxlength="500" placeholder="Например: товар можно купить сейчас, использование станет доступно после обновления."></textarea></div>
+  <label style="display:flex;gap:8px;align-items:center"><input id="pActive" type="checkbox" checked style="width:auto"> Товар активен</label>
+  <div class="actions"><button class="primary" id="saveProduct">Сохранить товар</button><button id="cancelProduct">Отмена</button></div>
+  <div id="productMsg" class="muted"></div>
+ </div>
+ <div class="panel" id="categoryManager">
+  <div class="number">Категории по играм</div>
+  <div class="muted">Можно создавать разделы, подразделы и платформенные фильтры, редактировать, скрывать и удалять их. Удаление не затрагивает товары и ключи; используемые элементы сначала нужно перенести.</div>
+  <div class="field"><label>Игра для просмотра и управления</label><div class="dropdown glass-dropdown"><input id="categoryGame" type="text" readonly placeholder="Выбери игру"><div class="dropdown-menu"></div></div></div>
+  <label style="display:flex;gap:10px;align-items:center;margin:8px 0 14px"><input id="categoryAllGames" type="checkbox" style="width:auto"> Создать для всех игр, включая скрытые</label>
+  <div class="muted" style="margin-bottom:12px">Элементы каталога не привязаны к конкретному товару. Создай раздел или подраздел здесь, а затем используй его при добавлении любого товара. Название и значение можно вводить вручную.</div>
+  <div class="field"><label>Тип элемента</label><select id="categoryType"><option value="section">Раздел</option><option value="subcategory">Подраздел</option><option value="filter">Фильтр платформы</option></select></div>
+  <div class="field" id="categoryParentWrap"><label>Родительский раздел</label><div class="dropdown glass-dropdown"><input id="categoryParent" type="text" readonly placeholder="Выбери раздел"><div class="dropdown-menu"></div></div></div>
+  <div class="field"><label>Название</label><input id="newCategoryName" maxlength="80" placeholder="Например, Пополнение по ID"></div>
+  <div class="field"><label>Значение для товаров / фильтра</label><input id="newCategoryValue" maxlength="80" placeholder="Можно оставить пустым, тогда будет использовано название"></div>
+  <div class="field"><label>Порядок сортировки</label><input id="categorySort" type="number" min="0" value="100"></div>
+  <input type="hidden" id="categoryEditId">
+  <div class="actions"><button class="primary" id="addCategory">＋ Добавить элемент</button><button id="cancelCategoryEdit" class="hide">Отмена редактирования</button><button id="reloadCategories">↻ Обновить</button></div>
+  <div id="categoryList" class="muted">Загрузка категорий…</div><div id="categoryMsg" class="muted"></div>
+ </div>
+ <div class="panel" id="bulkTools"><div class="number">Массовое управление</div><div class="muted">Выбери товары, чтобы одновременно установить или снять уведомление.</div><div class="actions"><button id="selectAllProducts">Выбрать все</button><button id="clearProductSelection">Снять выбор</button></div><div class="field"><label>Статус уведомления</label><div class="dropdown glass-dropdown"><input id="bulkNoticeStatus" type="text" readonly placeholder="Без уведомления"><div class="dropdown-menu"></div></div></div><div class="field"><label>Текст для покупателей</label><textarea id="bulkNoticeText" rows="3" maxlength="500" placeholder="Игра обновилась. Ключ доступен к покупке и начнёт работать после выхода обновления."></textarea></div><div class="actions"><button class="primary" id="applyBulkNotice">Применить к выбранным</button></div><div id="bulkMsg" class="muted"></div></div><div id="productsList"><div class="notice">Загрузка товаров…</div></div>
+</section>
+<section id="inventorySection" class="hide">
+ <div class="panel">
+  <h2>Содержимое товаров</h2>
+  <p class="muted">Выбери товар и тариф, затем вставь содержимое. Каждая непустая строка будет сохранена как отдельная единица товара.</p>
+  <div class="field"><label>Товар</label><div class="dropdown" data-dropdown="inventoryProduct"><input id="inventoryProduct" type="text" readonly placeholder="Загрузка товаров…"><div class="dropdown-menu"></div></div></div>
+  <div class="field"><label>Тариф</label><div class="dropdown" data-dropdown="inventoryPlan"><input id="inventoryPlan" type="text" readonly placeholder="Сначала выбери товар"><div class="dropdown-menu"></div></div></div>
+  <div class="field"><label>Ключи (разделяй точкой с запятой)</label><input id="inventoryLines" type="text" placeholder="KEY-001-ABCDE; KEY-002-FGHIJ; KEY-003-KLMNO"></div>
+  <div class="meta">Пустые значения игнорируются. Повторяющиеся ключи не добавляются повторно.</div>
+  <div class="actions"><button class="primary" id="saveInventory">Добавить в остатки</button><button id="clearInventory">Очистить поле</button></div>
+  <div id="inventoryMsg" class="meta"></div>
+ </div>
+ <div id="inventoryProductsList"></div>
+</section>
+<section id="announcementsSection" class="hide">
+ <div class="panel"><div class="number">Объявления на главной</div><div class="muted">Создавай новости, редактируй текст и включай или выключай публикацию.</div><div class="actions"><button class="primary" id="newAnnouncement">＋ Новое объявление</button><button id="reloadAnnouncements">↻ Обновить</button></div></div>
+ <div id="announcementEditor" class="panel hide announcement-editor"><div class="number" id="announcementEditorTitle">Новое объявление</div><input type="hidden" id="aId"><div class="field"><label>Формат объявления</label><select id="aType"><option value="card">Компактная карточка</option><option value="banner">Большой баннер</option></select></div><div class="field"><label>Заголовок</label><input id="aTitle" maxlength="120" placeholder="Например, Новое поступление"></div><div class="field"><label>Текст объявления</label><textarea id="aBody" rows="4" maxlength="2000" placeholder="Текст для главной страницы"></textarea></div><div class="field"><label>Изображение (HTTPS, необязательно)</label><input id="aImage" type="url" maxlength="2000" placeholder="https://..."></div><div class="field"><label>Порядок показа (меньше = выше)</label><input id="aSort" type="number" min="0" max="99999" step="1" value="0"></div><div class="announcement-button-fields"><b>Кнопки и ссылки · необязательно</b><div class="muted">Можно добавить до четырёх кнопок. Например, переход в Telegram-канал.</div><div class="ann-button-row"><span>Кнопка 1</span><input id="aBtnLabel1" maxlength="40" placeholder="Текст кнопки"><input id="aBtnUrl1" type="url" maxlength="2000" placeholder="https://t.me/название_канала"></div><div class="ann-button-row"><span>Кнопка 2</span><input id="aBtnLabel2" maxlength="40" placeholder="Текст кнопки"><input id="aBtnUrl2" type="url" maxlength="2000" placeholder="https://t.me/название_канала"></div><div class="ann-button-row"><span>Кнопка 3</span><input id="aBtnLabel3" maxlength="40" placeholder="Текст кнопки"><input id="aBtnUrl3" type="url" maxlength="2000" placeholder="https://t.me/название_канала"></div><div class="ann-button-row"><span>Кнопка 4</span><input id="aBtnLabel4" maxlength="40" placeholder="Текст кнопки"><input id="aBtnUrl4" type="url" maxlength="2000" placeholder="https://t.me/название_канала"></div></div><div class="panel" style="margin-top:12px"><b>Оповещение пользователей</b><div class="muted">Можно отдельно сохранить объявление или сразу отправить уведомление выбранной аудитории.</div><label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input id="broadcastInApp" type="checkbox" style="width:auto"> Уведомить в приложении</label><label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input id="broadcastTelegram" type="checkbox" style="width:auto"> Отправить сообщение в Telegram-бот</label><div class="field"><label>Кому отправить</label><select id="broadcastAudience"><option value="app_users">Пользователям приложения</option><option value="bot_subscribers">Пользователям, открывавшим приложение (доступны в Telegram)</option><option value="selected">Выбранным Telegram ID</option></select></div><div class="field" id="broadcastIdsWrap" style="display:none"><label>Telegram ID через запятую</label><textarea id="broadcastIds" rows="2" placeholder="123456789, 987654321"></textarea></div></div><div class="actions"><button class="primary" id="saveAnnouncement">Сохранить объявление</button><button class="good" id="saveAndBroadcastAnnouncement">Сохранить и оповестить</button><button id="cancelAnnouncement">Отмена</button></div><div id="announcementMsg" class="muted"></div></div>
+ <div id="announcementsList"><div class="notice">Загрузка объявлений…</div></div><div class="panel"><div class="number">История рассылок</div><div id="broadcastHistory" class="muted">Загрузка…</div></div>
+</section>
+<section id="analyticsSection" class="hide">
+ <div class="panel"><div class="number">Подробная аналитика продаж</div><div class="muted">Магазин: цена продажи минус закупочная цена и комиссия оплаты 1%. Маркетплейс: комиссия KADZI по фактической разнице между суммой покупателя и выплатой продавцу, минус комиссия оплаты 1%. Общая чистая прибыль — сумма двух направлений.</div><div class="actions" style="align-items:center"><select id="analyticsRange"><option value="today">Сегодня</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="90">90 дней</option><option value="360">360 дней</option><option value="all">За всё время</option></select><button class="primary" id="reloadAnalytics">Обновить</button></div></div>
+ <div class="panel"><div class="number">Общие показатели магазина</div><div class="muted">Суммарные показатели основного магазина и маркетплейса за выбранный период.</div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><small>Общий оборот</small><strong id="anCombinedTurnover">—</strong></div><div class="stat"><small>Всего заказов</small><strong id="anCombinedOrders">—</strong></div><div class="stat"><small>Завершённые сделки</small><strong id="anCombinedDone">—</strong></div><div class="stat"><small>Отмены / возвраты</small><strong id="anCombinedCancelled">—</strong></div></div></div>
+ <div class="panel"><div class="number">Маркетплейс — аналитика за период</div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><small>Оборот маркетплейса</small><strong id="anMarketTurnover">—</strong></div><div class="stat"><small>Заказы маркетплейса</small><strong id="anMarketOrders">—</strong></div><div class="stat"><small>Завершено</small><strong id="anMarketDone">—</strong></div><div class="stat"><small>Отменено / возвращено</small><strong id="anMarketCancelled">—</strong></div><div class="stat"><small>Активные объявления</small><strong id="anMarketListings">—</strong></div><div class="stat"><small>Продавцы маркетплейса</small><strong id="anMarketSellers">—</strong></div></div><div class="muted">Доход маркетплейса считается по фактической комиссии KADZI (сумма сделки минус выплата продавцу); из оборота сделки вычитается комиссия оплаты 1%.</div></div>
+ <div class="panel"><div class="number">Прибыль по направлениям</div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><small>Прибыль магазина после закупки и комиссии</small><strong id="anShopNetProfit">—</strong></div><div class="stat"><small>Комиссия KADZI с маркетплейса</small><strong id="anMarketCommission">—</strong></div><div class="stat"><small>Комиссия оплаты маркетплейса (1%)</small><strong id="anMarketPaymentFee">—</strong></div><div class="stat"><small>Чистая прибыль маркетплейса</small><strong id="anMarketNetProfit">—</strong></div><div class="stat"><small>ОБЩАЯ ЧИСТАЯ ПРИБЫЛЬ</small><strong id="anCombinedNetProfit">—</strong></div></div><div class="muted">Расчёт маркетплейса использует фактическую сумму выплаты продавцу из сделки, а не предполагаемые 10%, чтобы учитывать округления и индивидуальные условия.</div></div>
+ <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><small>Выручка</small><strong id="anRevenue">—</strong></div><div class="stat"><small>Валовая прибыль</small><strong id="anProfit">—</strong></div><div class="stat"><small>Себестоимость</small><strong id="anCost">—</strong></div><div class="stat"><small>Заказов в расчёте</small><strong id="anCount">—</strong></div><div class="stat"><small>Средний чек</small><strong id="anAverage">—</strong></div><div class="stat"><small>Возвраты / отмены</small><strong id="anRefunds">—</strong></div><div class="stat"><small>Чистая прибыль</small><strong id="anNetProfit">—</strong></div><div class="stat"><small>Чистая маржа</small><strong id="anNetMargin">—</strong></div><div class="stat"><small>Без себестоимости</small><strong id="anMissingCost">—</strong></div></div>
+ <div class="panel"><div class="number">Проверки безопасности и учёта</div><div class="muted">Проверки заказов, журнала баланса, выдач и оценок. Ненулевое значение требует проверки.</div><div id="analyticsAudit" class="muted">Загрузка проверок…</div></div><div class="panel"><div class="number">Продажи по товарам</div><div id="analyticsProducts" class="muted">Загрузка…</div></div>
+ <div class="panel"><div class="number">Продажи по играм</div><div id="analyticsGames" class="muted">Загрузка…</div></div>
+ <div class="panel"><div class="number">Последние заказы в выбранном периоде</div><div id="analyticsRecent" class="muted">Загрузка…</div></div>
+</section>
+<section id="gamesSection" class="hide">
+ <div class="panel"><div class="number">Игры каталога</div><div class="muted">Добавляй игры, меняй название и обложку. Игру с товарами удалить нельзя — сначала перенеси товары.</div><div class="actions"><button class="primary" id="newGame">＋ Добавить игру</button><button id="reloadGames">↻ Обновить</button></div></div>
+ <div id="gameEditor" class="panel hide"><input type="hidden" id="gId"><div class="field"><label>Название игры</label><input id="gName" placeholder="Название"></div><div class="field"><label>Slug</label><input id="gSlug" placeholder="game-name"></div><div class="field"><label>URL обложки HTTPS</label><input id="gImage" placeholder="https://..."></div><div class="field"><label>Порядок</label><input id="gSort" type="number" min="0" value="0"></div><label><input id="gActive" type="checkbox" checked style="width:auto"> Активна</label><div class="actions"><button class="primary" id="saveGame">Сохранить</button><button id="cancelGame">Отмена</button></div><div id="gameMsg" class="muted"></div></div>
+ <div id="gamesList"></div>
+</section>
+<section id="auditSection" class="hide"><div class="panel"><div class="number">Журнал действий</div><div class="muted">Изменения товаров, цен, склада, заказов и уведомлений.</div><button class="primary" id="reloadAudit">↻ Обновить журнал</button></div><div id="auditList"><div class="notice">Загрузка журнала…</div></div></section>
+
+<section id="marketplaceSection" class="hide">
+ <div class="panel">
+  <div class="number">Маркетплейс KADZI</div>
+  <div class="muted">Модерация объявлений, контроль сделок и рассмотрение споров. Все действия выполняются через сервер Supabase.</div>
+  <div class="actions"><button class="primary" id="reloadMarketplace">↻ Обновить данные</button></div>
+ </div>
+ <section class="panel"><div class="number">Споры</div><div class="muted">При открытом споре переписка покупателя и продавца разделяется. Ответы отправляются каждой стороне отдельно.</div><div id="marketplaceDisputes"><div class="notice">Нажми «Обновить данные».</div></div></section>
+ <section class="panel"><div class="number">Объявления</div><div class="filters" id="marketListingFilters"><button class="primary" data-market-filter="active">Активные</button><button data-market-filter="paused">Приостановлены</button><button data-market-filter="under_review">На проверке</button><button data-market-filter="sold">Проданы</button><button data-market-filter="removed">Сняты</button><button data-market-filter="all">Все</button></div><div id="marketplaceListings"><div class="notice">Загрузка после открытия раздела.</div></div></section>
+ <section class="panel"><div class="number">Аналитика маркетплейса</div><div class="muted">Статистика по последним 200 сделкам, возвращаемым сервером.</div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><small>Оборот покупок</small><strong id="marketStatTurnover">—</strong></div><div class="stat"><small>Расчётный доход KADZI*</small><strong id="marketStatIncome">—</strong></div><div class="stat"><small>Заказов</small><strong id="marketStatCount">—</strong></div><div class="stat"><small>Доставлено / завершено</small><strong id="marketStatDone">—</strong></div></div><div class="muted">*Оценка по 10% наценке. Точная прибыль появится после получения сервером суммы выплаты продавцу; оценка не является финансовым отчётом.</div></section><section class="panel"><div class="number">Сделки</div><div class="filters" id="marketOrderFilters"><button class="primary" data-market-order-filter="all">Все</button><button data-market-order-filter="active">В процессе</button><button data-market-order-filter="delivered">Доставлены</button><button data-market-order-filter="completed">Завершены</button><button data-market-order-filter="cancelled">Отменены</button></div><div id="marketplaceOrders"><div class="notice">Загрузка после открытия раздела.</div></div></section>
+ <section class="panel hide" id="marketplaceSupportPanel"><div class="number" id="marketplaceSupportTitle">Чат по заказу</div><div id="marketplaceSupportMessages"></div><div class="actions"><button id="replyChat">Ответить в общий чат</button><button id="closeMarketplaceSupport">Закрыть переписку</button></div></section>
+</section>
+<section id="amlSection" class="hide">
+ <div class="panel">
+  <div class="number">Центр AML-проверок</div>
+  <div class="muted">Подозрительная активность требует проверки. Риск-балл сам по себе не доказывает нарушение и не означает автоматическую блокировку аккаунта.</div>
+  <div class="actions"><button class="primary" id="amlRefresh">↻ Обновить данные</button><span class="muted" id="amlUpdated"></span></div>
+  <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">
+   <div class="stat"><small>Открытые AML-кейсы</small><strong id="amlOpenCount">—</strong></div>
+   <div class="stat"><small>Заявки на вывод</small><strong id="amlWithdrawCount">—</strong></div>
+  </div>
+  <div id="amlCases"><div class="notice">Открой раздел и нажми «Обновить данные».</div></div>
+ </div>
+</section>
+<section id="withdrawalsSection" class="hide">
+ <div class="panel">
+  <div class="number">Управление выводами средств</div>
+  <div class="muted">Отмечай «Успешно» только после фактической выплаты. При отмене укажи причину.</div>
+  <div class="actions"><button class="primary" id="withdrawalsRefresh">↻ Обновить заявки</button><span class="muted" id="withdrawalsUpdated"></span></div>
+  <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px">
+   <div class="stat"><small>Всего заявок</small><strong id="withdrawalsTotal">—</strong></div>
+   <div class="stat"><small>В процессе</small><strong id="withdrawalsPending">—</strong></div>
+   <div class="stat"><small>Завершено</small><strong id="withdrawalsClosed">—</strong></div>
+  </div>
+  <div class="filters" id="withdrawalsFilters"><button class="primary" data-withdraw-filter="all">Все</button><button data-withdraw-filter="pending">В процессе</button><button data-withdraw-filter="paid">Успешно</button><button data-withdraw-filter="rejected">Отмена</button></div>
+  <div id="withdrawalsList"><div class="notice">Открой раздел для загрузки заявок.</div></div>
+ </div>
+</section>
+<section id="sanctionsSection" class="hide">
+ <div class="panel">
+  <div class="number">Наказания пользователей</div>
+  <div class="muted">Выбери нарушение. KADZI сам предложит тип наказания и срок. Ты можешь изменить рекомендацию и подтвердить решение. Невыдача товара сама по себе не наказывается. Мат без адресного оскорбления также не наказывается; подозрительные случаи из очереди требуют ручной проверки.</div>
+  <div class="field"><label>KADZI ник, KADZI ID, Telegram ID или username</label><div class="actions" style="margin-top:0"><input id="sanctionUserSearch" placeholder="Ник, KDS-…, Telegram ID или @username" style="flex:1;min-width:180px"><button class="primary" id="sanctionUserFind">Найти пользователя</button></div></div>
+  <div id="sanctionUserResult" class="muted"></div>
+  <div id="sanctionControls" class="hide">
+   <div class="panel" style="margin:12px 0;padding:12px">
+    <div class="number">KADZI Auto-Link Detection</div>
+    <div class="muted">KADZI автоматически ищет другие профили по совпадению подтверждённых идентификаторов. Результат — кандидаты для проверки, а не автоматическое признание одного владельца.</div>
+    <div class="actions"><button class="primary" id="linkedAutoDetect">Найти потенциально связанные профили</button></div>
+    <div id="linkedAutoDetectResult" class="muted" style="margin-top:8px">Нажми «Найти», чтобы запустить проверку.</div>
+    <div class="number" style="margin-top:14px">Подтверждённые связи</div>
+    <div id="sanctionLinkedAccounts" class="muted" style="margin-top:8px">Загрузка связанных профилей…</div>
+    <div class="field"><label>Связанный профиль (любой идентификатор)</label><input id="linkedTelegramId" inputmode="text" placeholder="KADZI ник, KDS-…, Telegram ID или @username"></div>
+    <div class="field"><label>Основание подтверждения связи</label><textarea id="linkedVerificationNote" rows="2" maxlength="1000" placeholder="Укажи проверенные доказательства связи аккаунтов"></textarea></div>
+    <div class="actions"><button class="primary" id="linkedAccountAdd">Подтвердить связь профилей</button></div>
+    <div class="muted" id="linkedAccountMessage"></div>
+   </div>
+   <div class="field"><label for="sanctionViolation">Какое нарушение совершил пользователь?</label><select id="sanctionViolation"><option value="">Выбери нарушение…</option><option value="fraud">Мошенничество / обман покупателя</option><option value="account_recovery">Восстановление ранее проданного игрового аккаунта</option><option value="no_delivery">Не выдал оплаченный товар</option><option value="fake_delivery">Подмена товара / ложное подтверждение передачи</option><option value="targeted_insults">Адресные оскорбления / угрозы пользователю</option><option value="severe_threats">Серьёзные угрозы / запугивание / травля</option><option value="profanity_only">Мат без адресного оскорбления (без наказания)</option><option value="inappropriate_nickname">Неподходящий никнейм (дополнительная попытка / повтор — принудительная замена и 7 дней)</option><option value="advertising_spam">Сторонняя реклама / перевод за пределы KADZI (бессрочный бан)</option><option value="impersonation">Выдача себя за администрацию / поддержку</option><option value="ban_evasion">Обход блокировки через другой аккаунт</option><option value="prohibited_goods">Продажа запрещённого товара</option><option value="spam_listing">Спам или вводящее в заблуждение объявление</option><option value="other">Другое нарушение</option></select><div class="muted" id="sanctionRecommendation" style="margin-top:7px">После выбора нарушения здесь появится рекомендуемое наказание.</div></div>
+   <div class="field"><label>Тип наказания (можно изменить)</label><select id="sanctionType"><option value="warning">Предупреждение</option><option value="block_buying">Запрет покупок</option><option value="block_selling">Запрет продаж</option><option value="block_marketplace">Блокировка маркетплейса</option><option value="block_chat">Блокировка чата</option><option value="block_financial">Блокировка финансовых операций</option><option value="block_all_operations">Полная блокировка операций</option></select></div>
+   <div class="field"><label>Срок наказания</label><select id="sanctionDuration"><option value="1">1 час</option><option value="24">24 часа</option><option value="72">3 дня</option><option value="168">7 дней</option><option value="720">30 дней</option><option value="0">Бессрочно</option></select></div>
+   <label class="muted" id="holdLinkedWrap" style="display:none;align-items:flex-start;gap:8px"><input id="holdLinkedAccounts" type="checkbox" checked style="margin-top:3px"> При подтверждённом мошенничестве временно удержать доступный баланс на подтверждённых связанных профилях</label>
+   <div class="muted" id="sanctionOverrideHint">Тип наказания и срок заполняются автоматически. Их можно изменить вручную.</div>
+   <div class="field"><label>Причина наказания</label><textarea id="sanctionReason" rows="3" maxlength="500" placeholder="Укажи фактическую причину и обстоятельства нарушения"></textarea></div>
+   <div class="actions"><button class="primary" id="sanctionApply">Подтвердить наказание</button></div>
+   <div id="sanctionMsg" class="muted"></div>
+  </div>
+ </div>
+ <div class="panel" id="moderationQueuePanel">
+  <div class="number">Очередь проверки контента</div>
+  <div class="muted">Автоматический фильтр только отмечает потенциально спорные случаи. Санкции не применяются автоматически. Мат без адресного оскорбления не считается нарушением.</div>
+  <div class="actions"><button class="primary" id="moderationQueueRefresh">Обновить очередь</button><span class="muted" id="moderationQueueCount"></span></div>
+  <div id="moderationQueueList" class="muted">Нажми «Обновить очередь», чтобы загрузить проверки.</div>
+ </div>
+ <div class="panel"><div class="number">История наказаний выбранного пользователя</div><div id="sanctionHistory" class="muted">Найди пользователя, чтобы увидеть историю.</div></div>
+</section>
+</main>
+<div id="marketAdminChatOverlay" class="hide"><div class="market-chat-head"><div><div class="market-chat-title" id="marketChatModalTitle">Чат заказа</div><div class="market-chat-sub">Администратор · общий чат сделки</div></div><button id="marketChatClose">Закрыть</button></div><div class="market-chat-feed" id="marketChatModalMessages"><div class="notice">Загрузка переписки…</div></div><form class="market-chat-compose" id="marketChatCompose"><textarea id="marketChatInput" rows="2" maxlength="4000" placeholder="Написать сообщение…"></textarea><button class="primary" id="marketChatSend" type="submit">Отправить</button></form></div>
+
+<section id="supplierSection" class="hide">
+ <div class="panel">
+  <div class="number">KDSbot API</div>
+  <div class="muted">KDSbot подключён только для софтов и ключей PUBG Mobile. UC, валюты, предметы и товары других игр через этого поставщика не закупаются.</div>
+  <div class="actions"><button class="primary" id="KDSbotReload">↻ Обновить каталог и баланс</button></div>
+  <div id="KDSbotStatus" class="muted">Загрузка…</div>
+  <div id="KDSbotAccount" class="market-admin-card hide"></div>
+ </div>
+ <div class="panel">
+  <div class="number">Привязать тариф к товару поставщика</div>
+  <div class="field"><label for="KDSbotPlanSearch">Тариф KADZI STORE</label>
+   <div class="supplier-picker" id="KDSbotPlanPicker"><input id="KDSbotPlanSearch" type="search" autocomplete="off" placeholder="Поиск тарифа по названию, игре или сроку…"><input type="hidden" id="KDSbotPlan"><div class="supplier-picker-list" id="KDSbotPlanOptions"></div></div>
+   <div class="muted" id="KDSbotPlanSelected">Тариф не выбран</div>
+  </div>
+  <div class="field"><label for="KDSbotProductSearch">Товар KDSbot</label>
+   <div class="supplier-picker" id="KDSbotProductPicker"><input id="KDSbotProductSearch" type="search" autocomplete="off" placeholder="Поиск товара по названию или ID…"><input type="hidden" id="KDSbotProduct"><div class="supplier-picker-list" id="KDSbotProductOptions"></div></div>
+   <div class="muted" id="KDSbotProductSelected">Товар не выбран</div>
+  </div>
+  <div class="actions"><button class="primary" id="KDSbotSave">Сохранить привязку</button></div>
+  <div class="muted">Проверь название, валюту и цену у поставщика перед включением автозакупки. Закупочная стоимость KDSbot в USD пока не конвертируется в себестоимость заказа в RUB.</div>
+  <div id="KDSbotMsg" class="muted"></div>
+ </div>
+ <div class="panel">
+  <div class="number">Активные привязки</div>
+  <div id="KDSbotMappings"><div class="notice">Загружаю…</div></div>
+ </div>
+</section>
+
+<section id="KDSoxideSection" class="hide">
+ <div class="panel">
+  <div class="number">KDSoxide API</div>
+  <div class="muted">Второй поставщик. Здесь отображаются баланс, каталог и привязки тарифов KADZI STORE.</div>
+  <div class="actions"><button class="primary" id="KDSoxideReload">↻ Обновить каталог и баланс</button></div>
+  <div id="KDSoxideStatus" class="muted">Нажми обновить для загрузки данных.</div>
+  <div id="KDSoxideAccount" class="market-admin-card hide"></div>
+ </div>
+ <div class="panel">
+  <div class="number">Привязать тариф к товару KDSoxide</div>
+  <div class="field"><label for="KDSoxidePlanSearch">Тариф KADZI STORE</label><div class="supplier-picker" id="KDSoxidePlanPicker"><input id="KDSoxidePlanSearch" type="search" autocomplete="off" placeholder="Поиск тарифа…"><input type="hidden" id="KDSoxidePlan"><div class="supplier-picker-list" id="KDSoxidePlanOptions"></div></div><div class="muted" id="KDSoxidePlanSelected">Тариф не выбран</div></div>
+  <div class="field"><label for="KDSoxideProductSearch">Товар KDSoxide</label><div class="supplier-picker" id="KDSoxideProductPicker"><input id="KDSoxideProductSearch" type="search" autocomplete="off" placeholder="Поиск товара…"><input type="hidden" id="KDSoxideProduct"><div class="supplier-picker-list" id="KDSoxideProductOptions"></div></div><div class="muted" id="KDSoxideProductSelected">Товар не выбран</div></div>
+  <div class="actions"><button class="primary" id="KDSoxideSave">Сохранить привязку</button></div><div id="KDSoxideMsg" class="muted"></div>
+ </div>
+ <div class="panel"><div class="number">Активные привязки</div><div id="KDSoxideMappings"><div class="notice">Загрузи каталог.</div></div></div>
+</section>
+
+<div id="kdsAdminGate" style="display:none;position:fixed;inset:0;z-index:1000;place-items:center;padding:20px;background:#09090d;text-align:center"><div style="width:min(400px,100%);padding:26px;border:1px solid #ffffff20;border-radius:20px;background:#15151d"><div class="logo">KADZI <b>STORE</b></div><p id="kdsAdminGateMessage" style="color:#aaa">Проверь авторизацию Telegram.</p><button id="kdsWebLoginButton" class="primary">Войти через Telegram</button><p id="kdsWebLoginMessage" class="refresh"></p><a href="/" class="refresh">Вернуться в магазин</a></div></div>
+
+<div id="kdsWebLegalOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="kdsWebLegalTitle" style="position:fixed;inset:0;z-index:1100;display:none;place-items:center;padding:18px;background:rgba(3,4,8,.9)">
+ <div style="width:min(480px,100%);padding:24px;border:1px solid #ffffff25;border-radius:22px;background:#17171e;box-shadow:0 25px 90px #000b">
+  <div class="logo">KADZI <b>STORE</b></div><h2 id="kdsWebLegalTitle">Перед началом работы</h2>
+  <p class="refresh">Для продолжения подтверди ознакомление с документами KADZI STORE.</p>
+  <p><a style="color:#ff899b" target="_blank" rel="noopener noreferrer" href="https://telegra.ph/Politika-konfidencialnosti-KADZI-STORE-11-20-5">Политика конфиденциальности ↗</a></p>
+  <p><a style="color:#ff899b" target="_blank" rel="noopener noreferrer" href="https://telegra.ph/Polzovatelskoe-soglashenie-KADZI-STORE-11-20-6">Пользовательское соглашение ↗</a></p>
+  <label style="display:flex;gap:10px;align-items:flex-start;margin:18px 0;color:#ddd;font-size:13px"><input id="kdsWebLegalCheckbox" type="checkbox"> Я прочитал(а) и принимаю политику конфиденциальности и пользовательское соглашение.</label>
+  <button id="kdsWebAcceptLegal" class="primary" type="button" style="width:100%">Принять и продолжить</button>
+ </div>
+</div>
+
+<script src="/web-auth.js"></script>
+<script>
+window.__kdsWebReady.then(user=>{
+ const gate=document.getElementById('kdsAdminGate');
+ if(!user){document.body.classList.add('kds-admin-locked');gate.style.display='grid';document.getElementById('kdsAdminGateMessage').textContent='Войди через Telegram, чтобы открыть панель администратора.';return;}
+ if(!window.__kdsWebIsAdmin){document.body.classList.add('kds-admin-locked');gate.style.display='grid';document.getElementById('kdsAdminGateMessage').textContent='У этого аккаунта нет прав администратора.';return;}
+ if(!window.__kdsWebLegalAccepted){document.body.classList.add('kds-admin-locked');return;}
+ document.body.classList.remove('kds-admin-locked');
+ const app=document.createElement('script');app.src='/admin-app.js';document.body.appendChild(app);
+});
+</script>
+</body></html>
