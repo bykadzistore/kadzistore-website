@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- KADZI STORE V15.13.09: public website access + SEO metadata -->
 <!-- KADZI STORE V15.13.08: server picker search opens on tap -->
 <!-- KADZI STORE V15.13.04 — STORE UPDATE STATUS & DISCOUNTS -->
 <html lang="ru">
@@ -7,7 +8,27 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090a0d">
-<title>KADZI STORE</title>
+<title>Kadzi Store</title>
+<meta name="description" content="Kadzi Store — официальный игровой магазин и P2P-маркетплейс. Валюта, донат, аккаунты и игровые ценности напрямую от продавцов и площадки.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://kadzistore.com/">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kadzi Store">
+<meta property="og:title" content="Kadzi Store">
+<meta property="og:description" content="Kadzi Store — официальный игровой магазин и P2P-маркетплейс. Валюта, донат, аккаунты и игровые ценности напрямую от продавцов и площадки.">
+<meta property="og:url" content="https://kadzistore.com/">
+<meta property="og:image" content="https://kadzistore.com/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kadzi Store — KDS">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kadzi Store">
+<meta name="twitter:description" content="Kadzi Store — официальный игровой магазин и P2P-маркетплейс. Валюта, донат, аккаунты и игровые ценности напрямую от продавцов и площадки.">
+<meta name="twitter:image" content="https://kadzistore.com/og-image.jpg">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#090a0d;--panel:#151820;--line:#2b303b;--txt:#f5f6fa;--muted:#9ba3b1;--red:#f33d52;--green:#49e8aa}
@@ -910,7 +931,7 @@ header{background:linear-gradient(110deg,#0b0a11f5,#17101af2)!important}
     <button id="kdsBootRetry" type="button">Повторить загрузку</button>
   </div>
 </div>
-<div class="gate" id="gate">
+<div class="gate" id="gate" hidden>
   <div class="gatebox kds-preentry">
     <div class="kds-preentry-brand"><span>KADZI</span> <b>STORE</b></div>
     <p class="muted">Магазин открывается внутри Telegram. Вернись в бот и нажми «Магазин».</p>
@@ -1461,8 +1482,9 @@ $("notificationButton").onclick=()=>go("notifications");
 $("notificationList").addEventListener("click",async e=>{const row=e.target.closest("[data-notification-id]");if(!row)return;const id=row.dataset.notificationId;const item=state.notifications.find(n=>String(n.id)===String(id));if(!item||item.read_at)return;try{await api("POST",{action:"mark_notifications_read",id});item.read_at=new Date().toISOString();state.unread_count=Math.max(0,Number(state.unread_count||0)-1);renderNotifications();}catch(err){toast(err.message);}});
 document.addEventListener("click",e=>{const trigger=e.target.closest("#certificateTrigger");if(trigger){const menu=$("certificateOptions");menu.hidden=!menu.hidden;trigger.setAttribute("aria-expanded",String(!menu.hidden));return;}const option=e.target.closest("[data-certificate-plan]");if(option){selectedCertificatePlanId=option.dataset.certificatePlan||"";$("certificateSelectedLabel").textContent=option.querySelector("span")?.textContent||"У меня уже есть / куплю позже";document.querySelectorAll(".certificate-option").forEach(x=>x.classList.toggle("active",x===option));$("certificateOptions").hidden=true;$("certificateTrigger").setAttribute("aria-expanded","false");return;}if(!e.target.closest("#certificateSelect")&&$("certificateOptions")){ $("certificateOptions").hidden=true;$("certificateTrigger")?.setAttribute("aria-expanded","false");}});
 window.addEventListener("scroll",()=>{if($("notifications").classList.contains("active")&&notificationHasMore&&!notificationLoading&&window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-500)loadNotificationPage(notificationOffset,false);},{passive:true});
-if(!tg?.initData){$("kdsBoot").hidden=true;$("app").style.display="none";document.querySelector(".nav").style.display="none";$("gate").style.display="flex";return}
-tg.ready();tg.expand();const hasCachedCatalog=hydrateStoreCatalogCache();function hideKdsBoot(){const boot=$("kdsBoot");if(!boot)return;$("kdsBootMessage").innerHTML="Витрина <span>готова к работе</span>";boot.classList.add("kdsBootOut");setTimeout(()=>boot.remove(),700);}async function prepareCurrency(){try{const saved=localStorage.getItem("kds_display_currency");if(saved==="USDT"){if(cachedUsdtRate()){displayCurrency="USDT";loadUsdtRubRate().then(()=>renderCurrency()).catch(()=>{});}else{try{await loadUsdtRubRate();}catch(e){if(!usdtRubRate)throw e;}displayCurrency="USDT";}}}catch(_){displayCurrency="RUB";}saveCurrency();renderCurrency();}async function finishKdsBoot(){prepareCurrency().catch(()=>{});if(hasCachedCatalog){hideKdsBoot();refresh().then(ok=>{if(ok)renderCurrency();}).catch(()=>{});return;}const ok=await refresh();if(ok){hideKdsBoot();}else{$("kdsBootMessage").textContent="Не удалось загрузить данные. Проверь соединение и повтори попытку.";$("kdsBootRetry").style.display="inline-flex";$("kdsBootRetry").disabled=false;}}$("kdsBootRetry").onclick=async()=>{$("kdsBootRetry").disabled=true;$("kdsBootRetry").textContent="Загружаем...";const ok=await refresh();if(ok){hideKdsBoot();}else{$("kdsBootRetry").disabled=false;}$("kdsBootRetry").textContent="Повторить загрузку";};finishKdsBoot();loadPublicStats();setInterval(async()=>{if(displayCurrency==="USDT"){try{await loadUsdtRubRate();renderCurrency();}catch(_){}}try{const d=await api("GET",null,"notifications",{offset:0,limit:30});state.unread_count=Number(d.unread_count??state.unread_count);updateNotificationBadge();state.notification_settings=d.notification_settings||state.notification_settings;}catch(_){ }},45000);
+// Website mode: browsing is public. Telegram initData is only used when the visitor opens the site inside Telegram; it is not a prerequisite for viewing the store.
+if(tg?.initData){try{tg.ready();tg.expand();}catch(_){}}
+const hasCachedCatalog=hydrateStoreCatalogCache();function hideKdsBoot(){const boot=$("kdsBoot");if(!boot)return;$("kdsBootMessage").innerHTML="Витрина <span>готова к работе</span>";boot.classList.add("kdsBootOut");setTimeout(()=>boot.remove(),700);}async function prepareCurrency(){try{const saved=localStorage.getItem("kds_display_currency");if(saved==="USDT"){if(cachedUsdtRate()){displayCurrency="USDT";loadUsdtRubRate().then(()=>renderCurrency()).catch(()=>{});}else{try{await loadUsdtRubRate();}catch(e){if(!usdtRubRate)throw e;}displayCurrency="USDT";}}}catch(_){displayCurrency="RUB";}saveCurrency();renderCurrency();}async function finishKdsBoot(){prepareCurrency().catch(()=>{});if(hasCachedCatalog){hideKdsBoot();refresh().then(ok=>{if(ok)renderCurrency();}).catch(()=>{});return;}const ok=await refresh();if(ok){hideKdsBoot();}else{$("kdsBootMessage").textContent="Не удалось загрузить данные. Проверь соединение и повтори попытку.";$("kdsBootRetry").style.display="inline-flex";$("kdsBootRetry").disabled=false;}}$("kdsBootRetry").onclick=async()=>{$("kdsBootRetry").disabled=true;$("kdsBootRetry").textContent="Загружаем...";const ok=await refresh();if(ok){hideKdsBoot();}else{$("kdsBootRetry").disabled=false;}$("kdsBootRetry").textContent="Повторить загрузку";};finishKdsBoot();loadPublicStats();setInterval(async()=>{if(displayCurrency==="USDT"){try{await loadUsdtRubRate();renderCurrency();}catch(_){}}try{const d=await api("GET",null,"notifications",{offset:0,limit:30});state.unread_count=Number(d.unread_count??state.unread_count);updateNotificationBadge();state.notification_settings=d.notification_settings||state.notification_settings;}catch(_){ }},45000);
 })();
 </script>
 <script>(()=>{
