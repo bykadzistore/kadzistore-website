@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- KADZI STORE V15.13.12: Telegram guest top-up protection and registration CTA -->
+<!-- KADZI STORE V15.13.12: guest top-up guard and registration CTA -->
 <!-- KADZI STORE V15.13.08: server picker search opens on tap -->
 <!-- KADZI STORE V15.13.04 — STORE UPDATE STATUS & DISCOUNTS -->
 <html lang="ru">
@@ -48,7 +48,8 @@
 <style id="kds-tma-guest-mode-style-v1">
 .kds-tma-guest-banner{display:flex;flex-direction:column;gap:3px;margin:10px 15px 4px;padding:10px 12px;border:1px solid #343b49;border-radius:13px;background:linear-gradient(120deg,#191e28,#11151c);color:#aeb7c6;font-size:11px;line-height:1.45}
 .kds-tma-guest-banner b{color:#f5f6fa;font-size:12px}
-.kds-tma-site-link{align-self:flex-start;margin-top:5px;padding:7px 10px;border:1px solid #28533f;border-radius:9px;background:#12251d;color:#49e8aa;text-decoration:none;font-size:11px;font-weight:850};cursor:pointer
+.kds-tma-site-link{align-self:flex-start;margin-top:5px;padding:7px 10px;border:1px solid #28533f;border-radius:9px;background:#12251d;color:#49e8aa;text-decoration:none;font-size:11px;font-weight:850;cursor:pointer}html.kds-tma-guest .header-actions>a.currency-toggle{display:none!important}
+html.kds-browser-guest .header-actions>a.currency-toggle[href="https://kadzistore.com/"]{display:none!important}
 .kds-tma-guest .balance{opacity:.75}
 .kds-tma-guest-note{margin:10px 0;padding:14px;border:1px solid #343b49;border-radius:14px;background:linear-gradient(135deg,#191e28,#11151c);color:#e8ebf2}
 .kds-tma-guest-note p{margin:6px 0 10px;color:#aeb7c6;font-size:12px;line-height:1.5}
@@ -1452,11 +1453,7 @@ function showTopupView(view){["topupMethodHome","topupStarsView","topupPendingVi
 function setTopupCurrency(currency){const isKZT=currency==="KZT";$("topupCurrencyLabel").textContent=isKZT?"Казахстанский тенге (KZT)":"Кыргызский сом (KGS)";$("topupAmount").placeholder=isKZT?"Например, 5000":"Например, 500";document.querySelectorAll("[data-currency]").forEach(b=>b.classList.toggle("active",b.dataset.currency===currency));$("topupCurrencyMenu").hidden=true;$("topupCurrencyTrigger").setAttribute("aria-expanded","false");$("topupManualView").dataset.currency=currency;updateManualTopupInstructions();}
 $("topup").onclick=()=>{if(window.__kdsTelegramLinked!==true){showGuestRegistrationMessage();return;}$("topupSuccess").hidden=true;$("topupForm").hidden=false;$("topupModal").hidden=false;showTopupView("topupMethodHome");setTopupCurrency("KGS");};
 const webStoreEntry=document.querySelector("[data-open-web-store]");
-if(webStoreEntry)webStoreEntry.addEventListener("click",()=>{
-  const url="https://kadzistore.com/";
-  if(tg&&typeof tg.openLink==="function")tg.openLink(url);
-  else window.open(url,"_blank","noopener,noreferrer");
-});
+if(webStoreEntry){if(!tg?.initData)webStoreEntry.hidden=true;webStoreEntry.addEventListener("click",()=>{if(!tg?.initData){toast("Ты уже на сайте KADZI STORE.");return;}const url="https://kadzistore.com/";if(tg&&typeof tg.openLink==="function")tg.openLink(url);else window.open(url,"_blank","noopener,noreferrer");});}
 
 document.addEventListener("click",e=>{const register=e.target.closest("[data-kds-register]");if(register){e.preventDefault();showGuestRegistrationMessage();}});
 $("closeTopup").onclick=closeTopupModal;
@@ -1509,8 +1506,19 @@ $("notificationButton").onclick=()=>go("notifications");
 $("notificationList").addEventListener("click",async e=>{const row=e.target.closest("[data-notification-id]");if(!row)return;const id=row.dataset.notificationId;const item=state.notifications.find(n=>String(n.id)===String(id));if(!item||item.read_at)return;try{await api("POST",{action:"mark_notifications_read",id});item.read_at=new Date().toISOString();state.unread_count=Math.max(0,Number(state.unread_count||0)-1);renderNotifications();}catch(err){toast(err.message);}});
 document.addEventListener("click",e=>{const trigger=e.target.closest("#certificateTrigger");if(trigger){const menu=$("certificateOptions");menu.hidden=!menu.hidden;trigger.setAttribute("aria-expanded",String(!menu.hidden));return;}const option=e.target.closest("[data-certificate-plan]");if(option){selectedCertificatePlanId=option.dataset.certificatePlan||"";$("certificateSelectedLabel").textContent=option.querySelector("span")?.textContent||"У меня уже есть / куплю позже";document.querySelectorAll(".certificate-option").forEach(x=>x.classList.toggle("active",x===option));$("certificateOptions").hidden=true;$("certificateTrigger").setAttribute("aria-expanded","false");return;}if(!e.target.closest("#certificateSelect")&&$("certificateOptions")){ $("certificateOptions").hidden=true;$("certificateTrigger")?.setAttribute("aria-expanded","false");}});
 window.addEventListener("scroll",()=>{if($("notifications").classList.contains("active")&&notificationHasMore&&!notificationLoading&&window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-500)loadNotificationPage(notificationOffset,false);},{passive:true});
-if(!tg?.initData){$("kdsBoot").hidden=true;$("app").style.display="none";document.querySelector(".nav").style.display="none";$("gate").style.display="flex";return}
-tg.ready();tg.expand();const hasCachedCatalog=hydrateStoreCatalogCache();function hideKdsBoot(){const boot=$("kdsBoot");if(!boot)return;$("kdsBootMessage").innerHTML="Витрина <span>готова к работе</span>";boot.classList.add("kdsBootOut");setTimeout(()=>boot.remove(),700);}async function prepareCurrency(){try{const saved=localStorage.getItem("kds_display_currency");if(saved==="USDT"){if(cachedUsdtRate()){displayCurrency="USDT";loadUsdtRubRate().then(()=>renderCurrency()).catch(()=>{});}else{try{await loadUsdtRubRate();}catch(e){if(!usdtRubRate)throw e;}displayCurrency="USDT";}}}catch(_){displayCurrency="RUB";}saveCurrency();renderCurrency();}async function finishKdsBoot(){prepareCurrency().catch(()=>{});if(hasCachedCatalog){hideKdsBoot();refresh().then(ok=>{if(ok)renderCurrency();}).catch(()=>{});return;}const ok=await refresh();if(ok){hideKdsBoot();}else{$("kdsBootMessage").textContent="Не удалось загрузить данные. Проверь соединение и повтори попытку.";$("kdsBootRetry").style.display="inline-flex";$("kdsBootRetry").disabled=false;}}$("kdsBootRetry").onclick=async()=>{$("kdsBootRetry").disabled=true;$("kdsBootRetry").textContent="Загружаем...";const ok=await refresh();if(ok){hideKdsBoot();}else{$("kdsBootRetry").disabled=false;}$("kdsBootRetry").textContent="Повторить загрузку";};finishKdsBoot();loadPublicStats();setInterval(async()=>{if(displayCurrency==="USDT"){try{await loadUsdtRubRate();renderCurrency();}catch(_){}}try{const d=await api("GET",null,"notifications",{offset:0,limit:30});state.unread_count=Number(d.unread_count??state.unread_count);updateNotificationBadge();state.notification_settings=d.notification_settings||state.notification_settings;}catch(_){ }},45000);
+if(tg?.initData){try{tg.ready();tg.expand();}catch(_){}}
+else{
+ document.documentElement.classList.add("kds-tma-guest","kds-browser-guest");
+ const header=document.querySelector("#app > header");
+ if(header&&!document.getElementById("kdsBrowserGuestBanner")){
+  const banner=document.createElement("div");
+  banner.id="kdsBrowserGuestBanner";
+  banner.className="kds-tma-guest-banner";
+  banner.innerHTML='<b>Гостевой просмотр</b><span>Каталог, товары, игровые категории и публичные лоты доступны без Telegram. Покупки и личные действия доступны после входа в аккаунт.</span>';
+  header.insertAdjacentElement("afterend",banner);
+ }
+}
+const hasCachedCatalog=hydrateStoreCatalogCache();function hideKdsBoot(){const boot=$("kdsBoot");if(!boot)return;$("kdsBootMessage").innerHTML="Витрина <span>готова к работе</span>";boot.classList.add("kdsBootOut");setTimeout(()=>boot.remove(),700);}async function prepareCurrency(){try{const saved=localStorage.getItem("kds_display_currency");if(saved==="USDT"){if(cachedUsdtRate()){displayCurrency="USDT";loadUsdtRubRate().then(()=>renderCurrency()).catch(()=>{});}else{try{await loadUsdtRubRate();}catch(e){if(!usdtRubRate)throw e;}displayCurrency="USDT";}}}catch(_){displayCurrency="RUB";}saveCurrency();renderCurrency();}async function finishKdsBoot(){prepareCurrency().catch(()=>{});if(hasCachedCatalog){hideKdsBoot();refresh().then(ok=>{if(ok)renderCurrency();}).catch(()=>{});return;}const ok=await refresh();if(ok){hideKdsBoot();}else{$("kdsBootMessage").textContent="Не удалось загрузить данные. Проверь соединение и повтори попытку.";$("kdsBootRetry").style.display="inline-flex";$("kdsBootRetry").disabled=false;}}$("kdsBootRetry").onclick=async()=>{$("kdsBootRetry").disabled=true;$("kdsBootRetry").textContent="Загружаем...";const ok=await refresh();if(ok){hideKdsBoot();}else{$("kdsBootRetry").disabled=false;}$("kdsBootRetry").textContent="Повторить загрузку";};finishKdsBoot();loadPublicStats();setInterval(async()=>{if(displayCurrency==="USDT"){try{await loadUsdtRubRate();renderCurrency();}catch(_){}}try{const d=await api("GET",null,"notifications",{offset:0,limit:30});state.unread_count=Number(d.unread_count??state.unread_count);updateNotificationBadge();state.notification_settings=d.notification_settings||state.notification_settings;}catch(_){ }},45000);
 })();
 </script>
 <script>(()=>{
