@@ -32,7 +32,7 @@ BEGIN
   IF char_length(btrim(COALESCE(p_payout_details, ''))) NOT BETWEEN 5 AND 1000 THEN
     RAISE EXCEPTION 'INVALID_PAYOUT_DETAILS';
   END IF;
-  IF p_payout_method = 'gram_ton' AND btrim(p_payout_details) !~ '^[A-Za-z0-9_-]{48}$' THEN
+  IF p_payout_method = 'gram_ton' AND btrim(p_payout_details) !~ '^(UQ|EQ)[A-Za-z0-9_-]{46}$' THEN
     RAISE EXCEPTION 'INVALID_TON_ADDRESS';
   END IF;
 
