@@ -1472,15 +1472,7 @@ async function createStarsTopupInvoice(){
    paymentTab=window.open("about:blank","_blank");
    if(paymentTab){
     paymentTab.document.open();
-    paymentTab.document.write('<!doctype html><html lang="ru"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KADZI STORE · Telegram Stars</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#10131a;color:#f4f6fb;font:15px system-ui;text-align:center"><main><div style="font-size:28px;margin-bottom:12px">⭐</div><b>Создаём счёт Telegram Stars…</b><p style="color:#9da6b5;font-size:12px">Не закрывай эту вкладку</p></main>
-<style id="kds-market-search-compact-2026-12-02">
-#market .kds-market-lots-head{gap:8px;align-items:center}
-#market .kds-market-lots-head .kds-market-search{width:46%;max-width:46%;min-width:0;height:34px;min-height:34px;margin:0;padding:7px 9px;font-size:10px;line-height:1.2;border-radius:10px}
-#market .kds-market-lots-head>div{min-width:0;flex:1}
-@media(max-width:420px){#market .kds-market-lots-head .kds-market-search{width:47%;max-width:47%;font-size:9px;padding:6px 7px}}
-</style>
-
-</body></html>');
+    paymentTab.document.write('<!doctype html><html lang="ru"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KADZI STORE · Telegram Stars</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#10131a;color:#f4f6fb;font:15px system-ui;text-align:center"><main><div style="font-size:28px;margin-bottom:12px">⭐</div><b>Создаём счёт Telegram Stars…</b><p style="color:#9da6b5;font-size:12px">Не закрывай эту вкладку</p></main></body></html>');
     paymentTab.document.close();
    }
   }catch(_){paymentTab=null;}
@@ -1542,7 +1534,28 @@ function showKdsBootError(){const message=$("kdsBootMessage");if(message)message
 async function prepareCurrency(){try{const saved=localStorage.getItem("kds_display_currency");if(saved==="USDT"){if(cachedUsdtRate()){displayCurrency="USDT";loadUsdtRubRate().then(()=>renderCurrency()).catch(()=>{});}else{try{await loadUsdtRubRate();}catch(e){if(!usdtRubRate)throw e;}displayCurrency="USDT";}}}catch(_){displayCurrency="RUB";}saveCurrency();renderCurrency();}
 async function keepBootVisibleForMinimum(){const started=Number(window.__kdsBootStartedAt||performance.now());const wait=Math.max(0,1150-(performance.now()-started));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));}
 async function finishKdsBoot(){
-  if(window.__kdsWebReady)await window.__kdsWebReady;
+  if(window.__kdsWebReady){
+    let authTimedOut=false;
+    await Promise.race([
+      Promise.resolve(window.__kdsWebReady).catch(error=>{console.warn("KADZI web auth readiness:",error);return null;}),
+      new Promise(resolve=>setTimeout(()=>{authTimedOut=true;resolve(null);},15000))
+    ]);
+    if(authTimedOut){
+      window.__kdsWebAuthenticated=false;
+      window.__kdsWebLegalAccepted=false;
+      document.documentElement.classList.remove("kds-web-pending");
+      const app=$("app"),nav=document.querySelector(".nav"),gate=$("gate"),legal=$("kdsWebLegalOverlay");
+      if(app){app.hidden=true;app.style.display="none";}
+      if(nav){nav.hidden=true;nav.style.display="none";}
+      if(legal){legal.hidden=true;legal.style.display="none";}
+      if(gate){gate.hidden=false;gate.style.display="flex";}
+      const gateMessage=$("kdsWebGateMessage");
+      if(gateMessage)gateMessage.textContent="Не удалось завершить проверку Telegram. Проверь соединение и попробуй войти ещё раз.";
+      await keepBootVisibleForMinimum();
+      hideKdsBoot();
+      return;
+    }
+  }
   if(window.__kdsWebMode&&(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted))return;
   hasCachedCatalog=hydrateStoreCatalogCache();
   const bootMessage=$("kdsBootMessage");
