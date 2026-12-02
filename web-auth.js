@@ -31,12 +31,31 @@
     const legal = document.getElementById("kdsWebLegalOverlay");
     const gateMessage = document.getElementById("kdsWebGateMessage");
 
+    let bootDismissPromise = null;
+    const dismissBoot = () => {
+      if (bootDismissPromise) return bootDismissPromise;
+      bootDismissPromise = (async () => {
+        const started = Number(window.__kdsBootStartedAt || performance.now());
+        const remaining = Math.max(0, 1150 - (performance.now() - started));
+        if (remaining) await new Promise(resolve => setTimeout(resolve, remaining));
+        const boot = document.getElementById("kdsBoot");
+        if (!boot) return;
+        boot.classList.add("kdsBootOut");
+        await new Promise(resolve => setTimeout(resolve, 700));
+        boot.remove();
+      })();
+      return bootDismissPromise;
+    };
+
     const showGate = (message) => {
       window.__kdsWebAuthenticated = false;
+      window.__kdsWebLegalAccepted = false;
+      document.documentElement.classList.remove("kds-web-pending");
       if (app) app.style.display = "none";
       if (nav) nav.style.display = "none";
       if (gate) { gate.hidden = false; gate.style.display = "flex"; }
       if (gateMessage && message) gateMessage.textContent = message;
+      void dismissBoot();
     };
 
     try {
@@ -77,7 +96,6 @@
       try { window.Telegram.WebApp = webApp; }
       catch (_) { Object.defineProperty(window.Telegram, "WebApp", { value: webApp, configurable: true }); }
 
-      document.documentElement.classList.remove("kds-web-pending");
       if (gate) { gate.hidden = true; gate.style.display = "none"; }
       if (app) app.style.display = window.__kdsWebLegalAccepted ? "block" : "none";
       if (nav) nav.style.display = window.__kdsWebLegalAccepted ? "" : "none";
@@ -102,6 +120,8 @@
         profile.appendChild(button);
       }
       if (legal && !window.__kdsWebLegalAccepted) {
+        document.documentElement.classList.remove("kds-web-pending");
+        await dismissBoot();
         legal.hidden = false;
         legal.style.display = "grid";
       }
