@@ -23,6 +23,10 @@
     return;
   }
 
+  const domReady = document.readyState === "loading"
+    ? new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, { once: true }))
+    : Promise.resolve();
+
   const nativeFetch = window.fetch.bind(window);
   const AUTH_ENDPOINT = /\/api\/web\/auth\/(?:me|start|callback|accept-legal|logout)(?:[/?#]|$)/;
   let bootDismissPromise = null;
@@ -91,6 +95,7 @@
   };
 
   window.__kdsWebReady = (async () => {
+    await domReady;
     const app = document.getElementById("app");
     const nav = document.querySelector(".nav");
     const gate = document.getElementById("gate");
@@ -120,6 +125,11 @@
 
       if (gate) { gate.hidden = true; gate.style.display = "none"; }
       document.documentElement.classList.remove("kds-web-pending");
+
+      if (!window.__kdsWebLegalAccepted && !legal) {
+        showGate("Сессия найдена, но экран подтверждения документов не загрузился. Войди через Telegram ещё раз.");
+        return null;
+      }
 
       if (window.__kdsWebLegalAccepted) {
         if (app) app.style.display = "block";
