@@ -1,9 +1,8 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KADZI STORE Admin · V15.13.04</title>
+<title>KADZI STORE Admin · Unified</title>
 
 <style>
 :root{color-scheme:dark;--bg:#090909;--panel:#151515;--line:#292929;--red:#ef3434;--muted:#999;--green:#37c978;--yellow:#f3b544}
@@ -71,11 +70,49 @@ input,textarea,select{background:#0c0911!important;border:1px solid #ffffff2b!im
 .supplier-picker-option small{display:block;color:#aaa1b1;font-size:11px;margin-top:3px}
 .supplier-picker-empty{padding:14px 12px;color:#aaa1b1;font-size:13px}
 #KDSbotPlanSelected,#KDSbotProductSelected{display:block;margin-top:6px;font-size:11px}
-body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#adminApp{display:none!important}</style><style>#inventoryTab,#inventorySection,[data-admin-section='inventorySection']{display:none!important}</style></head>
+body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#adminApp{display:none!important}
+/* Unified KADZI admin navigation: compact, responsive, low-blur. */
+#adminMainNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 9px;padding:7px;border:1px solid #ffffff18;border-radius:15px;background:#100d13}
+#adminMainNav button{min-width:0;padding:10px 6px;font-size:12px;white-space:nowrap;background:#17141b;border-color:#ffffff16;box-shadow:none!important}
+#adminMainNav button.active{background:#ff29471e!important;border-color:#ff5263!important;color:#ff9aaa}
+#adminSectionNav{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 10px;margin:0 0 8px;scrollbar-width:thin}
+#adminSectionNav button{flex:0 0 auto;min-height:36px;padding:8px 11px;font-size:12px;background:#15121a;border-color:#ffffff18;box-shadow:none!important}
+#adminSectionNav button.active{background:#ff2947!important;color:white;border-color:#ff6479!important}
+#legacyAdminTabs{display:none!important}
+.admin-subnav{margin:0 0 12px;padding:11px;border:1px solid #ffffff17;border-radius:14px;background:#100d13!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.admin-subnav-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.admin-subnav-title{font-size:10px;font-weight:850;letter-spacing:.7px;color:#b9adba}
+.admin-subnav-back{padding:6px 9px;font-size:11px;min-height:30px}
+.admin-subnav-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.admin-subnav-buttons button{padding:7px 10px;min-height:34px;font-size:11px;background:#17131a;border-color:#ffffff1c;box-shadow:none!important}
+.admin-subnav-buttons button.active{background:#ff29471e!important;border-color:#ff6178!important;color:#ff9aaa}
+.admin-subsection-hidden{display:none!important}
+.kds-quick-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kds-quick-product-grid .field{margin:4px 0}
+.kds-quick-plan{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:9px;align-items:center;padding:10px 0;border-top:1px solid #ffffff18}
+.kds-quick-plan small{display:block;color:#aaa;font-size:11px}
+.kds-quick-plan input{min-height:42px!important}
+.kds-quick-modal-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:15px}
+@media(max-width:620px){
+ main{padding:10px!important}
+ header{padding:12px 10px!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ header .actions button{padding:8px 9px!important;font-size:11px}
+ #adminMainNav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px}
+ #adminMainNav button{font-size:11px;padding:9px 3px}
+ .panel,.order,.product,.stat{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 5px 16px #0004!important}
+ .admin-subnav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ .kds-quick-product-grid{grid-template-columns:1fr}
+ .kds-quick-plan{grid-template-columns:minmax(0,1fr) 104px}
+ .modal-backdrop{padding:10px!important}
+ .modal-card{max-height:94dvh!important;padding:13px!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+
+</style><style>#inventoryTab,#inventorySection,[data-admin-section='inventorySection']{display:none!important}</style></head>
 <body class="kds-admin-locked">
 <header><div><div class="logo"><b>KD</b>S ADMIN</div><div class="tag">Панель управления магазином</div></div><div class="actions" style="margin:0"><button id="backToStore">← В магазин</button><button id="reload">↻ Обновить</button></div></header>
 <main>
-<div class="tabs"><button id="ordersTab" class="primary">Заказы</button><button id="productsTab">Товары</button><button id="inventoryTab">Склад</button><button id="announcementsTab">Объявления</button><button id="gamesTab">Игры</button><button id="analyticsTab">Аналитика</button><button id="auditTab">Журнал</button><button id="marketplaceTab">Маркетплейс</button><button id="mediaPartnersTab">Медиа-партнёрство</button><button id="amlTab">AML</button><button id="withdrawalsTab">Выводы</button><button id="sanctionsTab">Наказания</button><button id="supplierTab">KDSbot</button><button id="KDSoxideTab">KDSoxide</button></div>
+<nav id="adminMainNav" aria-label="Основные разделы"></nav><nav id="adminSectionNav" aria-label="Подразделы"></nav>
+<div class="tabs" id="legacyAdminTabs"><button id="ordersTab" class="primary">Заказы</button><button id="productsTab">Товары</button><button id="inventoryTab">Склад</button><button id="announcementsTab">Объявления</button><button id="gamesTab">Игры</button><button id="analyticsTab">Аналитика</button><button id="auditTab">Журнал</button><button id="marketplaceTab">Маркетплейс</button><button id="mediaPartnersTab">Медиа-партнёрство</button><button id="amlTab">AML</button><button id="withdrawalsTab">Выводы</button><button id="sanctionsTab">Наказания</button><button id="supplierTab">KDSbot</button><button id="KDSoxideTab">KDSoxide</button></div>
 <section id="ordersSection">
 <div class="stats"><div class="stat"><small>Новые</small><strong id="sNew">—</strong></div><div class="stat"><small>В работе</small><strong id="sWork">—</strong></div><div class="stat"><small>Выполнено</small><strong id="sDone">—</strong></div></div>
 <section class="panel" id="orderSearchPanel"><div class="number">Поиск заказов</div><div class="muted">Номер заказа, ник KADZI, KADZI ID, Telegram ID / username или товар.</div><div class="actions" style="align-items:center"><input id="orderSearch" placeholder="Номер, ник KADZI, KDS-…, Telegram ID или @username" style="flex:1;min-width:180px"><button class="primary" id="orderSearchBtn">Найти</button><button id="orderSearchClear">Сбросить</button></div><div id="orderSearchResult" class="muted"></div></section>
@@ -163,7 +200,7 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
   <div class="actions"><button class="primary" id="addCategory">＋ Добавить элемент</button><button id="cancelCategoryEdit" class="hide">Отмена редактирования</button><button id="reloadCategories">↻ Обновить</button></div>
   <div id="categoryList" class="muted">Загрузка категорий…</div><div id="categoryMsg" class="muted"></div>
  </div>
- <div class="panel" id="bulkTools"><div class="number">Массовое управление</div><div class="muted">Выбери товары, чтобы одновременно установить или снять уведомление.</div><div class="actions"><button id="selectAllProducts">Выбрать все</button><button id="clearProductSelection">Снять выбор</button></div><div class="field"><label>Статус уведомления</label><div class="dropdown glass-dropdown"><input id="bulkNoticeStatus" type="text" readonly placeholder="Без уведомления"><div class="dropdown-menu"></div></div></div><div class="field"><label>Текст для покупателей</label><textarea id="bulkNoticeText" rows="3" maxlength="500" placeholder="Игра обновилась. Ключ доступен к покупке и начнёт работать после выхода обновления."></textarea></div><div class="actions"><button class="primary" id="applyBulkNotice">Применить к выбранным</button></div><div id="bulkMsg" class="muted"></div></div><div id="productsList"><div class="notice">Загрузка товаров…</div></div>
+ <div class="panel" id="bulkTools"><div class="number">Массовое управление</div><div class="muted">Выбери товары, чтобы одновременно установить или снять уведомление.</div><div class="actions"><button id="selectAllProducts">Выбрать все</button><button id="clearProductSelection">Снять выбор</button></div><div class="field"><label>Статус уведомления</label><div class="dropdown glass-dropdown"><input id="bulkNoticeStatus" type="text" readonly placeholder="Без уведомления"><div class="dropdown-menu"></div></div></div><div class="field"><label>Текст для покупателей</label><textarea id="bulkNoticeText" rows="3" maxlength="500" placeholder="Игра обновилась. Ключ доступен к покупке и начнёт работать после выхода обновления."></textarea></div><div class="actions"><button class="primary" id="applyBulkNotice">Применить статус</button></div><div class="field"><label>Массовая скидка на все тарифы выбранных товаров (%)</label><input id="bulkDiscountPercent" type="number" min="1" max="90" step="1" placeholder="Например, 15"></div><div class="actions"><button id="applyBulkDiscount">Установить скидку</button><button class="warn" id="clearBulkDiscount">Снять скидки</button></div><div id="bulkMsg" class="muted"></div></div><div id="productsList"><div class="notice">Загрузка товаров…</div></div>
 </section>
 <section id="inventorySection" class="hide">
  <div class="panel">
@@ -328,7 +365,7 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
  <div style="width:min(480px,100%);padding:24px;border:1px solid #ffffff25;border-radius:22px;background:#17171e;box-shadow:0 25px 90px #000b">
   <div class="logo">KADZI <b>STORE</b></div><h2 id="kdsWebLegalTitle">Перед началом работы</h2>
   <p class="refresh">Для продолжения подтверди ознакомление с документами KADZI STORE.</p>
-  <p><a style="color:#ff899b" target="_blank" rel="noopener noreferrer" href="https://telegra.ph/Politika-konfidencialnosti-KADZI-STORE-11-20-5">Политика конфиденциальности ↗</a></p>
+  <p><a style="color:#ff899b" target="_blank" rel="noopener noreferrer" href="/privacy.html">Политика конфиденциальности ↗</a></p>
   <p><a style="color:#ff899b" target="_blank" rel="noopener noreferrer" href="https://telegra.ph/Polzovatelskoe-soglashenie-KADZI-STORE-11-20-6">Пользовательское соглашение ↗</a></p>
   <label style="display:flex;gap:10px;align-items:flex-start;margin:18px 0;color:#ddd;font-size:13px"><input id="kdsWebLegalCheckbox" type="checkbox"> Я прочитал(а) и принимаю политику конфиденциальности и пользовательское соглашение.</label>
   <button id="kdsWebAcceptLegal" class="primary" type="button" style="width:100%">Принять и продолжить</button>
@@ -343,7 +380,7 @@ window.__kdsWebReady.then(user=>{
  if(!window.__kdsWebIsAdmin){document.body.classList.add('kds-admin-locked');gate.style.display='grid';document.getElementById('kdsAdminGateMessage').textContent='У этого аккаунта нет прав администратора.';return;}
  if(!window.__kdsWebLegalAccepted){document.body.classList.add('kds-admin-locked');return;}
  document.body.classList.remove('kds-admin-locked');
- const app=document.createElement('script');app.src='/admin-app.js';document.body.appendChild(app);
+ const app=document.createElement('script');app.src='/admin-app.js';app.onload=()=>{const ui=document.createElement('script');ui.src='/admin-ui.js';document.body.appendChild(ui);};document.body.appendChild(app);
 });
 </script>
 </body></html>

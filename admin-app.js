@@ -140,7 +140,7 @@ async function loadProducts(){
    const plans=p.kds_product_plans||p.plans||[];
    return '<article class="product"><div class="product-head"><div><b>'+esc(p.name)+'</b><div class="muted">'+esc(p.description||"")+'</div><div class="muted">Игра: '+esc(p.game_category||"—")+' · Раздел: '+esc((p.catalog_section||p.subcategory||"—")+(p.subcategory&&p.subcategory!==(p.catalog_section||"")?" / "+p.subcategory:""))+' · Платформа: '+esc(p.platform||"—")+' · Сортировка: '+esc(p.sort_order??0)+'</div></div><span class="status">'+(p.is_active?'Активен':'Скрыт')+'</span></div>'+
    plans.map(x=>'<div class="planline">'+esc(x.duration_label||x.name||x.title||"Тариф")+' · '+esc(x.duration_days)+' дн. · '+(x.discount_price_rub!=null?'<s style="color:#a99eaa">'+money(x.price_rub??x.price??0)+'</s> <b style="color:#68e9ae">'+money(x.discount_price_rub)+'</b> <span class="notice-pill">СКИДКА</span>':'<b>'+money(x.price_rub??x.price??0)+'</b>')+' · '+(x.is_active?'Активен':'Выключен')+'</div>').join("")+
-   '<div class="actions"><button class="primary" data-edit="'+esc(p.id)+'">Изменить</button><button class="warn" data-toggle="'+esc(p.id)+'" data-active="'+(p.is_active?'true':'false')+'">'+(p.is_active?'Скрыть':'Активировать')+'</button></div></article>';
+   '<div class="actions"><button class="primary" data-edit="'+esc(p.id)+'">Полное редактирование</button><button data-quick-product="'+esc(p.id)+'">Быстрые настройки</button><button class="warn" data-toggle="'+esc(p.id)+'" data-active="'+(p.is_active?'true':'false')+'">'+(p.is_active?'Скрыть':'Активировать')+'</button></div></article>';
   }).join("");
   el.querySelectorAll(".product").forEach((card,i)=>{const p=allProducts[i];if(!p)return;const head=card.querySelector(".product-head");if(head&&!head.querySelector("[data-product-select]")){const label=document.createElement("label");label.style.cssText="display:flex;gap:8px;align-items:center;margin-bottom:8px";label.innerHTML='<input class="bulk-check" type="checkbox" data-product-select="'+esc(p.id)+'" '+(selectedProductIds.has(p.id)?'checked':'')+'> <b>Выбрать товар</b>';head.prepend(label);if(p.notice_status){const badge=document.createElement("span");badge.className="notice-pill";badge.textContent=p.notice_status;head.appendChild(badge);}}});
  }catch(e){el.innerHTML='<div class="notice error">'+esc(e.message)+'</div>';}
@@ -207,9 +207,34 @@ document.getElementById("saveProduct").onclick=async()=>{
   await api("POST",body);msg.textContent="Сохранено";document.getElementById("productEditor").classList.add("hide");await loadProducts();
  }catch(e){msg.textContent="Ошибка: "+e.message;}finally{btn.disabled=false;}
 };
+function openQuickProductSettings(p){
+ if(!p)return;
+ const plans=p.kds_product_plans||p.plans||[];
+ const backdrop=document.createElement("div");backdrop.className="modal-backdrop";backdrop.id="kdsQuickProductModal";
+ backdrop.innerHTML='<div class="modal-card"><div class="top"><div><div class="number">Быстрые настройки</div><div class="muted">'+esc(p.name)+'</div></div><button type="button" data-quick-close>Закрыть</button></div><div class="kds-quick-product-grid"><div class="field"><label>Видимость товара</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="kqActive" '+(p.is_active!==false?'checked':'')+'> Показывать в магазине</label></div><div class="field"><label>Статус карточки</label><select id="kqStatus"><option value="">Без статуса</option><option value="НА ОБНОВЛЕНИИ">НА ОБНОВЛЕНИИ</option><option value="Ожидает обновления">Ожидает обновления</option><option value="Технические работы">Технические работы</option></select></div></div><div class="field"><label>Пояснение к статусу (необязательно)</label><input id="kqStatusText" maxlength="500" placeholder="Например: обновление поставщика"></div><div class="number" style="margin:14px 0 4px">Скидки по тарифам</div><div class="muted">Оставь поле пустым, чтобы убрать скидку. Цена должна быть ниже обычной.</div><div id="kqPlans"></div><div class="muted" id="kqMessage" style="margin-top:9px"></div><div class="kds-quick-modal-actions"><button type="button" data-quick-close>Отмена</button><button type="button" class="primary" id="kqSave">Сохранить изменения</button></div></div>';
+ document.body.appendChild(backdrop);
+ const status=backdrop.querySelector('#kqStatus');status.value=p.notice_status||'';
+ backdrop.querySelector('#kqStatusText').value=p.notice_text||'';
+ const plansHost=backdrop.querySelector('#kqPlans');
+ plansHost.innerHTML=plans.map((x,i)=>'<div class="kds-quick-plan"><div><b>'+esc(x.duration_label||x.name||('Тариф '+(i+1)))+'</b><small>Обычная цена: '+money(x.price_rub??x.price??0)+'</small></div><input type="text" inputmode="decimal" data-kq-discount="'+i+'" value="'+(x.discount_price_rub??'')+'" placeholder="Скидка ₽"></div>').join('')||'<div class="empty">У товара пока нет тарифов.</div>';
+ const close=()=>backdrop.remove();backdrop.querySelectorAll('[data-quick-close]').forEach(b=>b.addEventListener('click',close));backdrop.addEventListener('click',e=>{if(e.target===backdrop)close();});
+ backdrop.querySelector('#kqSave').onclick=async()=>{
+  const msg=backdrop.querySelector('#kqMessage'),btn=backdrop.querySelector('#kqSave');
+  const discountInputs=[...backdrop.querySelectorAll('[data-kq-discount]')];
+  const nextPlans=plans.map((x,i)=>{const raw=String(discountInputs[i]?.value??'').trim();return {...x,duration_label:x.duration_label||x.name||('Тариф '+(i+1)),duration_days:Number(x.duration_days),price_rub:Number(x.price_rub??x.price),purchase_price_rub:Number(x.purchase_price_rub??x.cost_rub??0),discount_price_rub:raw===''?null:parseRubInput(raw),is_active:x.is_active!==false};});
+  for(let i=0;i<nextPlans.length;i++){const x=nextPlans[i];if(!Number.isSafeInteger(x.duration_days)||x.duration_days<1||!validRubAmount(x.price_rub)||!validRubAmount(x.purchase_price_rub,true)||(x.discount_price_rub!==null&&(!validRubAmount(x.discount_price_rub)||x.discount_price_rub>=x.price_rub))){msg.textContent='Проверь скидку и данные тарифа №'+(i+1)+'. Скидка должна быть ниже обычной цены.';return;}}
+  const noticeText=backdrop.querySelector('#kqStatusText').value.trim();if(noticeText.length>500){msg.textContent='Пояснение слишком длинное.';return;}
+  btn.disabled=true;msg.textContent='Сохраняю…';
+  try{
+   await api('POST',{action:'save_product',id:p.id,slug:p.slug,name:p.name,description:p.description||'',subtitle:p.subtitle||'Mod Menu',game_category:p.game_category,catalog_section:p.catalog_section||p.subcategory||'Донат',subcategory:p.subcategory||p.catalog_section||'Донат',image_url:p.image_url||'',features:Array.isArray(p.features)?p.features:[],platform:p.platform||'Android',sort_order:Number(p.sort_order)||0,is_active:backdrop.querySelector('#kqActive').checked,notice_status:status.value,notice_text:noticeText,plans:nextPlans});
+   close();await loadProducts();
+  }catch(err){msg.textContent='Ошибка: '+err.message;btn.disabled=false;}
+ };
+}
 document.getElementById("productsList").onclick=async e=>{
- const edit=e.target.closest("[data-edit]"),toggle=e.target.closest("[data-toggle]"),stock=e.target.closest("[data-stock]");
+ const edit=e.target.closest("[data-edit]"),quick=e.target.closest("[data-quick-product]"),toggle=e.target.closest("[data-toggle]"),stock=e.target.closest("[data-stock]");
  if(stock){await showInventoryForProduct(stock.dataset.stock);return;}
+ if(quick){const p=allProducts.find(x=>String(x.id)===quick.dataset.quickProduct);openQuickProductSettings(p);return;}
  if(edit){const p=allProducts.find(x=>String(x.id)===edit.dataset.edit);openEditor(p);return;}
  if(toggle){toggle.disabled=true;try{await api("POST",{action:"toggle_product",product_id:toggle.dataset.toggle,is_active:toggle.dataset.active!=="true"});await loadProducts();}catch(err){alert(err.message);toggle.disabled=false;}}
 };
@@ -369,6 +394,33 @@ document.getElementById("selectAllProducts").onclick=()=>{allProducts.forEach(p=
 document.getElementById("clearProductSelection").onclick=()=>{selectedProductIds.clear();loadProducts();};
 document.getElementById("productsList").addEventListener("change",e=>{const c=e.target.closest("[data-product-select]");if(!c)return;if(c.checked)selectedProductIds.add(c.dataset.productSelect);else selectedProductIds.delete(c.dataset.productSelect);});
 document.getElementById("applyBulkNotice").onclick=async()=>{const ids=[...selectedProductIds],status=document.getElementById("bulkNoticeStatus").dataset.value||"",message=document.getElementById("bulkNoticeText").value.trim(),out=document.getElementById("bulkMsg");if(!ids.length){out.textContent="Сначала выбери товары.";return;}if(status&&!message){out.textContent="Добавь текст уведомления.";return;}try{await api("POST",{action:"bulk_product_notice",product_ids:ids,notice_status:status,notice_text:message});out.textContent="Обновлено товаров: "+ids.length;await loadProducts();}catch(e){out.textContent="Ошибка: "+e.message;}};
+async function applyBulkDiscountMode(clearDiscounts){
+ const ids=[...selectedProductIds],out=document.getElementById("bulkMsg"),raw=Number(document.getElementById("bulkDiscountPercent").value);
+ if(!ids.length){out.textContent="Сначала выбери товары.";return;}
+ if(!clearDiscounts&&(!Number.isFinite(raw)||raw<1||raw>90)){out.textContent="Укажи скидку от 1 до 90%.";return;}
+ const targets=allProducts.filter(p=>ids.includes(String(p.id))||ids.includes(p.id));
+ if(!targets.length){out.textContent="Не удалось найти выбранные товары. Обнови список.";return;}
+ const actionLabel=clearDiscounts?"снять скидки со всех тарифов":"установить скидку "+raw+"% для всех тарифов";
+ if(!confirm("Подтвердить: "+actionLabel+" у "+targets.length+" товаров?"))return;
+ let done=0;out.textContent="Обновляю 0 из "+targets.length+"…";
+ try{
+  for(const p of targets){
+   const source=p.kds_product_plans||p.plans||[];
+   const plans=source.map((x,i)=>{
+    const price=Number(x.price_rub??x.price??0);
+    const discount=clearDiscounts?null:Math.round(price*(1-raw/100)*10)/10;
+    return {duration_label:x.duration_label||x.name||x.title||("Тариф "+(i+1)),duration_days:Number(x.duration_days),price_rub:price,purchase_price_rub:Number(x.purchase_price_rub??x.cost_rub??0),discount_price_rub:discount,is_active:x.is_active!==false};
+   });
+   if(!plans.length)throw new Error("У товара "+p.name+" нет тарифов.");
+   await api("POST",{action:"save_product",id:p.id,slug:p.slug,name:p.name,description:p.description||"",subtitle:p.subtitle||"Mod Menu",game_category:p.game_category,catalog_section:p.catalog_section||p.subcategory||"Донат",subcategory:p.subcategory||p.catalog_section||"Донат",image_url:p.image_url||"",features:Array.isArray(p.features)?p.features:[],platform:p.platform||"Android",sort_order:Number(p.sort_order)||0,is_active:p.is_active!==false,notice_status:p.notice_status||"",notice_text:p.notice_text||"",plans});
+   done++;out.textContent="Обновлено "+done+" из "+targets.length+"…";
+  }
+  out.textContent=(clearDiscounts?"Скидки сняты у ":"Скидка применена к ")+done+" товарам.";
+  await loadProducts();
+ }catch(e){out.textContent="Обработано "+done+" из "+targets.length+". Ошибка: "+e.message;await loadProducts();}
+}
+document.getElementById("applyBulkDiscount").onclick=()=>applyBulkDiscountMode(false);
+document.getElementById("clearBulkDiscount").onclick=()=>applyBulkDiscountMode(true);
 function auditDetailsHuman(details){
  const names={product_id:"ID товара",plan_id:"ID тарифа",price_rub:"Цена",cost_rub:"Закупочная цена",old_price:"Старая цена",new_price:"Новая цена",quantity:"Количество",status:"Статус",is_active:"Активность",title:"Название",name:"Название",slug:"Slug",game:"Игра",section:"Раздел",subcategory:"Подраздел",platform:"Платформа",order_id:"ID заказа",order_number:"Номер заказа",user_id:"ID пользователя",telegram_user_id:"Telegram ID",reason:"Причина",action:"Действие",amount_rub:"Сумма",duration_days:"Длительность (дни)"
  };
@@ -687,9 +739,12 @@ async function detectLinkedAccounts(){
   const rows=d.candidates||[];await loadAdminKadziNicknames(rows.map(x=>x.id||x.user_id));
   out.innerHTML=rows.length?rows.map(x=>{
    const reasons=(x.match_reasons||[]).map(esc).join(" · ");
-   const strong=Number(x.strong_match_count||0);
-   const confidence=strong>=2?"Несколько сильных совпадений":strong===1?"Одно сильное совпадение":"Недостаточно подтверждений";
-   return '<article class="market-admin-card"><h3>'+esc(adminKadziNicknames[x.id||x.user_id]||x.seller_nickname||x.display_name||"Пользователь")+'</h3><p>KADZI ID: <b>'+esc(x.kadzi_id||formatAdminKadziId(x.id||x.user_id))+'</b> · Telegram: '+esc(x.username?'@'+x.username:'—')+'</p><p>Telegram ID: '+esc(x.telegram_user_id)+'</p><p>Совпадения: '+reasons+'</p><p>'+esc(confidence)+' · '+strong+' сильн. сигнал(ов)</p><p class="muted">Это рекомендация для проверки. Совпадение не связывает профили и не запускает удержание средств автоматически.</p><div class="market-admin-actions"><button class="primary" data-auto-link-user="'+esc(x.telegram_user_id)+'" data-auto-link-reasons="'+esc(reasons)+'">Проверить и подтвердить связь</button></div></article>';
+   const strong=Number(x.strong_match_count||0),weak=Number(x.weak_match_count||0);
+   const ip=!!x.ip_match,model=!!x.device_model_match;
+   const confidence=strong>0?"Есть совпадение подтверждённого идентификатора":(ip&&model?"Средний технический сигнал: совпали IP и модель":ip||model?"Слабый технический сигнал: одно совпадение":weak>0?"Слабый сигнал: совпали реквизиты вывода":"Недостаточно подтверждений");
+   const technical=[ip?"Совпадает IP: "+(x.matched_ip_addresses||[]).map(String).join(", "):"",model?"Совпадает модель: "+(x.matched_device_models||[]).map(String).join(", "):""].filter(Boolean).map(esc).join(" · ");
+   const allReasons=[reasons,technical].filter(Boolean).join(" · ");
+   return '<article class="market-admin-card"><h3>'+esc(adminKadziNicknames[x.id||x.user_id]||x.seller_nickname||x.display_name||"Пользователь")+'</h3><p>KADZI ID: <b>'+esc(x.kadzi_id||formatAdminKadziId(x.id||x.user_id))+'</b> · Telegram: '+esc(x.username?'@'+x.username:'—')+'</p><p>Telegram ID: '+esc(x.telegram_user_id)+'</p><p>Совпадения: '+(allReasons||'Не указаны')+'</p><p>'+esc(confidence)+' · '+strong+' подтверждённый(ых) идентификатор(ов) · риск-баллы: '+Number(x.risk_score||0)+'</p><p class="muted">IP и модель устройства являются техническими сигналами, а не доказательством владения аккаунтами. Автоматической привязки, блокировки или удержания денег нет.</p><div class="market-admin-actions"><button class="primary" data-auto-link-user="'+esc(x.telegram_user_id)+'" data-auto-link-reasons="'+esc(allReasons||reasons)+'">Проверить и подтвердить связь</button></div></article>';
   }).join(""):'<div class="notice">Совпадений по доступным подтверждённым идентификаторам не найдено. Если у профилей пока нет общих проверенных сигналов, система не сможет их сопоставить.</div>';
  }catch(e){out.innerHTML='<div class="notice error">Автопоиск недоступен: '+esc(e.message)+'. Проверь серверный обработчик detect_linked_accounts и миграцию V15.12.</div>';}
  finally{btn.disabled=false;}
@@ -919,10 +974,10 @@ document.getElementById("sanctionHistory").addEventListener("click",async e=>{
 
 
 (function(){
- const sectionIds=['ordersSection','productsSection','announcementsSection','gamesSection','analyticsSection','auditSection','marketplaceSection','amlSection','withdrawalsSection','sanctionsSection','supplierSection'];
- const tabIds=['ordersTab','productsTab','announcementsTab','gamesTab','analyticsTab','auditTab','marketplaceTab','amlTab','withdrawalsTab','sanctionsTab','supplierTab'];
- const labels={ordersSection:'Заказы',productsSection:'Товары',inventorySection:'Склад',announcementsSection:'Объявления',gamesSection:'Игры',analyticsSection:'Аналитика',auditSection:'Журнал',marketplaceSection:'Маркетплейс',amlSection:'AML',withdrawalsSection:'Выводы',sanctionsSection:'Наказания',supplierSection:'Поставщик'};
- const fallback={ordersSection:['Статистика','Поиск заказов','Баланс пользователей','Пользователи','История операций','Фильтр заказов','Статус загрузки','Список заказов'],productsSection:['Управление товарами','Редактор товара','Категории','Массовое управление','Список товаров'],inventorySection:['Управление складом','Список товаров и остатков'],announcementsSection:['Объявления','Редактор объявления','Список объявлений','История рассылок'],analyticsSection:['Параметры аналитики','Общие показатели','Маркетплейс — аналитика','Продажи и прибыль','Проверки','Продажи по товарам','Продажи по играм','Последние заказы'],gamesSection:['Игры каталога','Редактор игры','Список игр'],auditSection:['Журнал действий','Список записей'],marketplaceSection:['Обзор маркетплейса','Споры','Объявления','Аналитика','Сделки','Чат по заказу'],amlSection:['Центр AML-проверок'],withdrawalsSection:['Управление выводами средств','Фильтр заявок','Список заявок'],sanctionsSection:['Наказания пользователей','История наказаний'],supplierSection:['KDSbot API','Привязать тариф к товару поставщика','Активные привязки']};
+ const sectionIds=['ordersSection','productsSection','announcementsSection','gamesSection','analyticsSection','auditSection','marketplaceSection','mediaPartnersSection','amlSection','withdrawalsSection','sanctionsSection','supplierSection','KDSoxideSection'];
+ const tabIds=['ordersTab','productsTab','announcementsTab','gamesTab','analyticsTab','auditTab','marketplaceTab','mediaPartnersTab','amlTab','withdrawalsTab','sanctionsTab','supplierTab','KDSoxideTab'];
+ const labels={ordersSection:'Заказы',productsSection:'Товары',inventorySection:'Склад',announcementsSection:'Объявления',gamesSection:'Игры',analyticsSection:'Аналитика',auditSection:'Журнал',marketplaceSection:'Маркетплейс',amlSection:'AML',withdrawalsSection:'Выводы',sanctionsSection:'Наказания',supplierSection:'KDSbot',KDSoxideSection:'KDSoxide',mediaPartnersSection:'Медиа-партнёры'};
+ const fallback={ordersSection:['Статистика','Поиск заказов','Баланс пользователей','Пользователи','История операций','Фильтр заказов','Статус загрузки','Список заказов'],productsSection:['Управление товарами','Редактор товара','Категории','Массовое управление','Список товаров'],inventorySection:['Управление складом','Список товаров и остатков'],announcementsSection:['Объявления','Редактор объявления','Список объявлений','История рассылок'],analyticsSection:['Параметры аналитики','Общие показатели','Маркетплейс — аналитика','Продажи и прибыль','Проверки','Продажи по товарам','Продажи по играм','Последние заказы'],gamesSection:['Игры каталога','Редактор игры','Список игр'],auditSection:['Журнал действий','Список записей'],marketplaceSection:['Обзор маркетплейса','Споры','Объявления','Аналитика','Сделки','Чат по заказу'],amlSection:['Центр AML-проверок'],withdrawalsSection:['Управление выводами средств','Фильтр заявок','Список заявок'],sanctionsSection:['Наказания пользователей','История наказаний'],supplierSection:['KDSbot API','Привязать тариф к товару поставщика','Активные привязки'],KDSoxideSection:['KDSoxide API','Привязать тариф к товару KDSoxide','Активные привязки'],mediaPartnersSection:['Медиа-партнёрство','Добавить партнёра','Партнёры','Проверки охватов']};
  function getTitle(el,section,index){if(section==='ordersSection'){if(el.id==='orders')return 'Список заказов';if(el.id==='filters')return 'Фильтр заказов';if(el.id==='updated')return 'Статус загрузки';if(el.classList.contains('stats'))return 'Статистика';if(el.id==='orderSearchPanel')return 'Поиск заказов';if(el.id==='adminUsersPanel')return 'Пользователи';if(el.id==='adminWalletHistoryPanel')return 'История операций';if(el.classList.contains('order'))return 'Баланс пользователей';}const title=el.querySelector('.number,h1,h2,h3,h4,label');let text=title?.textContent?.trim().replace(/\s+/g,' ');if(!text){text=(fallback[section]||[])[index]||('Подраздел '+(index+1));}return text.slice(0,58);}
  function buildNav(section){const host=document.getElementById(section);if(!host)return;let nav=host.querySelector(':scope > .admin-subnav');if(!nav){nav=document.createElement('div');nav.className='admin-subnav';nav.innerHTML='<div class="admin-subnav-head"><div class="admin-subnav-title">ПОДРАЗДЕЛЫ · '+labels[section]+'</div><button type="button" class="admin-subnav-back">← К разделам</button></div><div class="admin-subnav-buttons"></div>';host.insertBefore(nav,host.firstChild);nav.querySelector('.admin-subnav-back').addEventListener('click',()=>{sectionIds.forEach(id=>document.getElementById(id)?.classList.add('hide'));tabIds.forEach(id=>document.getElementById(id)?.classList.remove('primary'));document.body.classList.remove('admin-subnav-active');});}
  nav=host.querySelector(':scope > .admin-subnav');const buttons=nav.querySelector('.admin-subnav-buttons');
