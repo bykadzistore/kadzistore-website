@@ -15,6 +15,18 @@
     {
       "source": "/api/web/:path*",
       "destination": "https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-web/:path*"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ],
   "headers": [
