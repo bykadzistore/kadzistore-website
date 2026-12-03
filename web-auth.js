@@ -63,16 +63,29 @@
   const hideBoot = () => { if (boot) boot.hidden = true; };
   const showGate = (message = 'Войди или создай аккаунт KADZI STORE.') => {
     if (!session?.access_token) { window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false; }
-    if (app) app.style.display = 'none';
-    const nav = document.querySelector('.nav');
-    if (nav) nav.style.display = 'none';
     const legalOverlay = getLegalOverlay();
     if (legalOverlay) { legalOverlay.hidden = true; legalOverlay.style.display = 'none'; }
     if (gate) { gate.hidden = false; gate.style.display = 'flex'; }
+    document.body.classList.add('kds-auth-dialog-open');
     if (gateMessage) gateMessage.textContent = message;
     document.documentElement.classList.remove('kds-web-pending');
     hideBoot();
   };
+  const hideGate = () => {
+    if (gate) { gate.hidden = true; gate.style.display = 'none'; }
+    document.body.classList.remove('kds-auth-dialog-open');
+    if (app) app.style.display = 'block';
+    const nav = document.querySelector('.nav');
+    if (nav) nav.style.display = '';
+    document.documentElement.classList.remove('kds-web-pending');
+    hideBoot();
+    addGuestLoginButton();
+  };
+  const closeAuthButton = document.getElementById('kdsAuthClose');
+  if (closeAuthButton) closeAuthButton.addEventListener('click', hideGate);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && gate && !gate.hidden) hideGate();
+  });
   function addGuestLoginButton() {
     const actions = document.querySelector('.header-actions');
     if (!actions) return;
@@ -110,6 +123,7 @@
       });
     }
     const signedIn = window.__kdsWebAuthenticated === true && window.__kdsWebLegalAccepted === true;
+    actions.classList.toggle('kds-guest-actions', !signedIn);
     for (const button of [loginButton, registerButton]) {
       button.hidden = signedIn;
       button.style.display = signedIn ? 'none' : '';
@@ -117,6 +131,7 @@
   }
   const showApp = () => {
     if (gate) { gate.hidden = true; gate.style.display = 'none'; }
+    document.body.classList.remove('kds-auth-dialog-open');
     const legalOverlay = getLegalOverlay();
     if (legalOverlay) { legalOverlay.hidden = true; legalOverlay.style.display = 'none'; }
     if (app) app.style.display = 'block';
@@ -127,6 +142,21 @@
     addGuestLoginButton();
   };
   window.kdsStartWebLogin = (message) => {
+    if (session?.access_token && profile && !profile.platform_username) {
+      if (form) form.hidden = true;
+      if (googleButton) googleButton.hidden = true;
+      if (switchButton) switchButton.hidden = true;
+      if (usernameStep) usernameStep.hidden = false;
+      showGate('Для продолжения выбери уникальный никнейм KADZI.');
+      return false;
+    }
+    if (session?.access_token && profile && profile.platform_username && profile.legal_accepted !== true) {
+      showApp();
+      const legalOverlay = getLegalOverlay();
+      if (legalOverlay) { legalOverlay.hidden = false; legalOverlay.style.display = 'grid'; }
+      addLegalExitButton();
+      return false;
+    }
     setMode('login');
     showGate(message || 'Войди или создай аккаунт KADZI STORE.');
     return false;
@@ -190,8 +220,11 @@
     let result;
     try { result = await fetchProfile(); }
     catch (error) {
-      showGate(error.message || 'Не удалось загрузить профиль.');
-      showStatus(error.message || 'Не удалось загрузить профиль.', true);
+      const message = error?.message || 'Не удалось загрузить профиль KADZI.';
+      showGate(message.includes('KDS_PROFILE_NOT_FOUND')
+        ? 'Вход через Google выполнен. Профиль KADZI не найден, попытка автоматического восстановления не удалась. Обнови страницу и попробуй снова.'
+        : message);
+      showStatus(message, true);
       return null;
     }
     profile = result;
@@ -214,12 +247,11 @@
     if (googleButton) googleButton.hidden = false;
     if (switchButton) switchButton.hidden = false;
     if (profile.legal_accepted !== true) {
+      window.__kdsWebAuthenticated = false;
+      window.__kdsWebLegalAccepted = false;
       showApp();
-      if (app) app.style.display = 'none';
-      const nav = document.querySelector('.nav');
-      if (nav) nav.style.display = 'none';
       const legalOverlay = getLegalOverlay();
-      if (legalOverlay) { legalOverlay.hidden = false; legalOverlay.style.display = 'grid'; }
+      if (legalOverlay) { legalOverlay.hidden = true; legalOverlay.style.display = 'none'; }
       addLegalExitButton();
       hideBoot();
       document.documentElement.classList.remove('kds-web-pending');
@@ -239,28 +271,14 @@
     button.id = 'kdsWebLegalExitButton';
     button.type = 'button';
     button.className = 'btn ghost';
-    button.textContent = 'Выйти и создать другой аккаунт';
+    button.textContent = 'Продолжить просмотр магазина';
     button.style.cssText = 'width:100%;margin-top:8px;min-height:42px';
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      button.textContent = 'Выходим…';
-      try {
-        await client.auth.signOut();
-      } finally {
-        session = null;
-        profile = null;
-        window.__kdsAuthSession = null;
-        window.__kdsAuthProfile = null;
-        window.__kdsWebAuthenticated = false;
-        window.__kdsWebLegalAccepted = false;
-        try { localStorage.removeItem('kds_signup_legal_pending'); } catch (_) {}
-        if (form) form.hidden = false;
-        if (usernameStep) usernameStep.hidden = true;
-        if (googleButton) googleButton.hidden = false;
-        if (switchButton) switchButton.hidden = false;
-        setMode('register');
-        showGate('Создай новый аккаунт KADZI STORE.');
-      }
+    button.addEventListener('click', () => {
+      if (overlay) { overlay.hidden = true; overlay.style.display = 'none'; }
+      if (app) app.style.display = 'block';
+      const nav = document.querySelector('.nav');
+      if (nav) nav.style.display = '';
+      addGuestLoginButton();
     });
     panel.appendChild(button);
   }
@@ -391,8 +409,10 @@
       if (googleButton) googleButton.hidden = false;
       if (switchButton) switchButton.hidden = false;
       if (profile.legal_accepted !== true) {
-        showApp(); if (app) app.style.display = 'none'; const nav = document.querySelector('.nav'); if (nav) nav.style.display = 'none';
-        const legalOverlay = getLegalOverlay(); if (legalOverlay) { legalOverlay.hidden = false; legalOverlay.style.display = 'grid'; }
+        window.__kdsWebAuthenticated = false;
+        window.__kdsWebLegalAccepted = false;
+        showApp();
+        const legalOverlay = getLegalOverlay(); if (legalOverlay) { legalOverlay.hidden = true; legalOverlay.style.display = 'none'; }
         addLegalExitButton();
       } else {
         window.__kdsWebAuthenticated = true; window.__kdsWebLegalAccepted = true; showApp(); addLogoutButton(); location.reload();
