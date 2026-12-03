@@ -2820,9 +2820,9 @@ body.kds-fs-open{overflow:hidden!important}
   if(sel.classList.contains('meta-native')){const trigger=document.querySelector(`[data-meta-trigger="${CSS.escape(sel.id)}"]`);if(trigger?.querySelector('span'))trigger.querySelector('span').textContent=label;}
   const wrap=sel.parentElement?.querySelector('.kds-filter-glass');if(wrap?.querySelector('.kds-glass-select-trigger span'))wrap.querySelector('.kds-glass-select-trigger span').textContent=label;
  }
- function close(){if(root.hidden)return;root.hidden=true;root.setAttribute('aria-hidden','true');document.body.classList.remove('kds-fs-open');document.body.style.overflow=savedOverflow;if(telegramBack&&telegramBackBound){try{telegramBack.offClick(close);telegramBack.hide();}catch(_){}telegramBackBound=false;}activeSelect=null;activeOptions=[];list.innerHTML='';search.value='';search.hidden=true;searchToggle.hidden=false;if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});}
+ function close(){if(root.hidden)return;if(lastFocus?.matches?.('[data-support-select-trigger]'))lastFocus.setAttribute('aria-expanded','false');root.hidden=true;root.setAttribute('aria-hidden','true');document.body.classList.remove('kds-fs-open');document.body.style.overflow=savedOverflow;if(telegramBack&&telegramBackBound){try{telegramBack.offClick(close);telegramBack.hide();}catch(_){}telegramBackBound=false;}activeSelect=null;activeOptions=[];list.innerHTML='';search.value='';search.hidden=true;searchToggle.hidden=false;if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});}
  function renderOptions(query=''){const q=String(query||'').trim().toLocaleLowerCase('ru');const rows=activeOptions.filter(o=>!q||o.label.toLocaleLowerCase('ru').includes(q));count.textContent=rows.length+'/'+activeOptions.length;list.innerHTML=rows.length?rows.map(o=>`<button type="button" class="kds-fs-option${o.selected?' active':''}" data-fs-value="${esc(o.value)}"><span>${esc(o.label)}</span><span class="kds-fs-check">✓</span></button>`).join(''):'<div class="kds-fs-empty">Ничего не найдено</div>';}
- function open(select,heading){if(!select||!select.options)return;const opts=[...select.options].filter(o=>!o.disabled).map(o=>({value:o.value,label:o.textContent.trim(),selected:o.value===select.value}));if(!opts.length)return;activeSelect=select;activeOptions=opts;lastFocus=document.activeElement;savedOverflow=document.body.style.overflow;const selectHeading=heading||select.closest('label')?.querySelector('span')?.textContent||select.id||'Выбор';title.textContent=selectHeading;searchWrap.hidden=opts.length<9;search.value='';search.hidden=true;searchToggle.hidden=false;searchLabel.textContent=/сервер/i.test(selectHeading)?'Найти сервер':'Поиск по списку';renderOptions('');root.hidden=false;root.setAttribute('aria-hidden','false');document.body.classList.add('kds-fs-open');document.body.style.overflow='hidden';if(telegramBack&&!telegramBackBound){try{telegramBack.onClick(close);telegramBack.show();telegramBackBound=true;}catch(_){}}list.scrollTop=0;}
+ function open(select,heading){if(!select||!select.options||select.disabled)return;const opts=[...select.options].filter(o=>!o.disabled).map(o=>({value:o.value,label:o.textContent.trim(),selected:o.value===select.value}));if(!opts.length)return;activeSelect=select;activeOptions=opts;lastFocus=document.activeElement;if(lastFocus?.matches?.('[data-support-select-trigger]'))lastFocus.setAttribute('aria-expanded','true');savedOverflow=document.body.style.overflow;const selectHeading=heading||select.closest('label')?.querySelector('span')?.textContent||select.id||'Выбор';title.textContent=selectHeading;searchWrap.hidden=opts.length<9;search.value='';search.hidden=true;searchToggle.hidden=false;searchLabel.textContent=/сервер/i.test(selectHeading)?'Найти сервер':'Поиск по списку';renderOptions('');root.hidden=false;root.setAttribute('aria-hidden','false');document.body.classList.add('kds-fs-open');document.body.style.overflow='hidden';if(telegramBack&&!telegramBackBound){try{telegramBack.onClick(close);telegramBack.show();telegramBackBound=true;}catch(_){}}list.scrollTop=0;}
  window.kdsOpenFullscreenSelect=open;
  root.querySelector('#kdsFsBack').addEventListener('click',close);
  searchToggle.addEventListener('click',()=>{searchToggle.hidden=true;search.hidden=false;search.focus({preventScroll:true});});
@@ -2889,16 +2889,24 @@ body.kds-fs-open{overflow:hidden!important}
 @keyframes kdsPayIconHalo{0%{opacity:.45;transform:scale(.82)}100%{opacity:0;transform:scale(1.35)}}
 @media(prefers-reduced-motion:reduce){.kds-topup-method-icon,.kds-topup-method-icon:after{animation:none!important}}
 
-/* V10: reliable native select interaction on mobile */
+/* V13: the support form uses the KADZI selector only; backing native selects stay hidden. */
 .kds-support-form { position:relative; isolation:isolate; overflow:visible; }
 .kds-support-form > label { position:relative; display:grid; gap:8px; overflow:visible; }
-.kds-support-form select {
-  position:relative !important; z-index:8 !important; display:block !important;
-  width:100%; min-height:50px; padding:13px 42px 13px 13px;
-  appearance:auto; -webkit-appearance:menulist; touch-action:manipulation;
-  pointer-events:auto !important; cursor:pointer; -webkit-tap-highlight-color:transparent;
-  background-color:#11151d; color:#f3f4f7;
+.kds-support-form select[hidden] { display:none !important; }
+.kds-support-select-trigger {
+  box-sizing:border-box; width:100%; min-height:50px; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:13px 14px; border:1px solid #353b48; border-radius:11px;
+  background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.025) 68%,rgba(255,69,96,.06));
+  color:#f3f4f7; font:inherit; font-size:12px; font-weight:650; text-align:left; cursor:pointer; touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent; transition:border-color .18s,background .18s,transform .18s,box-shadow .18s,opacity .18s;
 }
+.kds-support-select-trigger:focus-visible { outline:none; border-color:#ff7187; box-shadow:0 0 0 3px rgba(255,83,107,.14); }
+.kds-support-select-trigger:active:not(:disabled) { transform:scale(.992); background:#171d28; }
+.kds-support-select-trigger:disabled { opacity:.48; cursor:not-allowed; }
+.kds-support-select-trigger.is-placeholder .kds-support-select-value { color:#8994a5; }
+.kds-support-select-value { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.kds-support-select-chevron { flex:0 0 auto; color:#ff899b; font-size:18px; line-height:1; transition:transform .18s ease; }
+.kds-support-select-trigger[aria-expanded="true"] .kds-support-select-chevron { transform:rotate(180deg); }
 .kds-support-head-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:7px; }
 .kds-support-head-actions a { text-decoration:none; }
 @media(max-width:520px){.kds-support-head{align-items:flex-start}.kds-support-head-actions{flex-direction:column;align-items:stretch}.kds-support-head-actions>*{white-space:nowrap}}
@@ -2965,6 +2973,13 @@ body.kds-fs-open{overflow:hidden!important}
  const statusLabel={open:'Открыт',in_progress:'В работе',waiting_user:'Ожидает тебя',closed:'Закрыт · можно продолжить',closed_final:'Закрыт окончательно'};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const date=s=>{try{return new Date(s).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}catch(_){return '';}};
+ const supportSelectMeta={
+  kdsSupportCategory:{placeholder:'Выбери категорию…',heading:'Категория проблемы'},
+  kdsSupportTopic:{placeholder:'Сначала выбери категорию…',heading:'Что произошло?'},
+  kdsSupportRole:{placeholder:'Выбери роль',heading:'Ты выступаешь как'}
+ };
+ function syncSupportSelect(id){const select=$(id),trigger=document.querySelector(`[data-support-select-trigger="${id}"]`);if(!select||!trigger)return;const selected=select.selectedOptions?.[0],hasValue=!!(selected&&selected.value);const value=trigger.querySelector('.kds-support-select-value');if(value)value.textContent=hasValue?selected.textContent.trim():supportSelectMeta[id].placeholder;trigger.classList.toggle('is-placeholder',!hasValue);trigger.disabled=!!select.disabled;}
+ function setupSupportSelect(id){const select=$(id),meta=supportSelectMeta[id];if(!select||!meta||document.querySelector(`[data-support-select-trigger="${id}"]`))return;select.hidden=true;select.setAttribute('aria-hidden','true');select.tabIndex=-1;if(id==='kdsSupportCategory'||id==='kdsSupportTopic')select.required=false;const trigger=document.createElement('button');trigger.type='button';trigger.className='kds-support-select-trigger is-placeholder';trigger.dataset.supportSelectTrigger=id;trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','kdsFullscreenSelect');trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-required',id==='kdsSupportCategory'||id==='kdsSupportTopic'?'true':'false');trigger.innerHTML='<span class="kds-support-select-value"></span><span class="kds-support-select-chevron" aria-hidden="true">⌄</span>';select.insertAdjacentElement('afterend',trigger);trigger.addEventListener('click',()=>{if(select.disabled)return;const open=window.kdsOpenFullscreenSelect;if(typeof open==='function')open(select,meta.heading);});select.addEventListener('change',()=>syncSupportSelect(id));syncSupportSelect(id);}
  function showSupportView(view){supportView=view;$('kdsSupportHome').hidden=view!=='home';$('kdsSupportListView').hidden=view!=='list';$('kdsSupportFormView').hidden=view!=='form';$('kdsSupportThreadView').hidden=view!=='thread';if(view==='list')loadTickets().catch(e=>{$('kdsSupportTickets').innerHTML='<div class="empty">'+esc(e.message)+'</div>';});if(view==='form')resetForm();}
  function openSupportPage(){if(window.__kdsWebMode===true&&(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted)){window.kdsStartWebLogin?.('Войди в аккаунт KADZI STORE, чтобы обратиться в поддержку.');return;}if(typeof closeTopupModal==='function')closeTopupModal();document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='support'));document.querySelectorAll('[data-go]').forEach(x=>x.classList.remove('active'));document.body.classList.remove('kds-market-open');window.scrollTo(0,0);showSupportView('home');}
  window.goSupportFromMarket=openSupportPage;
@@ -2973,7 +2988,7 @@ body.kds-fs-open{overflow:hidden!important}
   if(document.getElementById('support')?.classList.contains('active')!==true)return;
   showSupportView('form');
   $('kdsSupportCategory').value='payment';fillSupportTopics();
-  $('kdsSupportTopic').value='Проблема с платежом или выводом средств';
+  $('kdsSupportTopic').value='Проблема с платежом или выводом средств';syncSupportSelect('kdsSupportCategory');syncSupportSelect('kdsSupportTopic');
   $('kdsSupportDetails').value=`Проверка ручного пополнения KADZI STORE через перевод на карту O!Bank.
 Сумма: ${amount} ${currency}.
 Дата и время перевода:
@@ -2996,12 +3011,13 @@ body.kds-fs-open{overflow:hidden!important}
   if(!r.ok) throw new Error(d.message||d.error||'Не удалось выполнить запрос.');
   return d;
  }
- function resetForm(){const form=$('kdsSupportForm');form?.reset();$('kdsSupportTopic').innerHTML='<option value="">Сначала выбери категорию…</option>';$('kdsSupportTopic').disabled=true;$('kdsSupportOrderFields').hidden=true;$('kdsSupportOrderRef').required=false;$('kdsSupportFormStatus').textContent='';}
+ function resetForm(){const form=$('kdsSupportForm');form?.reset();$('kdsSupportTopic').innerHTML='<option value="">Сначала выбери категорию…</option>';$('kdsSupportTopic').disabled=true;$('kdsSupportOrderFields').hidden=true;$('kdsSupportOrderRef').required=false;$('kdsSupportFormStatus').textContent='';Object.keys(supportSelectMeta).forEach(syncSupportSelect);}
  function renderTickets(){const host=$('kdsSupportTickets');if(!tickets.length){host.innerHTML='<div class="empty">Ты ещё не отправлял(а) запросы. Нажми «Отправить запрос», чтобы обратиться в поддержку.</div>';return;}host.innerHTML=tickets.map(t=>`<button type="button" class="kds-support-ticket" data-ticket-open="${esc(t.id)}"><span class="kds-support-ticket-top"><b>${esc(t.ticket_code||'Запрос')} · ${esc(t.topic)}</b><span class="kds-support-status ${esc(t.status)}">${esc(statusLabel[t.status]||t.status)}</span></span><small>${esc(t.category_label||'')} ${t.order_reference?'· Заказ/лот: '+esc(t.order_reference):''}</small><small>${t.last_message_at?'Последнее сообщение: '+date(t.last_message_at):date(t.created_at)}</small></button>`).join('');}
  async function loadTickets(){ $('kdsSupportTickets').innerHTML='<div class="empty">Загружаем обращения…</div>';const d=await request('list_tickets');tickets=d.tickets||[];renderTickets();}
  async function openTicket(id){const d=await request('get_ticket',{ticket_id:id});currentTicket=d.ticket;renderThread(d);showSupportView('thread');}
  function renderThread(d){const t=d.ticket,messages=d.messages||[];$('kdsSupportThreadHead').innerHTML=`<h3>${esc(t.ticket_code)} · ${esc(t.topic)}</h3><div class="kds-support-thread-meta"><span class="kds-support-status ${esc(t.status)}">${esc(statusLabel[t.status]||t.status)}</span><span>${esc(t.category_label||'')}</span>${t.role?`<span>${t.role==='buyer'?'Покупатель':'Продавец'}</span>`:''}${t.order_reference?`<span>Заказ/лот: ${esc(t.order_reference)}</span>`:''}</div>`;$('kdsSupportThreadMessages').innerHTML=messages.length?messages.map(m=>`<article class="kds-support-message ${m.sender_role==='user'?'mine':m.sender_role==='admin'?'admin':''}"><p>${esc(m.message)}</p><small>${m.sender_role==='admin'?'Поддержка':'Ты'} · ${date(m.created_at)}</small></article>`).join(''):'<div class="empty">Сообщений пока нет.</div>';$('kdsSupportReplyForm').hidden=t.status==='closed_final';$('kdsSupportLockedNote').hidden=t.status!=='closed_final';$('kdsSupportReplyStatus').textContent='';const thread=$('kdsSupportThreadMessages');thread.scrollTop=thread.scrollHeight;}
- function fillSupportTopics(){const category=$('kdsSupportCategory').value,topic=$('kdsSupportTopic');topic.innerHTML='<option value="">Выбери тему…</option>';const role=$('kdsSupportRole').value;const rows=category==='order'?(topics.order[role]||[]):(topics[category]?.all||[]);rows.forEach(x=>{const op=document.createElement('option');op.value=x;op.textContent=x;topic.appendChild(op);});topic.disabled=!rows.length;$('kdsSupportOrderFields').hidden=category!=='order';$('kdsSupportOrderRef').required=category==='order';}
+ function fillSupportTopics(){const category=$('kdsSupportCategory').value,topic=$('kdsSupportTopic');topic.innerHTML='<option value="">Выбери тему…</option>';const role=$('kdsSupportRole').value;const rows=category==='order'?(topics.order[role]||[]):(topics[category]?.all||[]);rows.forEach(x=>{const op=document.createElement('option');op.value=x;op.textContent=x;topic.appendChild(op);});topic.disabled=!rows.length;$('kdsSupportOrderFields').hidden=category!=='order';$('kdsSupportOrderRef').required=category==='order';syncSupportSelect('kdsSupportTopic');}
+ Object.keys(supportSelectMeta).forEach(setupSupportSelect);
  $('kdsSupportCategory').addEventListener('change',fillSupportTopics);
  $('kdsSupportRole').addEventListener('change',fillSupportTopics);
  $('kdsSupportForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('kdsSupportSubmit'),category=$('kdsSupportCategory').value,topic=$('kdsSupportTopic').value,details=$('kdsSupportDetails').value.trim(),role=category==='order'?$('kdsSupportRole').value:null,order_reference=category==='order'?$('kdsSupportOrderRef').value.trim():'';if(!category||!topic||details.length<10){$('kdsSupportFormStatus').textContent='Заполни категорию, тему и подробно опиши проблему.';return;}if(category==='order'&&!order_reference){$('kdsSupportFormStatus').textContent='Укажи номер оплаченного заказа или лота.';return;}btn.disabled=true;$('kdsSupportFormStatus').textContent='Отправляем запрос…';try{const d=await request('create_ticket',{category,topic,role,order_reference,details});currentTicket=d.ticket;$('kdsSupportFormStatus').textContent='';await loadTickets();await openTicket(d.ticket.id);}catch(err){$('kdsSupportFormStatus').textContent=err.message;}finally{btn.disabled=false;}});
