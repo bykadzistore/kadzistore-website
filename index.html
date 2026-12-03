@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- KADZI STORE V19: mandatory admin TOTP and compact marketplace lot cards; V16 avatar support preserved -->
+<!-- KADZI STORE V20: six listings per page, restored full marketplace card details; V19 admin TOTP retained; V16 avatar support preserved -->
 <!-- KADZI STORE V15.13.20: MFA button feedback and scoped server-side AAL2 -->
 <!-- KADZI STORE V14: support device audit, consent gate and full URL routing -->
 <!-- KADZI STORE V15.13.10: Stars website invoice, finance withdrawal methods, mobile viewport -->
@@ -34,30 +34,7 @@
 <meta name="twitter:image" content="https://kadzistore.com/og-image.jpg?v=20261202">
 <script>document.documentElement.classList.add("kds-web-pending");window.__kdsBootStartedAt=performance.now();</script>
 <style id="kds-web-preauth-style">html.kds-web-pending #kdsBoot{display:grid!important}html.kds-web-pending #app,html.kds-web-pending .nav,html.kds-web-pending #gate{display:none!important}html.kds-web-pending body{overflow:hidden}
-/* V19 compact marketplace cards: six listings visible on a typical mobile viewport. */
-.kds-market-lot-v19{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:3px!important;padding:6px 8px!important;margin:0!important;min-height:0!important;border-radius:11px!important;background:linear-gradient(110deg,#202936,#171d27 68%,#211b25)!important;border:1px solid rgba(255,255,255,.12)!important;box-shadow:none!important}
-.kds-market-lot-v19 .kds-market-lot-topline{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;min-height:12px}
-.kds-market-lot-v19 .kds-market-lot-subcategory{display:block;min-width:0;max-width:calc(100% - 78px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;padding:1px 5px;border:0;border-radius:5px;background:rgba(255,255,255,.055);color:#aebbd0;font-size:7.5px;line-height:1.25}
-.kds-market-lot-v19 .kds-market-lot-delivery{flex:none;color:#9da9bb;font-size:7.5px;line-height:1.2;white-space:nowrap}
-.kds-market-lot-v19-main{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:7px;min-width:0}
-.kds-market-lot-v19-avatar{width:32px;height:32px;min-width:32px;display:grid;place-items:center;overflow:hidden}
-.kds-market-lot-v19 .kds-market-seller-avatar{width:32px!important;height:32px!important;flex-basis:32px!important;border-radius:9px!important;font-size:13px!important}
-.kds-market-lot-v19-copy{display:grid;gap:2px;min-width:0;align-content:center}
-.kds-market-lot-v19-copy h4{margin:0!important;color:#fff!important;font-size:12px!important;font-weight:850!important;line-height:1.17!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.kds-market-lot-v19-seller{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;color:#9eacbf;font-size:8px;line-height:1.2}
-.kds-market-lot-v19-seller .kds-profile-open-link{display:block;flex:none;max-width:98px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0!important;border:0!important;background:none!important;color:#f1f4f9!important;font-size:8.5px!important;font-weight:800!important;line-height:1.2!important}
-.kds-market-lot-v19-presence{flex:none;display:flex;align-items:center;font-size:7.5px;line-height:1.2}
-.kds-market-lot-v19-rating{display:inline-flex;align-items:center;gap:2px;min-width:0;overflow:hidden;color:#aab5c5;font-size:7px;line-height:1.2}
-.kds-market-lot-v19-rating .kds-market-rating-count{font-size:7px;white-space:nowrap}
-.kds-market-lot-v19-desc{margin:0!important;color:#929fb2!important;font-size:8px!important;line-height:1.15!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kds-market-lot-v19-side{display:grid;justify-items:end;align-content:center;gap:3px;min-width:80px;max-width:108px}
-.kds-market-lot-v19-price{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#7fe0ae;font-size:12px;line-height:1.15;font-weight:950}
-.kds-market-lot-v19-actions{display:flex;align-items:center;justify-content:flex-end;gap:4px}
-.kds-market-lot-v19-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:22px;padding:3px 6px!important;border-radius:6px!important;font-size:8px!important;line-height:1!important;font-weight:800!important;white-space:nowrap}
-.kds-market-lot-v19-copy{width:23px;min-width:23px;padding:3px!important;background:#252e3b!important;border:1px solid #ffffff20!important;color:#c8d2e2!important}
-.kds-market-lot-v19-open{background:linear-gradient(105deg,#f44362,#ca1e42)!important;border:1px solid #ff8c9c55!important;color:#fff!important}
-@media(max-width:560px){.kds-market-lot-v19{padding:5px 7px!important;gap:2px!important}.kds-market-lot-v19-main{grid-template-columns:30px minmax(0,1fr) minmax(78px,auto);gap:6px}.kds-market-lot-v19-avatar,.kds-market-lot-v19 .kds-market-seller-avatar{width:30px!important;height:30px!important;min-width:30px!important;flex-basis:30px!important}.kds-market-lot-v19-copy h4{font-size:11.5px!important}.kds-market-lot-v19-desc{display:none!important}.kds-market-lot-v19-side{min-width:78px}.kds-market-lot-v19-price{font-size:11.5px}.kds-market-lot-v19-actions button{min-height:21px;padding:3px 5px!important}}
-@media(max-width:370px){.kds-market-lot-v19-main{grid-template-columns:28px minmax(0,1fr) 73px;gap:5px}.kds-market-lot-v19-avatar,.kds-market-lot-v19 .kds-market-seller-avatar{width:28px!important;height:28px!important;min-width:28px!important;flex-basis:28px!important}.kds-market-lot-v19-side{min-width:73px}.kds-market-lot-v19-rating{display:none}}
+/* V20 marketplace listing styles are appended after all legacy styles at the end of this document. */
 
 </style>
 
@@ -1346,6 +1323,7 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
   <div class="kds-market-filters"><label class="kds-market-online-filter" id="kdsMarketOnlineOnlyWrap"><span><b>Только продавцы онлайн</b><small>Показывать продавцов онлайн</small></span><input id="kdsMarketOnlineOnly" type="checkbox"><i aria-hidden="true"></i></label><label class="kds-market-online-filter" id="kdsMarketAutoOnlyWrap" hidden><span><b>Автоматическая доставка</b><small>Только лоты с автоматической выдачей</small></span><input id="kdsMarketAutoOnly" type="checkbox"><i aria-hidden="true"></i></label><div class="kds-market-sort-label"><span>Сортировка</span><div class="kds-market-select-wrap" id="kdsMarketSortWrap"><button type="button" class="kds-market-select-trigger" id="kdsMarketSortTrigger" aria-expanded="false">В разброс <span aria-hidden="true">⌄</span></button><div class="kds-market-select-popover" id="kdsMarketSortPopover" hidden><button type="button" data-sort-value="random" class="active">В разброс</button><button type="button" data-sort-value="cheap">Сначала дешёвые</button><button type="button" data-sort-value="expensive">Сначала дорогие</button></div><select id="kdsMarketLotSort" hidden aria-hidden="true" tabindex="-1"><option value="random">В разброс</option><option value="cheap">Сначала дешёвые</option><option value="expensive">Сначала дорогие</option></select></div></div></div>
   <div id="kdsStandoffBuyerFilters" class="kds-standoff-meta buyer-meta" hidden></div>
   <div class="kds-market-lots" id="kdsMarketLots"></div>
+  <nav class="kds-market-pagination" id="kdsMarketPagination" aria-label="Страницы объявлений" hidden></nav>
  </div>
  <div class="kds-market-view" id="kdsMarketDetailView">
   <button class="kds-market-back" id="kdsMarketDetailBack">← Назад к лотам</button>
@@ -1986,7 +1964,7 @@ try{localStorage.removeItem("kds_neon_market_test");const oldPerf=JSON.parse(loc
 function marketListingsSource(params){const started=performance.now();return api('GET',null,'listings',params).then(data=>{marketPerfSave('list',performance.now()-started,'Supabase');return data;});}
 const $=id=>document.getElementById(id);
 const tg=window.Telegram?.WebApp;
-const m={user:null,profile:null,games:[],categories:[],top:[],listings:[],mine:[],orders:[],finance:[],withdrawals:[],adminWithdrawals:[],withdrawalsEnabled:false,financeLoaded:false,financeLoading:false,financeError:null,financePromise:null,isAdmin:false,financeFilter:'all',publicProfileCache:{},publicProfilePending:{},publicProfileReturnView:'game',detailReturnView:'game',gameId:'',categoryId:'',lot:null,order:null,chatOrders:[],chatGroup:null,images:[],editImages:[],chatImage:null,chatPoll:null,chatMessageFingerprint:'',chatRefreshBusy:false,chatMessages:[],chatOutbox:[],chatLastMessageAt:null,chatLoadToken:0,chatSending:false,chatNotificationEnabled:true,chatListLoading:false,presenceHeartbeatTimer:null,presenceRefreshTimer:null,presenceStarted:false,activePublicProfileId:null,loaded:false,loading:false,bootstrapPromise:null,ordersPromise:null,listingsRequestId:0,listingCache:new Map(),listingRequestPending:new Map(),listingDetailCache:new Map(),listingDetailPending:new Map()};
+const m={user:null,profile:null,games:[],categories:[],top:[],listings:[],mine:[],orders:[],finance:[],withdrawals:[],adminWithdrawals:[],withdrawalsEnabled:false,financeLoaded:false,financeLoading:false,financeError:null,financePromise:null,isAdmin:false,financeFilter:'all',publicProfileCache:{},publicProfilePending:{},publicProfileReturnView:'game',detailReturnView:'game',gameId:'',categoryId:'',lot:null,order:null,chatOrders:[],chatGroup:null,images:[],editImages:[],chatImage:null,chatPoll:null,chatMessageFingerprint:'',chatRefreshBusy:false,chatMessages:[],chatOutbox:[],chatLastMessageAt:null,chatLoadToken:0,chatSending:false,chatNotificationEnabled:true,chatListLoading:false,presenceHeartbeatTimer:null,presenceRefreshTimer:null,presenceStarted:false,activePublicProfileId:null,loaded:false,loading:false,bootstrapPromise:null,ordersPromise:null,listingsRequestId:0,listingsPage:1,listingsPageSize:6,listingCache:new Map(),listingRequestPending:new Map(),listingDetailCache:new Map(),listingDetailPending:new Map()};
 const MARKET_LIST_CACHE_TTL=60000, MARKET_DETAIL_CACHE_TTL=120000;
 function marketPerfSave(kind,ms,source){try{const data=JSON.parse(localStorage.getItem("kds_market_perf")||"{}");data[kind]={ms:Math.round(ms),at:Date.now(),source:source||"Supabase"};localStorage.setItem("kds_market_perf",JSON.stringify(data));const perf=document.getElementById("marketPerfInfo");if(perf)perf.textContent=marketPerfSummary();}catch(_){}}
 function marketPerfSummary(){try{const d=JSON.parse(localStorage.getItem("kds_market_perf")||"{}");const l=d.list,det=d.detail;const r=d["list-render"];const c=d.cache||{};const detailLabel=det?det.ms+" мс"+(det.source==="Кэш"?" · кэш":""):"—";return `Supabase API: ${l?l.ms+" мс":"—"} · рендер: ${r?r.ms+" мс":"—"} · детали: ${detailLabel} · кэш: ${c.hits||0} попаданий / ${c.misses||0} запросов`;}catch(_){return ""}}
@@ -2044,7 +2022,7 @@ function renderAlphabet(){const letters=['Все',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ
 function renderBanner(game){$('kdsMarketSelectedGame').textContent=game.name;const img=$('kdsMarketGameImage'),banner=$('kdsMarketGameBanner');img.hidden=true;img.removeAttribute('src');banner.style.background='linear-gradient(135deg,#30202a,#151922)';if(game.image_url&&/^https:\/\//i.test(game.image_url)){img.onload=()=>{img.hidden=false;banner.style.background='#151922'};img.onerror=()=>{img.hidden=true};img.src=game.image_url;}}
 function renderCategories(){const cats=m.categories.filter(c=>c.game_id===m.gameId);$('kdsMarketCategories').innerHTML=[{id:'',category_name:'Все'} ,...cats].map(c=>`<button type="button" class="kds-market-category ${m.categoryId===c.id?'active':''}" data-market-category="${c.id}">${esc(c.category_name)}</button>`).join('');}
 function marketSkeleton(count=3){return `<div class="kds-loading-skeleton">${Array.from({length:count},()=>'<div class="kds-skeleton-card"><i class="kds-skeleton-line title"></i><i class="kds-skeleton-line mid"></i><i class="kds-skeleton-line short"></i></div>').join('')}</div>`;}
-async function loadListings(){if(!m.gameId)return;const requestId=++m.listingsRequestId;const filterBox=$('kdsStandoffBuyerFilters'),standoffFilters={};if(filterBox&&!filterBox.hidden)filterBox.querySelectorAll('select').forEach(x=>{if(x.value&&x.value!=='Все')standoffFilters[x.id.replace(/^buyer_/,'')]=x.value;});const params={game_id:m.gameId,category_id:m.categoryId,q:$('kdsMarketLotSearch').value,sort:$('kdsMarketLotSort').value,only_online:$('kdsMarketOnlineOnly').checked?'1':'',only_automatic:$('kdsMarketAutoOnly')?.checked?'1':'',standoff_filters:Object.keys(standoffFilters).length?JSON.stringify(standoffFilters):''};const cacheKey=marketListCacheKey(params);const cached=getMarketListCache(cacheKey);if(cached){marketPerfCacheCount("hits");m.listings=cached.listings||[];const cachedRenderStart=performance.now();renderLots();marketPerfSave('list-render',performance.now()-cachedRenderStart);$('kdsMarketLots').removeAttribute('aria-busy');if(!m.listings.length)$('kdsMarketLots').innerHTML='<div class="empty">Объявлений пока нет</div>';return;}if(!m.listings.length)$('kdsMarketLots').innerHTML=marketSkeleton(3);$('kdsMarketLots').setAttribute('aria-busy','true');try{const data=await fetchMarketListingsCached(params);if(requestId!==m.listingsRequestId)return;m.listings=data.listings||[];const renderStart=performance.now();renderLots();marketPerfSave('list-render',performance.now()-renderStart);}catch(e){if(requestId===m.listingsRequestId){if(!m.listings.length)$('kdsMarketLots').innerHTML='<div class="empty">Не удалось загрузить объявления. Проверь соединение и попробуй ещё раз.</div>';throw e;}}finally{if(requestId===m.listingsRequestId)$('kdsMarketLots').removeAttribute('aria-busy');}}
+async function loadListings(){if(!m.gameId)return;m.listingsPage=1;const requestId=++m.listingsRequestId;const filterBox=$('kdsStandoffBuyerFilters'),standoffFilters={};if(filterBox&&!filterBox.hidden)filterBox.querySelectorAll('select').forEach(x=>{if(x.value&&x.value!=='Все')standoffFilters[x.id.replace(/^buyer_/,'')]=x.value;});const params={game_id:m.gameId,category_id:m.categoryId,q:$('kdsMarketLotSearch').value,sort:$('kdsMarketLotSort').value,only_online:$('kdsMarketOnlineOnly').checked?'1':'',only_automatic:$('kdsMarketAutoOnly')?.checked?'1':'',standoff_filters:Object.keys(standoffFilters).length?JSON.stringify(standoffFilters):''};const cacheKey=marketListCacheKey(params);const cached=getMarketListCache(cacheKey);if(cached){marketPerfCacheCount("hits");m.listings=cached.listings||[];const cachedRenderStart=performance.now();renderLots();marketPerfSave('list-render',performance.now()-cachedRenderStart);$('kdsMarketLots').removeAttribute('aria-busy');if(!m.listings.length)$('kdsMarketLots').innerHTML='<div class="empty">Объявлений пока нет</div>';return;}if(!m.listings.length)$('kdsMarketLots').innerHTML=marketSkeleton(3);$('kdsMarketLots').setAttribute('aria-busy','true');try{const data=await fetchMarketListingsCached(params);if(requestId!==m.listingsRequestId)return;m.listings=data.listings||[];const renderStart=performance.now();renderLots();marketPerfSave('list-render',performance.now()-renderStart);}catch(e){if(requestId===m.listingsRequestId){if(!m.listings.length)$('kdsMarketLots').innerHTML='<div class="empty">Не удалось загрузить объявления. Проверь соединение и попробуй ещё раз.</div>';throw e;}}finally{if(requestId===m.listingsRequestId)$('kdsMarketLots').removeAttribute('aria-busy');}}
 function marketRatingStars(value){const rating=Math.max(0,Math.min(5,Number(value)||0));const filled=Math.round(rating);return `<span class="kds-market-rating-stars" aria-label="Рейтинг ${rating.toFixed(2)} из 5">${Array.from({length:5},(_,i)=>`<span class="star ${i<filled?'filled':''}">★</span>`).join('')}</span>`;}
 function marketSellerAvatar(seller,extraClass=''){
  const name=String(seller?.seller_nickname||'Продавец').trim()||'Продавец';
@@ -2057,28 +2035,68 @@ async function copyLotLink(id,button){const link=lotShareUrl(id);try{if(navigato
 function lotCard(l){
  const seller=l.seller?.seller_nickname||'Продавец';
  const sellerReviews=Number(l.seller?.review_count||0);
- const rating=sellerReviews>0?`${marketRatingStars(l.seller?.rating_average)} <span class="kds-market-rating-value">${Number(l.seller?.rating_average||0).toFixed(2)}</span><span class="kds-market-rating-count">${sellerReviews} отз.</span>`:'<span class="kds-market-rating-stars">★★★★★</span><span class="kds-market-note">Новый</span>';
+ const reviewWord=sellerReviews%10===1&&sellerReviews%100!==11?'отзыв':([2,3,4].includes(sellerReviews%10)&&![12,13,14].includes(sellerReviews%100)?'отзыва':'отзывов');
+ const rating=sellerReviews>0
+  ?`${marketRatingStars(l.seller?.rating_average)} <span class="kds-market-rating-value">${Number(l.seller?.rating_average||0).toFixed(2)}</span><span class="kds-market-rating-count">· ${sellerReviews} ${reviewWord}</span>`
+  :'<span class="kds-market-note">Нет рейтинга · 0 отзывов</span>';
  const gold=l.pricing_mode==='per_g',unit=currencyUnitForListing(l);
  const price=gold?`${rub(l.unit_price_rub)} / ${unit}`:rub(l.unit_price_rub);
  const lotTitle=gold?`${Number(l.quantity_available||0).toLocaleString('ru-RU')} ${unit}`:l.title;
- const desc=gold?'':(l.short_description===l.title?'':l.short_description||'');
+ const desc=gold?'':(l.short_description===l.title?'':(l.short_description||''));
  const nominal=Object.entries(l.characteristics||{}).find(([key,value])=>/nominal/i.test(key)&&String(value||'').trim());
  const gameName=l.kds_games?.name||m.games.find(g=>g.id===l.game_id)?.name||'Категория';
  const subcategory=l.kds_marketplace_categories?.category_name||m.categories.find(c=>c.id===l.category_id)?.category_name||'Категория';
  const headingSuffix=nominal&&!gold?' · '+String(nominal[1]).trim():'';
- return `<article class="kds-market-lot kds-market-lot-v19">
-  <div class="kds-market-lot-topline"><span class="kds-market-lot-subcategory">${esc(gameName)} · ${esc(subcategory)}${esc(headingSuffix)}</span><span class="kds-market-lot-delivery">${l.delivery_method==='automatic'?'Автовыдача':'Ручная'}</span></div>
-  <div class="kds-market-lot-v19-main">
-   <div class="kds-market-lot-v19-avatar">${marketSellerAvatar(l.seller)}</div>
-   <div class="kds-market-lot-v19-copy">
+ const stock=Number(l.quantity_available||0).toLocaleString('ru-RU');
+ const stockText=gold?`В наличии: ${stock} ${unit}`:`В наличии: ${stock} шт.`;
+ const imageCandidates=[l.image_url,l.cover_image_url,l.thumbnail_url,l.preview_image_url,l.images?.[0]?.url,l.images?.[0]?.image_url];
+ const imageUrl=imageCandidates.find(value=>typeof value==='string'&&/^https?:\/\//i.test(value));
+ const media=imageUrl
+  ?`<img src="${esc(imageUrl)}" alt="${esc(lotTitle)}" loading="lazy" decoding="async" onerror="this.remove()">`
+  :`<span class="kds-market-lot-v20-placeholder" aria-hidden="true">${esc(String(lotTitle||'K').trim().slice(0,1).toUpperCase()||'K')}</span>`;
+ return `<article class="kds-market-lot kds-market-lot-v20">
+  <div class="kds-market-lot-v20-topline"><span class="kds-market-lot-v20-category">${esc(gameName)} · ${esc(subcategory)}${esc(headingSuffix)}</span><span class="kds-market-lot-v20-delivery">${l.delivery_method==='automatic'?'Автовыдача':'Ручная выдача'}</span></div>
+  <div class="kds-market-lot-v20-main">
+   <div class="kds-market-lot-v20-media" data-listing-media="${esc(l.id)}">${media}</div>
+   <div class="kds-market-lot-v20-info">
     <h4>${esc(lotTitle)}</h4>
-    <div class="kds-market-lot-v19-seller"><button type="button" class="kds-profile-open-link" data-open-public-profile="${l.seller?.user_id||l.seller_id}">${esc(seller)}</button><span class="kds-market-lot-v19-presence">${presenceHtml(l.seller)}</span><span class="kds-market-lot-v19-rating">${rating}</span></div>
-    ${desc?`<p class="kds-market-lot-v19-desc">${esc(desc)}</p>`:''}
+    ${desc?`<p class="kds-market-lot-v20-desc">${esc(desc)}</p>`:''}
+    <div class="kds-market-lot-v20-seller">
+     ${marketSellerAvatar(l.seller)}
+     <div class="kds-market-lot-v20-seller-copy">
+      <div class="kds-market-lot-v20-seller-line"><button type="button" class="kds-profile-open-link" data-open-public-profile="${esc(l.seller?.user_id||l.seller_id||'')}">${esc(seller)}</button><span class="kds-market-lot-v20-presence">${presenceHtml(l.seller)}</span></div>
+      <div class="kds-market-lot-v20-rating">${rating}</div>
+     </div>
+    </div>
    </div>
-   <div class="kds-market-lot-v19-side"><strong class="kds-market-lot-v19-price">${price}</strong><div class="kds-market-lot-v19-actions"><button type="button" class="kds-market-lot-v19-copy" aria-label="Скопировать ссылку" title="Скопировать ссылку" data-copy-lot-link="${l.id}">↗</button><button type="button" class="kds-market-lot-v19-open" data-open-lot="${l.id}">Открыть</button></div></div>
+   <div class="kds-market-lot-v20-side">
+    <span class="kds-market-lot-v20-price-label">Цена</span>
+    <strong class="kds-market-lot-v20-price">${price}</strong>
+    <span class="kds-market-lot-v20-stock">${stockText}</span>
+    <button type="button" class="kds-market-lot-v20-open" data-open-lot="${esc(l.id)}">Открыть <span aria-hidden="true">→</span></button>
+    <button type="button" class="kds-market-lot-v20-copy" data-copy-lot-link="${esc(l.id)}"><span aria-hidden="true">↗</span> Скопировать ссылку</button>
+   </div>
   </div>
  </article>`;
 }
+function hydrateMarketplaceCardImages(pageRows){
+ const boxes=()=>Array.from(document.querySelectorAll('#kdsMarketLots [data-listing-media]'));
+ for(const listing of pageRows){
+  const box=boxes().find(node=>node.dataset.listingMedia===String(listing.id));
+  if(!box||box.dataset.imageRequested==='1')continue;
+  const alreadyHasImage=!!box.querySelector('img');
+  if(alreadyHasImage)continue;
+  box.dataset.imageRequested='1';
+  fetchListingDetailCached(listing.id).then(detail=>{
+   const image=(detail.images||[]).find(item=>typeof item?.image_url==='string'&&/^https?:\/\//i.test(item.image_url));
+   const target=boxes().find(node=>node.dataset.listingMedia===String(listing.id));
+   if(!image||!target)return;
+   const img=document.createElement('img');img.src=image.image_url;img.alt=String(listing.title||'Фото товара');img.loading='lazy';img.decoding='async';
+   img.onerror=()=>img.remove();target.replaceChildren(img);
+  }).catch(error=>console.warn('KADZI marketplace preview image:',error?.message||error));
+ }
+}
+
 const BLACK_RUSSIA_SERVERS=["№01 Red", "№02 Green", "№03 Blue", "№04 Yellow", "№05 Orange", "№06 Purple", "№07 Lime", "№08 Pink", "№09 Cherry", "№10 Black", "№11 Indigo", "№12 White", "№13 Magenta", "№14 Crimson", "№15 Gold", "№16 Azure", "№17 Platinum", "№18 Aqua", "№19 Gray", "№20 Ice", "№21 Chilli", "№22 Choco", "№23 Moscow", "№24 SPB", "№25 UFA", "№26 Sochi", "№27 Kazan", "№28 Samara", "№29 Rostov", "№30 Anapa", "№31 EKB", "№32 Krasnodar", "№33 Arzamas", "№34 Novosibirsk", "№35 Grozny", "№36 Saratov", "№37 Omsk", "№38 Irkutsk", "№39 Volgograd", "№40 Voronezh", "№41 Belgorod", "№42 Makhachkala", "№43 Vladikavkaz", "№44 Vladivostok", "№45 Kaliningrad", "№46 Chelyabinsk", "№47 Krasnoyarsk", "№48 Cheboksary", "№49 Khabarovsk", "№50 Perm", "№51 Tula", "№52 Ryazan", "№53 Murmansk", "№54 Penza", "№55 Kursk", "№56 Arkhangelsk", "№57 Orenburg", "№58 Kirov", "№59 Kemerovo", "№60 Tyumen", "№61 Tolyatti", "№62 Ivanovo", "№63 Stavropol", "№64 Smolensk", "№65 Pskov", "№66 Bryansk", "№67 Orel", "№68 Yaroslavl", "№69 Barnaul", "№70 Lipetsk", "№71 Ulyanovsk", "№72 Yakutsk", "№73 Tambov", "№74 Bratsk", "№75 Astrakhan", "№76 Chita", "№77 Kostroma", "№78 Vladimir", "№79 Kaluga", "№80 N.Novgorod", "№81 Taganrog", "№82 Vologda", "№83 Tver", "№84 Tomsk", "№85 Izhevsk", "№86 Surgut", "№87 Podolsk", "№88 Magadan", "№89 Cherepovets", "№90 Norilsk", "№91 Astana", "№92 Tashkent", "№x Rio"];
 const BLACK_RUSSIA_META={
  br_virts:{filterOnline:true,filterAuto:false,search:false,fields:[['br_server','Сервер',BLACK_RUSSIA_SERVERS]]},
@@ -2351,7 +2369,44 @@ function metaBuyerChipsHtml(key,label,options){const id='buyer_'+key;return `<di
 
 function bindMetaDropdowns(root=document){root.querySelectorAll('[data-meta-trigger]').forEach(btn=>{if(btn.dataset.bound)return;btn.dataset.bound='1';btn.addEventListener('click',()=>{const id=btn.dataset.metaTrigger,sel=$(id);if(window.kdsOpenFullscreenSelect&&sel)window.kdsOpenFullscreenSelect(sel,btn.closest('.meta-field')?.querySelector(':scope > span')?.textContent||'Выбор');});});root.querySelectorAll('[data-buyer-choice-id]').forEach(btn=>{if(btn.dataset.bound)return;btn.dataset.bound='1';btn.addEventListener('click',()=>{const sel=$(btn.dataset.buyerChoiceId);if(!sel)return;sel.value=btn.dataset.buyerChoiceValue;sel.dispatchEvent(new Event('change',{bubbles:true}));const group=btn.closest('.meta-choice-group');group?.querySelectorAll('[data-buyer-choice-id]').forEach(x=>x.classList.toggle('active',x===btn));});});}
 
-function renderLots(){let rows=m.listings.slice();if($('kdsMarketOnlineOnly').checked)rows=rows.filter(x=>presenceOnline(x.seller));if($('kdsMarketAutoOnly')&&$('kdsMarketAutoOnly').checked)rows=rows.filter(x=>x.delivery_method==='automatic');const f=$('kdsStandoffBuyerFilters');if(f&&!f.hidden){const vals={};f.querySelectorAll('select').forEach(x=>{if(x.value&&x.value!=='Все')vals[x.id.replace(/^buyer_/,'')]=x.value;});rows=rows.filter(x=>Object.entries(vals).every(([k,v])=>String((x.characteristics||{})[k]||'')===v));if(f){for(const inp of f.querySelectorAll('[data-range-min],[data-range-max]')){const key=inp.dataset.rangeMin||inp.dataset.rangeMax,raw=inp.value;if(raw==='')continue;const bound=Number(raw);rows=rows.filter(x=>{const value=Number((x.characteristics||{})[key]);if(!Number.isFinite(value))return false;return inp.dataset.rangeMin?value>=bound:value<=bound;});}}}const sort=$('kdsMarketLotSort')?.value;if(sort==='cheap')rows.sort((a,b)=>Number(a.unit_price_rub)-Number(b.unit_price_rub));else if(sort==='expensive')rows.sort((a,b)=>Number(b.unit_price_rub)-Number(a.unit_price_rub));$('kdsMarketLotsTitle').textContent=m.categoryId?(m.categories.find(c=>c.id===m.categoryId)?.category_name||'Лоты'):'Все лоты';$('kdsMarketLotsCount').textContent=rows.length+' объявлений';$('kdsMarketLots').innerHTML=rows.length?rows.map(lotCard).join(''):'<div class="empty">По выбранным фильтрам лоты не найдены</div>'; }
+function renderLots(){
+ let rows=m.listings.slice();
+ if($('kdsMarketOnlineOnly').checked)rows=rows.filter(x=>presenceOnline(x.seller));
+ if($('kdsMarketAutoOnly')&&$('kdsMarketAutoOnly').checked)rows=rows.filter(x=>x.delivery_method==='automatic');
+ const f=$('kdsStandoffBuyerFilters');
+ if(f&&!f.hidden){
+  const vals={};
+  f.querySelectorAll('select').forEach(x=>{if(x.value&&x.value!=='Все')vals[x.id.replace(/^buyer_/,'')]=x.value;});
+  rows=rows.filter(x=>Object.entries(vals).every(([k,v])=>String((x.characteristics||{})[k]||'')===v));
+  for(const inp of f.querySelectorAll('[data-range-min],[data-range-max]')){
+   const key=inp.dataset.rangeMin||inp.dataset.rangeMax,raw=inp.value;if(raw==='')continue;
+   const bound=Number(raw);
+   rows=rows.filter(x=>{const value=Number((x.characteristics||{})[key]);if(!Number.isFinite(value))return false;return inp.dataset.rangeMin?value>=bound:value<=bound;});
+  }
+ }
+ const sort=$('kdsMarketLotSort')?.value;
+ if(sort==='cheap')rows.sort((a,b)=>Number(a.unit_price_rub)-Number(b.unit_price_rub));
+ else if(sort==='expensive')rows.sort((a,b)=>Number(b.unit_price_rub)-Number(a.unit_price_rub));
+ $('kdsMarketLotsTitle').textContent=m.categoryId?(m.categories.find(c=>c.id===m.categoryId)?.category_name||'Лоты'):'Все лоты';
+ $('kdsMarketLotsCount').textContent=rows.length+' объявлений';
+ const pageSize=m.listingsPageSize||6,totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
+ m.listingsPage=Math.min(Math.max(1,Number(m.listingsPage)||1),totalPages);
+ const start=(m.listingsPage-1)*pageSize,pageRows=rows.slice(start,start+pageSize);
+ $('kdsMarketLots').innerHTML=pageRows.length?pageRows.map(lotCard).join(''):'<div class="empty">По выбранным фильтрам лоты не найдены</div>';
+ if(pageRows.length)hydrateMarketplaceCardImages(pageRows);
+ const pager=$('kdsMarketPagination');
+ if(pager){
+  if(totalPages<=1){pager.hidden=true;pager.innerHTML='';}
+  else{
+   const buttons=[];
+   buttons.push(`<button type="button" class="kds-market-page-arrow" data-market-page="${m.listingsPage-1}" ${m.listingsPage===1?'disabled':''} aria-label="Предыдущая страница">‹</button>`);
+   let first=Math.max(1,m.listingsPage-2),last=Math.min(totalPages,first+4);first=Math.max(1,last-4);
+   for(let page=first;page<=last;page++)buttons.push(`<button type="button" class="kds-market-page-number ${page===m.listingsPage?'active':''}" data-market-page="${page}" ${page===m.listingsPage?'aria-current="page"':''}>${page}</button>`);
+   buttons.push(`<button type="button" class="kds-market-page-arrow" data-market-page="${m.listingsPage+1}" ${m.listingsPage===totalPages?'disabled':''} aria-label="Следующая страница">›</button>`);
+   pager.innerHTML=buttons.join('');pager.hidden=false;
+  }
+ }
+}
 function charsHtml(obj){if(!obj||typeof obj!=='object'||!Object.keys(obj).length)return '<p>Не указаны</p>';return '<ul>'+Object.entries(obj).map(([k,v])=>`<li><b>${esc(marketCharacteristicLabel(k))}:</b> ${esc(v)}</li>`).join('')+'</ul>';}
 async function openLot(id){const currentView=document.querySelector('#market .kds-market-view.active');m.detailReturnView=currentView?.id==='kdsMarketPublicProfile'?'publicProfile':(currentView?.id==='kdsMarketProfile'?'profile':(currentView?.id==='kdsMarketHome'?'home':'game'));let l=m.listings.find(x=>x.id===id)||m.mine.find(x=>x.id===id)||(m.publicListings||[]).find(x=>x.id===id);if(!l){showView('detail');$('kdsMarketFullDetail').innerHTML=marketSkeleton(1);try{const linkedDetail=await api('GET',null,'listing_detail',{listing_id:id});if(!linkedDetail?.listing?.id)throw new Error('Объявление не найдено.');writeListingDetailCache(id,{listing:linkedDetail.listing,images:linkedDetail.images||[]});l={...linkedDetail.listing,images:linkedDetail.images||[]};}catch(linkError){showView('home');toast(linkError?.message||'Объявление не найдено или уже недоступно.');return;}}if(!Array.isArray(l.images)){const cachedDetail=readListingDetailCache(l.id);if(cachedDetail){Object.assign(l,cachedDetail.listing||{});l.images=cachedDetail.images||[];}else{showView('detail');$('kdsMarketFullDetail').innerHTML=marketSkeleton(1);try{const imageData=await fetchListingDetailCached(l.id);Object.assign(l,imageData.listing||{});l.images=imageData.images||[];}catch(imageError){l.images=[];console.warn('KADZI listing images deferred load:',imageError.message);}}}m.lot=l;setKdsRoutePath('/offer?id='+encodeURIComponent(l.id));const gold=l.pricing_mode==='per_g',unit=currencyUnitForListing(l);const imgs=(l.images||[]).filter(x=>x.image_url).map(x=>`<img src="${esc(x.image_url)}" alt="Фото товара">`).join('');const seller=l.seller?.seller_nickname||'Продавец';const rating=(Number(l.seller?.review_count||0)>0?`${marketRatingStars(l.seller.rating_average)} <span class="kds-market-rating-value">${Number(l.seller.rating_average||0).toFixed(2)}</span> (${l.seller.review_count} отзывов)`:'<span class="kds-market-rating-stars">★★★★★</span> Нет рейтинга · 0 отзывов');
  $('kdsMarketFullDetail').innerHTML=`<article class="kds-market-detail-card kds-market-detail-v18">
@@ -2732,13 +2787,14 @@ function bind(){
  $('kdsMarketCategories').addEventListener('click',e=>{const b=e.target.closest('[data-market-category]');if(!b)return;m.categoryId=b.dataset.marketCategory;renderCategories();updateStandoffBuyerFilters();bindMetaDropdowns($('kdsStandoffBuyerFilters'));loadListings().catch(x=>toast(x.message));});
  $('kdsMarketSellFromGame').addEventListener('click',()=>{if(!m.gameId){toast('Сначала выбери категорию.');return;}$('kdsSellGame').value=m.gameId;fillCategories();if(m.categoryId&&m.categories.some(c=>c.id===m.categoryId&&c.game_id===m.gameId))$('kdsSellCategory').value=m.categoryId;else if($('kdsSellCategory').options.length)$('kdsSellCategory').selectedIndex=0;syncSellFields();renderSellDropdowns();showView('create');});
  $('kdsMarketBackGames').addEventListener('click',()=>showView('home'));$('kdsMarketDetailBack').addEventListener('click',()=>showView(m.detailReturnView||'game'));$('kdsMarketPublicProfileBack').addEventListener('click',()=>showView(m.publicProfileReturnView||'game'));
- let marketSearchDebounceTimer=0;$('kdsMarketLotSearch').addEventListener('input',()=>{m.listingsRequestId++;window.clearTimeout(marketSearchDebounceTimer);marketSearchDebounceTimer=window.setTimeout(()=>loadListings().catch(x=>toast(x.message)),280);});$('kdsStandoffBuyerFilters').addEventListener('change',()=>loadListings().catch(e=>toast(e.message)));$('kdsMarketOnlineOnly').addEventListener('change',()=>loadListings().catch(x=>toast(x.message)));$('kdsMarketAutoOnly')?.addEventListener('change',()=>loadListings().catch(x=>toast(x.message)));$('kdsMarketLotSort').addEventListener('change',()=>renderLots());
+ let marketSearchDebounceTimer=0;$('kdsMarketLotSearch').addEventListener('input',()=>{m.listingsRequestId++;window.clearTimeout(marketSearchDebounceTimer);marketSearchDebounceTimer=window.setTimeout(()=>loadListings().catch(x=>toast(x.message)),280);});$('kdsStandoffBuyerFilters').addEventListener('change',()=>loadListings().catch(e=>toast(e.message)));$('kdsMarketOnlineOnly').addEventListener('change',()=>loadListings().catch(x=>toast(x.message)));$('kdsMarketAutoOnly')?.addEventListener('change',()=>loadListings().catch(x=>toast(x.message)));$('kdsMarketLotSort').addEventListener('change',()=>{m.listingsPage=1;renderLots();});
  const sortWrap=$('kdsMarketSortWrap'),sortTrigger=$('kdsMarketSortTrigger'),sortPopover=$('kdsMarketSortPopover'),sortSelect=$('kdsMarketLotSort');
  sortTrigger?.addEventListener('click',()=>{if(window.kdsOpenFullscreenSelect)window.kdsOpenFullscreenSelect(sortSelect,'Сортировка');});
  sortPopover?.addEventListener('click',e=>{const option=e.target.closest('[data-sort-value]');if(!option)return;sortSelect.value=option.dataset.sortValue;sortTrigger.innerHTML=option.textContent+' <span aria-hidden="true">⌄</span>';sortPopover.querySelectorAll('[data-sort-value]').forEach(x=>x.classList.toggle('active',x===option));sortPopover.hidden=true;sortTrigger.setAttribute('aria-expanded','false');sortSelect.dispatchEvent(new Event('change',{bubbles:true}));});
  document.addEventListener('click',e=>{if(sortWrap&&!sortWrap.contains(e.target)){sortPopover.hidden=true;sortTrigger?.setAttribute('aria-expanded','false');}});
  document.addEventListener('click',e=>{const p=e.target.closest('[data-open-public-profile]');if(p){loadPublicProfile(p.dataset.openPublicProfile);}});
  $('kdsMarketLots').addEventListener('click',e=>{const b=e.target.closest('[data-open-lot]');if(b)openLot(b.dataset.openLot);});
+ $('kdsMarketPagination')?.addEventListener('click',e=>{const b=e.target.closest('[data-market-page]');if(!b||b.disabled)return;const page=Number(b.dataset.marketPage);if(!Number.isInteger(page)||page<1)return;m.listingsPage=page;renderLots();$('kdsMarketLots')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});
  $('kdsMarketPublicProfile').addEventListener('click',e=>{const b=e.target.closest('[data-open-lot]');if(b){openLot(b.dataset.openLot);}});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-copy-lot-link]');if(!b)return;e.preventDefault();copyLotLink(b.dataset.copyLotLink,b);});
  $('kdsMarketProfile').addEventListener('click',e=>{const b=e.target.closest('[data-copy-profile]');if(b){navigator.clipboard?.writeText(b.dataset.copyProfile).then(()=>toast('ID профиля скопирован')).catch(()=>toast('Не удалось скопировать ID'));}});
@@ -3256,4 +3312,76 @@ body.kds-fs-open{overflow:hidden!important}
 @media(max-width:430px){.kds-market-lot-v18{padding:11px!important}.kds-market-lot-v18 .kds-market-lot-footer{align-items:flex-end}.kds-market-lot-pricebox .kds-market-lot-price{font-size:17px}.kds-market-lot-actions{gap:5px}.kds-market-lot-actions button{padding:7px 8px!important;font-size:9px!important}.kds-my-listing-main{grid-template-columns:54px minmax(0,1fr);gap:9px}.kds-my-listing-thumb{width:54px;height:54px}.kds-my-listing-price{grid-column:2;display:flex;align-items:center;justify-content:flex-start;gap:6px;text-align:left}.kds-my-listing-price small{font-size:9px}.kds-my-listing-price b{font-size:12px}.kds-detail-seller-panel{align-items:flex-start;flex-direction:column}.kds-detail-seller-panel>button{width:100%}.kds-market-detail-v18 .kds-detail-heading h3{font-size:19px}.kds-edit-modal-card{padding:15px!important}.kds-edit-actions{bottom:-15px}}
 @media(prefers-reduced-motion:reduce){.kds-market-lot-v18,.kds-my-listing-card{animation:none!important}}
 </style>
+
+<style id="kds-market-lots-v20-style">
+/* KADZI STORE V20: one full-width listing per row, readable information, six listings per page. */
+#market .kds-market-lots{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;width:100%;min-width:0}
+#market .kds-market-lot-v20{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;width:100%;min-width:0;min-height:132px;margin:0!important;padding:11px 13px!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:15px!important;background:linear-gradient(115deg,#1b222d,#151b24 62%,#1b202a)!important;box-shadow:0 7px 18px rgba(0,0,0,.20)!important}
+#market .kds-market-lot-v20-topline{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#market .kds-market-lot-v20-category{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#aebbd0;font-size:10px;line-height:1.35}
+#market .kds-market-lot-v20-delivery{flex:none;color:#a9b6c7;font-size:10px;line-height:1.35;white-space:nowrap}
+#market .kds-market-lot-v20-main{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(128px,26%);align-items:center;gap:12px;min-width:0}
+#market .kds-market-lot-v20-media{width:72px;height:72px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:radial-gradient(circle at 70% 25%,rgba(73,232,170,.2),transparent 45%),linear-gradient(140deg,#252f3c,#111720);color:#68e5ad;font-size:27px;font-weight:900}
+#market .kds-market-lot-v20-media img{display:block;width:100%;height:100%;object-fit:cover}
+#market .kds-market-lot-v20-placeholder{display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(135deg,#263947,#14221f);text-shadow:0 0 16px rgba(73,232,170,.4)}
+#market .kds-market-lot-v20-info{display:grid;gap:5px;align-content:center;min-width:0}
+#market .kds-market-lot-v20-info h4{display:block;margin:0!important;color:#f7f8fc!important;font-size:15px!important;font-weight:850!important;line-height:1.25!important;overflow-wrap:anywhere}
+#market .kds-market-lot-v20-desc{display:-webkit-box!important;margin:0!important;color:#b7c1d0!important;font-size:11px!important;line-height:1.35!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+#market .kds-market-lot-v20-seller{display:flex;align-items:center;gap:7px;min-width:0;margin-top:2px}
+#market .kds-market-lot-v20-seller .kds-market-seller-avatar{display:grid;place-items:center;position:relative;flex:none;width:31px!important;height:31px!important;flex-basis:31px!important;overflow:hidden;border:1px solid rgba(255,255,255,.25);border-radius:50%!important;background:#263341;color:#fff;font-size:12px!important}
+#market .kds-market-lot-v20-seller .kds-market-seller-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+#market .kds-market-lot-v20-seller-copy{display:grid;gap:2px;min-width:0}
+#market .kds-market-lot-v20-seller-line{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+#market .kds-market-lot-v20-seller-line .kds-profile-open-link{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0!important;border:0!important;background:none!important;color:#f1f4f9!important;font-size:11px!important;font-weight:850!important;line-height:1.25!important}
+#market .kds-market-lot-v20-presence{display:inline-flex;align-items:center;white-space:nowrap;color:#49e8aa;font-size:10px;line-height:1.2}
+#market .kds-market-lot-v20-presence .kds-presence{font-size:10px!important;color:#aeb8c8!important}
+#market .kds-market-lot-v20-presence .kds-presence.online{color:#49e8aa!important}
+#market .kds-market-lot-v20-presence .kds-presence i{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:#49e8aa;vertical-align:middle}
+#market .kds-market-lot-v20-rating{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap;color:#bdc6d3;font-size:10px;line-height:1.25}
+#market .kds-market-lot-v20-rating .kds-market-rating-stars{display:inline-flex;gap:1px;white-space:nowrap}
+#market .kds-market-lot-v20-rating .kds-market-rating-stars .star{font-size:11px;line-height:1;color:#626a77}
+#market .kds-market-lot-v20-rating .kds-market-rating-stars .star.filled{color:#ffc65c}
+#market .kds-market-lot-v20-rating .kds-market-rating-value{margin:0;color:#f3c76b;font-size:10px;font-weight:850}
+#market .kds-market-lot-v20-rating .kds-market-rating-count{font-size:10px;white-space:normal}
+#market .kds-market-lot-v20-side{display:grid;justify-items:end;align-content:center;gap:4px;min-width:0}
+#market .kds-market-lot-v20-price-label{color:#bac4d2;font-size:10px;line-height:1.2}
+#market .kds-market-lot-v20-price{display:block;max-width:100%;color:#49e8aa!important;font-size:19px!important;font-weight:950!important;line-height:1.15!important;overflow-wrap:anywhere;text-align:right}
+#market .kds-market-lot-v20-stock{color:#b7c1d0;font-size:10px;line-height:1.2;text-align:right}
+#market .kds-market-lot-v20-open{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:34px;margin-top:3px;padding:7px 10px!important;border:1px solid rgba(73,232,170,.55)!important;border-radius:10px!important;background:linear-gradient(120deg,#13c77a,#078c58)!important;color:#fff!important;font-size:12px!important;font-weight:900!important;white-space:nowrap;box-shadow:0 4px 14px rgba(4,188,111,.19)!important}
+#market .kds-market-lot-v20-copy{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-height:26px;padding:4px 7px!important;border:1px solid rgba(255,255,255,.13)!important;border-radius:8px!important;background:rgba(255,255,255,.055)!important;color:#d5deeb!important;font-size:10px!important;line-height:1.2!important;white-space:nowrap}
+#market .kds-market-lot-v20-open:active,#market .kds-market-lot-v20-copy:active{transform:scale(.985)}
+#market .kds-market-pagination{display:flex;align-items:center;justify-content:center;gap:7px;margin:16px 0 8px;padding:2px 0}
+#market .kds-market-pagination[hidden]{display:none!important}
+#market .kds-market-pagination button{display:grid;place-items:center;min-width:36px;height:36px;padding:0 10px;border:1px solid rgba(255,255,255,.15);border-radius:11px;background:#171e28;color:#e9eef6;font-size:12px;font-weight:800}
+#market .kds-market-pagination button.active{border-color:#49e8aa;background:rgba(73,232,170,.16);color:#6df0b5;box-shadow:0 0 0 2px rgba(73,232,170,.08)}
+#market .kds-market-pagination button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:560px){
+ #market .kds-market-lots{gap:9px!important}
+ #market .kds-market-lot-v20{min-height:126px;padding:9px 10px!important;gap:6px!important}
+ #market .kds-market-lot-v20-main{grid-template-columns:58px minmax(0,1fr) minmax(104px,29%);gap:8px}
+ #market .kds-market-lot-v20-media{width:58px;height:58px;border-radius:9px;font-size:23px}
+ #market .kds-market-lot-v20-info{gap:4px}
+ #market .kds-market-lot-v20-info h4{font-size:13px!important;line-height:1.23!important}
+ #market .kds-market-lot-v20-desc{font-size:10px!important;line-height:1.3!important;-webkit-line-clamp:2}
+ #market .kds-market-lot-v20-seller{gap:5px;margin-top:1px}
+ #market .kds-market-lot-v20-seller .kds-market-seller-avatar{width:26px!important;height:26px!important;flex-basis:26px!important}
+ #market .kds-market-lot-v20-seller-line{gap:4px}
+ #market .kds-market-lot-v20-seller-line .kds-profile-open-link{max-width:105px;font-size:10px!important}
+ #market .kds-market-lot-v20-presence,#market .kds-market-lot-v20-presence .kds-presence{font-size:9px!important}
+ #market .kds-market-lot-v20-rating,#market .kds-market-lot-v20-rating .kds-market-rating-count,#market .kds-market-lot-v20-rating .kds-market-rating-value{font-size:9px}
+ #market .kds-market-lot-v20-rating .kds-market-rating-stars .star{font-size:10px}
+ #market .kds-market-lot-v20-price{font-size:16px!important}
+ #market .kds-market-lot-v20-open{min-height:31px;padding:6px 7px!important;font-size:11px!important}
+ #market .kds-market-lot-v20-copy{min-height:24px;padding:4px 3px!important;font-size:9px!important}
+ #market .kds-market-lot-v20-category,#market .kds-market-lot-v20-delivery{font-size:9px}
+}
+@media(max-width:380px){
+ #market .kds-market-lot-v20-main{grid-template-columns:48px minmax(0,1fr) 96px;gap:6px}
+ #market .kds-market-lot-v20-media{width:48px;height:48px;font-size:19px}
+ #market .kds-market-lot-v20-price{font-size:15px!important}
+ #market .kds-market-lot-v20-rating{gap:2px}
+ #market .kds-market-lot-v20-seller-line .kds-profile-open-link{max-width:82px}
+}
+</style>
+
 </body></html>
