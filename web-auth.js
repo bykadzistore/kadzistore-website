@@ -386,12 +386,25 @@
       }
     } catch (error) { if (status) status.textContent = error.message || 'Не удалось проверить настройки Authenticator.'; }
   }
+  function setMfaButtonLoading(button, loading) {
+    if (!button) return;
+    if (loading) {
+      button.disabled = true;
+      button.classList.add('kds-mfa-loading');
+      button.setAttribute('aria-busy', 'true');
+    } else {
+      button.disabled = false;
+      button.classList.remove('kds-mfa-loading');
+      button.removeAttribute('aria-busy');
+    }
+  }
+
   const mfaStartButton = document.getElementById('kdsMfaStart');
   if (mfaStartButton) mfaStartButton.addEventListener('click', async () => {
     const status = document.getElementById('kdsMfaStatus');
     const setup = document.getElementById('kdsMfaSetup');
     const disable = document.getElementById('kdsMfaDisable');
-    mfaStartButton.disabled = true;
+    setMfaButtonLoading(mfaStartButton, true);
     try {
       const factors = await listVerifiedTotpFactors();
       if (factors.length) {
@@ -414,21 +427,24 @@
         document.getElementById('kdsMfaSetupCode')?.focus();
       }
     } catch (error) { if (status) status.textContent = error.message || 'Не удалось начать настройку Authenticator.'; }
-    finally { mfaStartButton.disabled = false; }
+    finally { setMfaButtonLoading(mfaStartButton, false); }
   });
-  document.getElementById('kdsMfaCopySecret')?.addEventListener('click', async () => {
+  const mfaCopySecretButton = document.getElementById('kdsMfaCopySecret');
+  if (mfaCopySecretButton) mfaCopySecretButton.addEventListener('click', async () => {
     const secret = document.getElementById('kdsMfaSecret')?.textContent || '';
     const status = document.getElementById('kdsMfaStatus');
     if (!secret) { if (status) status.textContent = 'Секретный ключ пока не создан.'; return; }
+    setMfaButtonLoading(mfaCopySecretButton, true);
     try { await navigator.clipboard.writeText(secret); if (status) status.textContent = 'Ключ скопирован. Добавь его в Google Authenticator.'; }
     catch (_) { if (status) status.textContent = 'Не удалось скопировать ключ. Выдели его и скопируй вручную.'; }
+    finally { setMfaButtonLoading(mfaCopySecretButton, false); }
   });
   const mfaVerifySetup = document.getElementById('kdsMfaVerifySetup');
   if (mfaVerifySetup) mfaVerifySetup.addEventListener('click', async () => {
     const code = String(document.getElementById('kdsMfaSetupCode')?.value || '').trim();
     const status = document.getElementById('kdsMfaStatus');
     if (!mfaEnrollment?.factorId || !/^\d{6}$/.test(code)) { if (status) status.textContent = 'Введи шестизначный код из Google Authenticator.'; return; }
-    mfaVerifySetup.disabled = true;
+    setMfaButtonLoading(mfaVerifySetup, true);
     try {
       const challenge = await client.auth.mfa.challenge({ factorId: mfaEnrollment.factorId });
       if (challenge.error) throw challenge.error;
@@ -442,11 +458,15 @@
       await refreshMfaSettings();
       await refreshWebAdminStatus();
     } catch (error) { if (status) status.textContent = error.message || 'Код не принят. Проверь время на телефоне и попробуй ещё раз.'; }
-    finally { mfaVerifySetup.disabled = false; }
+    finally { setMfaButtonLoading(mfaVerifySetup, false); }
   });
-  document.getElementById('kdsMfaCancelSetup')?.addEventListener('click', async () => {
+  const mfaCancelSetupButton = document.getElementById('kdsMfaCancelSetup');
+  if (mfaCancelSetupButton) mfaCancelSetupButton.addEventListener('click', async () => {
     const status = document.getElementById('kdsMfaStatus');
-    try { if (mfaEnrollment?.factorId && !mfaEnrollment.verified) await client.auth.mfa.unenroll({ factorId: mfaEnrollment.factorId }); } catch (_) {}
+    setMfaButtonLoading(mfaCancelSetupButton, true);
+    try { if (mfaEnrollment?.factorId && !mfaEnrollment.verified) await client.auth.mfa.unenroll({ factorId: mfaEnrollment.factorId }); }
+    catch (_) {}
+    finally { setMfaButtonLoading(mfaCancelSetupButton, false); }
     mfaEnrollment = null; document.getElementById('kdsMfaSetup').hidden = true; document.getElementById('kdsMfaSetupCode').value = '';
     if (status) status.textContent = 'Настройка Authenticator отменена.';
   });
@@ -454,7 +474,7 @@
     const code = String(document.getElementById('kdsMfaDisableCode')?.value || '').trim();
     const status = document.getElementById('kdsMfaStatus');
     if (!mfaEnrollment?.factorId || !/^\d{6}$/.test(code)) { if (status) status.textContent = 'Введи действующий шестизначный код.'; return; }
-    const button = document.getElementById('kdsMfaConfirmDisable'); button.disabled = true;
+    const button = document.getElementById('kdsMfaConfirmDisable'); setMfaButtonLoading(button, true);
     try {
       const challenge = await client.auth.mfa.challenge({ factorId: mfaEnrollment.factorId });
       if (challenge.error) throw challenge.error;
@@ -469,13 +489,13 @@
       if (status) status.textContent = 'Двухэтапная защита отключена.';
       await refreshMfaSettings();
     } catch (error) { if (status) status.textContent = error.message || 'Не удалось отключить Authenticator.'; }
-    finally { button.disabled = false; }
+    finally { setMfaButtonLoading(button, false); }
   });
   document.getElementById('kdsMfaLoginVerify')?.addEventListener('click', async () => {
     if (mfaLoginBusy) return;
     const code = String(document.getElementById('kdsMfaLoginCode')?.value || '').trim();
     if (!/^\d{6}$/.test(code)) { showStatus('Введи шестизначный код из Google Authenticator.', true); return; }
-    const button = document.getElementById('kdsMfaLoginVerify'); mfaLoginBusy = true; button.disabled = true;
+    const button = document.getElementById('kdsMfaLoginVerify'); mfaLoginBusy = true; setMfaButtonLoading(button, true);
     try {
       const factors = await listVerifiedTotpFactors();
       if (!factors.length) throw new Error('В аккаунте не найден подключённый Authenticator. Обнови страницу и войди снова.');
@@ -490,7 +510,7 @@
       setMfaLoginUi(false); await completeAuthenticatedState(nextSession);
       document.getElementById('kdsMfaLoginCode').value = '';
     } catch (error) { showStatus(error.message || 'Код Authenticator не принят.', true); }
-    finally { mfaLoginBusy = false; button.disabled = false; }
+    finally { mfaLoginBusy = false; setMfaButtonLoading(button, false); }
   });
 
   async function completeAuthenticatedState(currentSession) {

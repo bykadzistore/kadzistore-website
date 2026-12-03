@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- KADZI STORE V15.13.20: MFA button feedback and scoped server-side AAL2 -->
 <!-- KADZI STORE V15.13.19: Authenticator MFA, session recovery and in-site support center -->
 <!-- KADZI STORE V15.13.10: Stars website invoice, finance withdrawal methods, mobile viewport -->
 <!-- KADZI STORE V15.13.08: server picker search opens on tap -->
@@ -1097,6 +1098,30 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
 #gate #kdsAuthReset{font-size:10px;line-height:1.4}
 #gate #kdsAuthReset:disabled{opacity:.55}
 </style>
+<style id="kds-mfa-button-motion">
+.kds-account-mfa-card button,#kdsMfaLoginStep button{
+  position:relative;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease,filter .2s ease,opacity .2s ease;
+}
+.kds-account-mfa-card button:not(:disabled):active,#kdsMfaLoginStep button:not(:disabled):active{
+  transform:translateY(1px) scale(.985);filter:brightness(1.09);
+}
+.kds-account-mfa-card button.kds-mfa-loading,#kdsMfaLoginStep button.kds-mfa-loading{
+  opacity:1!important;cursor:wait!important;filter:saturate(1.12);
+  box-shadow:0 0 0 1px rgba(255,83,107,.27),0 0 17px rgba(255,83,107,.14);
+}
+.kds-account-mfa-card button.kds-mfa-loading::after,#kdsMfaLoginStep button.kds-mfa-loading::after{
+  content:"";display:inline-block;width:13px;height:13px;margin-left:9px;
+  border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;
+  vertical-align:-2px;animation:kdsMfaButtonSpin .68s linear infinite;
+}
+@keyframes kdsMfaButtonSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){
+  .kds-account-mfa-card button,#kdsMfaLoginStep button{transition:none}
+  .kds-account-mfa-card button.kds-mfa-loading::after,#kdsMfaLoginStep button.kds-mfa-loading::after{animation:none}
+}
+</style>
+
 </head>
 <body>
 <div id="kdsBoot" role="status" aria-live="polite">
@@ -1551,7 +1576,7 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
 @media(min-width:700px){#support{max-width:760px;margin:0 auto}.kds-support-home{grid-template-columns:repeat(2,minmax(0,1fr))}.kds-support-thread{max-height:520px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/web-auth.js?v=20261203-v10-support-auth-google-key"></script>
+<script src="/web-auth.js?v=20261203-v12-mfa-button-feedback"></script>
 <script>
 (()=>{
 const tg=window.Telegram?.WebApp;
