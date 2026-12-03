@@ -76,23 +76,44 @@
   function addGuestLoginButton() {
     const actions = document.querySelector('.header-actions');
     if (!actions) return;
-    let button = document.getElementById('kdsWebLoginButton');
-    if (!button) {
-      button = document.createElement('button');
-      button.id = 'kdsWebLoginButton';
-      button.type = 'button';
-      button.className = 'kds-web-login';
-      button.textContent = 'Войти';
+    let loginButton = document.getElementById('kdsWebLoginButton');
+    if (!loginButton) {
+      loginButton = document.createElement('button');
+      loginButton.id = 'kdsWebLoginButton';
+      loginButton.type = 'button';
+      loginButton.className = 'kds-web-login';
+      loginButton.textContent = 'Войти';
       const currency = document.getElementById('currencyToggle');
-      actions.insertBefore(button, currency || actions.firstChild);
-      button.addEventListener('click', () => {
+      actions.insertBefore(loginButton, currency || actions.firstChild);
+    }
+    let registerButton = document.getElementById('kdsWebRegisterButton');
+    if (!registerButton) {
+      registerButton = document.createElement('button');
+      registerButton.id = 'kdsWebRegisterButton';
+      registerButton.type = 'button';
+      registerButton.className = 'kds-web-register';
+      registerButton.textContent = 'Регистрация';
+      loginButton.insertAdjacentElement('afterend', registerButton);
+    }
+    if (!loginButton.dataset.kdsAuthBound) {
+      loginButton.dataset.kdsAuthBound = '1';
+      loginButton.addEventListener('click', () => {
         setMode('login');
-        showGate('Войди или создай аккаунт KADZI STORE.');
+        showGate('Войди в свой аккаунт KADZI STORE.');
       });
     }
-    const signedIn = !!session?.access_token;
-    button.hidden = signedIn;
-    button.style.display = signedIn ? 'none' : '';
+    if (!registerButton.dataset.kdsAuthBound) {
+      registerButton.dataset.kdsAuthBound = '1';
+      registerButton.addEventListener('click', () => {
+        setMode('register');
+        showGate('Создай аккаунт KADZI STORE.');
+      });
+    }
+    const signedIn = window.__kdsWebAuthenticated === true && window.__kdsWebLegalAccepted === true;
+    for (const button of [loginButton, registerButton]) {
+      button.hidden = signedIn;
+      button.style.display = signedIn ? 'none' : '';
+    }
   }
   const showApp = () => {
     if (gate) { gate.hidden = true; gate.style.display = 'none'; }
@@ -407,7 +428,9 @@
 
   // Header login button, if present in an older site source, opens the same website auth gate.
   const headerLogin = document.getElementById('kdsWebLoginButton');
-  if (headerLogin) headerLogin.addEventListener('click', () => showGate());
+  if (headerLogin && !headerLogin.dataset.kdsAuthBound) { headerLogin.dataset.kdsAuthBound = '1'; headerLogin.addEventListener('click', () => { setMode('login'); showGate('Войди в свой аккаунт KADZI STORE.'); }); }
+  const headerRegister = document.getElementById('kdsWebRegisterButton');
+  if (headerRegister && !headerRegister.dataset.kdsAuthBound) { headerRegister.dataset.kdsAuthBound = '1'; headerRegister.addEventListener('click', () => { setMode('register'); showGate('Создай аккаунт KADZI STORE.'); }); }
 
   setMode('login');
   window.__kdsAuthReady = (async () => {
