@@ -54,6 +54,98 @@ html.kds-browser-guest .header-actions>a.currency-toggle[href="https://kadzistor
 .kds-tma-guest-note{margin:10px 0;padding:14px;border:1px solid #343b49;border-radius:14px;background:linear-gradient(135deg,#191e28,#11151c);color:#e8ebf2}
 .kds-tma-guest-note p{margin:6px 0 10px;color:#aeb7c6;font-size:12px;line-height:1.5}
 .kds-tma-guest-note a{display:inline-block;padding:8px 11px;border:1px solid #28533f;border-radius:9px;background:#12251d;color:#49e8aa;text-decoration:none;font-weight:800}
+
+/* KADZI V15.13.13 — compact financial-style notification settings */
+#notificationSettings,
+#profile .kds-email-settings-card,
+#profile .kds-email-card,
+#profile .kds-notification-email,
+#profile [data-kds-email-panel="true"]{
+  position:relative!important;
+  transform:none!important;
+  translate:none!important;
+  width:100%;max-width:100%;min-width:0;
+  box-sizing:border-box!important;
+  padding:14px!important;
+  border:1px solid #34453e!important;
+  border-radius:18px!important;
+  background:radial-gradient(ellipse at 95% 0%,#49e8aa18,transparent 48%),linear-gradient(145deg,#171d1c,#111318)!important;
+  box-shadow:0 12px 28px #0003,inset 0 1px rgba(255,255,255,.035)!important;
+  overflow:hidden;
+  touch-action:pan-y;
+}
+#notificationSettings>b,
+.kds-email-settings-card> b,
+.kds-email-card>b,
+.kds-notification-email>b{display:block;color:#f1f7f3;font-size:14px;font-weight:850;line-height:1.35;letter-spacing:.1px}
+#notificationSettings>.muted,
+.kds-email-settings-card>.muted,
+.kds-email-card>.muted,
+.kds-notification-email>.muted{font-size:11px!important;line-height:1.45!important;color:#9eaaa3!important;margin:5px 0 10px!important}
+#notificationSettings label,
+.kds-email-settings-card label,
+.kds-email-card label,
+.kds-notification-email label{
+  display:flex!important;align-items:center!important;gap:9px!important;
+  min-height:40px;margin:6px 0!important;padding:9px 11px!important;
+  border:1px solid #26332c;border-radius:12px;
+  background:linear-gradient(135deg,#151b18,#101411)!important;
+  color:#dce5df!important;font-size:12px!important;font-weight:650!important;
+  line-height:1.35!important;box-sizing:border-box;
+}
+#notificationSettings input[type="checkbox"],
+.kds-email-settings-card input[type="checkbox"],
+.kds-email-card input[type="checkbox"],
+.kds-notification-email input[type="checkbox"]{
+  width:17px!important;height:17px!important;min-width:17px!important;flex:0 0 17px!important;
+  margin:0!important;accent-color:#49e8aa!important;
+}
+/* Email fields and action buttons use the same compact controls as withdrawal forms. */
+#profile input[type="email"],#profile input[autocomplete="email"],
+#profile input[id*="email" i],#profile input[name*="email" i],
+.kds-email-settings-card input,.kds-email-card input,.kds-notification-email input{
+  width:100%!important;min-width:0!important;min-height:43px!important;
+  box-sizing:border-box!important;padding:10px 12px!important;margin:6px 0 9px!important;
+  border:1px solid #3a5549!important;border-radius:12px!important;
+  background:#111a17!important;color:#f4fff9!important;
+  font:inherit!important;font-size:13px!important;outline:none!important;
+}
+#profile input[type="email"]:focus,#profile input[autocomplete="email"]:focus,
+#profile input[id*="email" i]:focus,#profile input[name*="email" i]:focus,
+.kds-email-settings-card input:focus,.kds-email-card input:focus,.kds-notification-email input:focus{
+  border-color:#49e8aa!important;box-shadow:0 0 0 3px #49e8aa20!important;
+}
+#profile button[id*="email" i],#profile button[class*="email" i],
+.kds-email-settings-card button,.kds-email-card button,.kds-notification-email button{
+  min-height:40px!important;padding:9px 13px!important;border-radius:12px!important;
+  font-size:12px!important;font-weight:800!important;line-height:1.25!important;
+  box-sizing:border-box!important;max-width:100%;
+}
+/* Keep the panel stationary; only its contents may scroll if the screen is unusually short. */
+.kds-email-settings-card,.kds-email-card,.kds-notification-email,[data-kds-email-panel="true"]{
+  user-select:text!important;-webkit-user-drag:none!important;
+  overscroll-behavior:contain!important;
+}
+/* Close/back X is a true centered square control, not baseline-aligned text. */
+.kds-email-settings-card .kds-email-close,
+.kds-email-card .kds-email-close,
+.kds-notification-email .kds-email-close,
+.kds-email-settings-card button[aria-label*="close" i],
+.kds-email-card button[aria-label*="close" i],
+.kds-notification-email button[aria-label*="close" i],
+.kds-email-settings-card button[data-close],
+.kds-email-card button[data-close],
+.kds-notification-email button[data-close]{
+  display:grid!important;place-items:center!important;
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+  padding:0!important;margin:0!important;line-height:1!important;text-align:center!important;
+  flex:0 0 38px!important;align-self:center!important;transform:none!important;
+}
+@media(max-width:480px){
+  #notificationSettings,.kds-email-settings-card,.kds-email-card,.kds-notification-email,[data-kds-email-panel="true"]{padding:12px!important;border-radius:16px!important}
+  #notificationSettings label,.kds-email-settings-card label,.kds-email-card label,.kds-notification-email label{min-height:38px;padding:8px 9px!important;font-size:11.5px!important}
+}
+
 </style>
 <style>
 :root{color-scheme:dark;--bg:#090a0d;--panel:#151820;--line:#2b303b;--txt:#f5f6fa;--muted:#9ba3b1;--red:#f33d52;--green:#49e8aa}
@@ -2418,4 +2510,32 @@ body.kds-fs-open{overflow:hidden!important}
 @keyframes kdsStarsSpin{to{transform:rotate(360deg)}}@keyframes kdsStarsFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){.kds-stars-checkout-coin{animation:none!important}.kds-stars-spinner{animation:none!important}}
 </style>
+<script id="kds-notification-panel-polish-v1">
+(()=>{
+ const isEmailInput=e=>e instanceof HTMLElement && (e.matches('input[type="email"],input[autocomplete="email"],input[id*="email" i],input[name*="email" i],[data-kds-email]') || e.closest('[data-kds-email-panel]'));
+ const decorate=()=>{
+  const roots=[document.querySelector('#profile'),document.querySelector('#notifications'),document.body].filter(Boolean);
+  for(const root of roots){
+   root.querySelectorAll('input').forEach(input=>{
+    if(!isEmailInput(input)) return;
+    const panel=input.closest('[role="dialog"],.modal,.modal-content,.order,.card,form')||input.parentElement?.parentElement;
+    if(!panel||panel===document.body) return;
+    panel.classList.add('kds-email-settings-card');
+    panel.dataset.kdsEmailPanel='true';
+    panel.querySelectorAll('button').forEach(button=>{
+     const label=(button.getAttribute('aria-label')||button.title||'').toLowerCase();
+     const value=(button.textContent||'').trim();
+     if(/close|закры|назад/.test(label)||/^(×|✕|✖|x|←)$/.test(value)) button.classList.add('kds-email-close');
+    });
+   });
+  }
+ };
+ let queued=false;
+ const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;decorate()})};
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',schedule,{once:true}); else schedule();
+ const observer=new MutationObserver(schedule);
+ observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['type','class','id']});
+})();
+</script>
+
 </body></html>
