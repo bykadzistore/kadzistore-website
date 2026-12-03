@@ -346,7 +346,7 @@
     const close = document.getElementById('kdsAuthClose');
     if (close) close.hidden = show;
     if (title && show) title.textContent = 'Подтверждение входа';
-    if (gateMessage && show) gateMessage.textContent = message || 'Введи код из приложения Authenticator.';
+    if (gateMessage && show) gateMessage.textContent = message || 'Введи шестизначный код из Google Authenticator.';
     if (!show && close) close.hidden = false;
     if (!show && title) title.textContent = mode === 'register' ? 'Создание аккаунта' : 'Вход в аккаунт';
   }
@@ -402,25 +402,32 @@
       } else {
         const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'KADZI STORE' });
         if (error) throw error;
-        if (!data?.id || !data?.totp?.qr_code) throw new Error('Supabase не вернул QR-код Authenticator.');
+        if (!data?.id || !data?.totp?.secret) throw new Error('Supabase не вернул секретный ключ Authenticator.');
         mfaEnrollment = { factorId: data.id, verified: false };
         const qr = document.getElementById('kdsMfaQr');
-        if (qr) { qr.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.totp.qr_code)}`; qr.hidden = false; }
+        if (qr) { qr.removeAttribute('src'); qr.hidden = true; }
         const secret = document.getElementById('kdsMfaSecret');
         if (secret) secret.textContent = data.totp.secret;
         if (setup) setup.hidden = false;
         if (disable) disable.hidden = true;
-        if (status) status.textContent = 'Сканируй QR-код и введи код, который появится в приложении.';
+        if (status) status.textContent = 'Введи секретный ключ в Google Authenticator, затем укажи шестизначный код из этого приложения.';
         document.getElementById('kdsMfaSetupCode')?.focus();
       }
     } catch (error) { if (status) status.textContent = error.message || 'Не удалось начать настройку Authenticator.'; }
     finally { mfaStartButton.disabled = false; }
   });
+  document.getElementById('kdsMfaCopySecret')?.addEventListener('click', async () => {
+    const secret = document.getElementById('kdsMfaSecret')?.textContent || '';
+    const status = document.getElementById('kdsMfaStatus');
+    if (!secret) { if (status) status.textContent = 'Секретный ключ пока не создан.'; return; }
+    try { await navigator.clipboard.writeText(secret); if (status) status.textContent = 'Ключ скопирован. Добавь его в Google Authenticator.'; }
+    catch (_) { if (status) status.textContent = 'Не удалось скопировать ключ. Выдели его и скопируй вручную.'; }
+  });
   const mfaVerifySetup = document.getElementById('kdsMfaVerifySetup');
   if (mfaVerifySetup) mfaVerifySetup.addEventListener('click', async () => {
     const code = String(document.getElementById('kdsMfaSetupCode')?.value || '').trim();
     const status = document.getElementById('kdsMfaStatus');
-    if (!mfaEnrollment?.factorId || !/^\d{6}$/.test(code)) { if (status) status.textContent = 'Введи шестизначный код из Authenticator.'; return; }
+    if (!mfaEnrollment?.factorId || !/^\d{6}$/.test(code)) { if (status) status.textContent = 'Введи шестизначный код из Google Authenticator.'; return; }
     mfaVerifySetup.disabled = true;
     try {
       const challenge = await client.auth.mfa.challenge({ factorId: mfaEnrollment.factorId });
@@ -467,7 +474,7 @@
   document.getElementById('kdsMfaLoginVerify')?.addEventListener('click', async () => {
     if (mfaLoginBusy) return;
     const code = String(document.getElementById('kdsMfaLoginCode')?.value || '').trim();
-    if (!/^\d{6}$/.test(code)) { showStatus('Введи шестизначный код из Authenticator.', true); return; }
+    if (!/^\d{6}$/.test(code)) { showStatus('Введи шестизначный код из Google Authenticator.', true); return; }
     const button = document.getElementById('kdsMfaLoginVerify'); mfaLoginBusy = true; button.disabled = true;
     try {
       const factors = await listVerifiedTotpFactors();
