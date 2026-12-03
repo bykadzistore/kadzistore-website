@@ -474,6 +474,11 @@
       window.__kdsAuthSession = null; window.__kdsAuthProfile = null;
       window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false;
       showApp(); addGuestLoginButton();
+      return;
+    }
+    if (nextSession?.access_token) {
+      session = nextSession;
+      window.__kdsAuthSession = nextSession;
     }
   });
 })();
