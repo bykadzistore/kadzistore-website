@@ -148,9 +148,10 @@
       showApp();
       if (app) app.style.display = 'none';
       const nav = document.querySelector('.nav');
-    if (nav) nav.style.display = 'none';
+      if (nav) nav.style.display = 'none';
       const legalOverlay = getLegalOverlay();
       if (legalOverlay) { legalOverlay.hidden = false; legalOverlay.style.display = 'grid'; }
+      addLegalExitButton();
       hideBoot();
       document.documentElement.classList.remove('kds-web-pending');
       return null;
@@ -161,6 +162,40 @@
     addLogoutButton();
     return profile;
   }
+  function addLegalExitButton() {
+    const overlay = getLegalOverlay();
+    const panel = overlay?.firstElementChild;
+    if (!panel || document.getElementById('kdsWebLegalExitButton')) return;
+    const button = document.createElement('button');
+    button.id = 'kdsWebLegalExitButton';
+    button.type = 'button';
+    button.className = 'btn ghost';
+    button.textContent = 'Выйти и создать другой аккаунт';
+    button.style.cssText = 'width:100%;margin-top:8px;min-height:42px';
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      button.textContent = 'Выходим…';
+      try {
+        await client.auth.signOut();
+      } finally {
+        session = null;
+        profile = null;
+        window.__kdsAuthSession = null;
+        window.__kdsAuthProfile = null;
+        window.__kdsWebAuthenticated = false;
+        window.__kdsWebLegalAccepted = false;
+        try { localStorage.removeItem('kds_signup_legal_pending'); } catch (_) {}
+        if (form) form.hidden = false;
+        if (usernameStep) usernameStep.hidden = true;
+        if (googleButton) googleButton.hidden = false;
+        if (switchButton) switchButton.hidden = false;
+        setMode('register');
+        showGate('Создай новый аккаунт KADZI STORE.');
+      }
+    });
+    panel.appendChild(button);
+  }
+
   function addLogoutButton() {
     const profilePage = document.getElementById('profile');
     if (!profilePage || document.getElementById('kdsWebLogoutButton')) return;
@@ -275,6 +310,7 @@
       if (profile.legal_accepted !== true) {
         showApp(); if (app) app.style.display = 'none'; const nav = document.querySelector('.nav'); if (nav) nav.style.display = 'none';
         const legalOverlay = getLegalOverlay(); if (legalOverlay) { legalOverlay.hidden = false; legalOverlay.style.display = 'grid'; }
+        addLegalExitButton();
       } else {
         window.__kdsWebAuthenticated = true; window.__kdsWebLegalAccepted = true; showApp(); addLogoutButton(); location.reload();
       }
