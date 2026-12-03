@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- KADZI STORE V16: optimized Supabase image uploads and shared profile avatars -->
+<!-- KADZI STORE V19: mandatory admin TOTP and compact marketplace lot cards; V16 avatar support preserved -->
 <!-- KADZI STORE V15.13.20: MFA button feedback and scoped server-side AAL2 -->
 <!-- KADZI STORE V14: support device audit, consent gate and full URL routing -->
 <!-- KADZI STORE V15.13.10: Stars website invoice, finance withdrawal methods, mobile viewport -->
@@ -33,7 +33,33 @@
 <meta name="twitter:description" content="Kadzi Store — официальный игровой магазин и P2P-маркетплейс. Валюта, донат, аккаунты и игровые ценности напрямую от продавцов и площадки.">
 <meta name="twitter:image" content="https://kadzistore.com/og-image.jpg?v=20261202">
 <script>document.documentElement.classList.add("kds-web-pending");window.__kdsBootStartedAt=performance.now();</script>
-<style id="kds-web-preauth-style">html.kds-web-pending #kdsBoot{display:grid!important}html.kds-web-pending #app,html.kds-web-pending .nav,html.kds-web-pending #gate{display:none!important}html.kds-web-pending body{overflow:hidden}</style>
+<style id="kds-web-preauth-style">html.kds-web-pending #kdsBoot{display:grid!important}html.kds-web-pending #app,html.kds-web-pending .nav,html.kds-web-pending #gate{display:none!important}html.kds-web-pending body{overflow:hidden}
+/* V19 compact marketplace cards: six listings visible on a typical mobile viewport. */
+.kds-market-lot-v19{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:3px!important;padding:6px 8px!important;margin:0!important;min-height:0!important;border-radius:11px!important;background:linear-gradient(110deg,#202936,#171d27 68%,#211b25)!important;border:1px solid rgba(255,255,255,.12)!important;box-shadow:none!important}
+.kds-market-lot-v19 .kds-market-lot-topline{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;min-height:12px}
+.kds-market-lot-v19 .kds-market-lot-subcategory{display:block;min-width:0;max-width:calc(100% - 78px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;padding:1px 5px;border:0;border-radius:5px;background:rgba(255,255,255,.055);color:#aebbd0;font-size:7.5px;line-height:1.25}
+.kds-market-lot-v19 .kds-market-lot-delivery{flex:none;color:#9da9bb;font-size:7.5px;line-height:1.2;white-space:nowrap}
+.kds-market-lot-v19-main{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:7px;min-width:0}
+.kds-market-lot-v19-avatar{width:32px;height:32px;min-width:32px;display:grid;place-items:center;overflow:hidden}
+.kds-market-lot-v19 .kds-market-seller-avatar{width:32px!important;height:32px!important;flex-basis:32px!important;border-radius:9px!important;font-size:13px!important}
+.kds-market-lot-v19-copy{display:grid;gap:2px;min-width:0;align-content:center}
+.kds-market-lot-v19-copy h4{margin:0!important;color:#fff!important;font-size:12px!important;font-weight:850!important;line-height:1.17!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.kds-market-lot-v19-seller{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;color:#9eacbf;font-size:8px;line-height:1.2}
+.kds-market-lot-v19-seller .kds-profile-open-link{display:block;flex:none;max-width:98px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0!important;border:0!important;background:none!important;color:#f1f4f9!important;font-size:8.5px!important;font-weight:800!important;line-height:1.2!important}
+.kds-market-lot-v19-presence{flex:none;display:flex;align-items:center;font-size:7.5px;line-height:1.2}
+.kds-market-lot-v19-rating{display:inline-flex;align-items:center;gap:2px;min-width:0;overflow:hidden;color:#aab5c5;font-size:7px;line-height:1.2}
+.kds-market-lot-v19-rating .kds-market-rating-count{font-size:7px;white-space:nowrap}
+.kds-market-lot-v19-desc{margin:0!important;color:#929fb2!important;font-size:8px!important;line-height:1.15!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kds-market-lot-v19-side{display:grid;justify-items:end;align-content:center;gap:3px;min-width:80px;max-width:108px}
+.kds-market-lot-v19-price{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#7fe0ae;font-size:12px;line-height:1.15;font-weight:950}
+.kds-market-lot-v19-actions{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.kds-market-lot-v19-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:22px;padding:3px 6px!important;border-radius:6px!important;font-size:8px!important;line-height:1!important;font-weight:800!important;white-space:nowrap}
+.kds-market-lot-v19-copy{width:23px;min-width:23px;padding:3px!important;background:#252e3b!important;border:1px solid #ffffff20!important;color:#c8d2e2!important}
+.kds-market-lot-v19-open{background:linear-gradient(105deg,#f44362,#ca1e42)!important;border:1px solid #ff8c9c55!important;color:#fff!important}
+@media(max-width:560px){.kds-market-lot-v19{padding:5px 7px!important;gap:2px!important}.kds-market-lot-v19-main{grid-template-columns:30px minmax(0,1fr) minmax(78px,auto);gap:6px}.kds-market-lot-v19-avatar,.kds-market-lot-v19 .kds-market-seller-avatar{width:30px!important;height:30px!important;min-width:30px!important;flex-basis:30px!important}.kds-market-lot-v19-copy h4{font-size:11.5px!important}.kds-market-lot-v19-desc{display:none!important}.kds-market-lot-v19-side{min-width:78px}.kds-market-lot-v19-price{font-size:11.5px}.kds-market-lot-v19-actions button{min-height:21px;padding:3px 5px!important}}
+@media(max-width:370px){.kds-market-lot-v19-main{grid-template-columns:28px minmax(0,1fr) 73px;gap:5px}.kds-market-lot-v19-avatar,.kds-market-lot-v19 .kds-market-seller-avatar{width:28px!important;height:28px!important;min-width:28px!important;flex-basis:28px!important}.kds-market-lot-v19-side{min-width:73px}.kds-market-lot-v19-rating{display:none}}
+
+</style>
 
 <style>
 :root{color-scheme:dark;--bg:#090a0d;--panel:#151820;--line:#2b303b;--txt:#f5f6fa;--muted:#9ba3b1;--red:#f33d52;--green:#49e8aa}
@@ -2031,7 +2057,7 @@ async function copyLotLink(id,button){const link=lotShareUrl(id);try{if(navigato
 function lotCard(l){
  const seller=l.seller?.seller_nickname||'Продавец';
  const sellerReviews=Number(l.seller?.review_count||0);
- const rating=sellerReviews>0?`${marketRatingStars(l.seller?.rating_average)} <span class="kds-market-rating-value">${Number(l.seller?.rating_average||0).toFixed(2)}</span><span class="kds-market-rating-count">${sellerReviews} отзывов</span>`:'<span class="kds-market-rating-stars">★★★★★</span><span class="kds-market-note">Новый продавец</span>';
+ const rating=sellerReviews>0?`${marketRatingStars(l.seller?.rating_average)} <span class="kds-market-rating-value">${Number(l.seller?.rating_average||0).toFixed(2)}</span><span class="kds-market-rating-count">${sellerReviews} отз.</span>`:'<span class="kds-market-rating-stars">★★★★★</span><span class="kds-market-note">Новый</span>';
  const gold=l.pricing_mode==='per_g',unit=currencyUnitForListing(l);
  const price=gold?`${rub(l.unit_price_rub)} / ${unit}`:rub(l.unit_price_rub);
  const lotTitle=gold?`${Number(l.quantity_available||0).toLocaleString('ru-RU')} ${unit}`:l.title;
@@ -2040,12 +2066,17 @@ function lotCard(l){
  const gameName=l.kds_games?.name||m.games.find(g=>g.id===l.game_id)?.name||'Категория';
  const subcategory=l.kds_marketplace_categories?.category_name||m.categories.find(c=>c.id===l.category_id)?.category_name||'Категория';
  const headingSuffix=nominal&&!gold?' · '+String(nominal[1]).trim():'';
- return `<article class="kds-market-lot kds-market-lot-v18">
-  <div class="kds-market-lot-topline"><span class="kds-market-lot-subcategory">${esc(gameName)} · ${esc(subcategory)}${esc(headingSuffix)}</span><span class="kds-market-lot-delivery">${l.delivery_method==='automatic'?'Автовыдача':'Ручная выдача'}</span></div>
-  <div class="kds-market-lot-main"><div class="kds-market-lot-copy"><h4>${esc(lotTitle)}</h4>${desc?`<p class="kds-market-lot-desc">${esc(desc)}</p>`:''}</div>
-   <div class="kds-market-lot-sellerline">${marketSellerAvatar(l.seller)}<div class="kds-market-lot-sellertext"><button type="button" class="kds-profile-open-link" data-open-public-profile="${l.seller?.user_id||l.seller_id}">${esc(seller)}</button><div class="kds-market-seller-subline">${presenceHtml(l.seller)}<span class="kds-market-seller-rating">${rating}</span></div></div></div>
+ return `<article class="kds-market-lot kds-market-lot-v19">
+  <div class="kds-market-lot-topline"><span class="kds-market-lot-subcategory">${esc(gameName)} · ${esc(subcategory)}${esc(headingSuffix)}</span><span class="kds-market-lot-delivery">${l.delivery_method==='automatic'?'Автовыдача':'Ручная'}</span></div>
+  <div class="kds-market-lot-v19-main">
+   <div class="kds-market-lot-v19-avatar">${marketSellerAvatar(l.seller)}</div>
+   <div class="kds-market-lot-v19-copy">
+    <h4>${esc(lotTitle)}</h4>
+    <div class="kds-market-lot-v19-seller"><button type="button" class="kds-profile-open-link" data-open-public-profile="${l.seller?.user_id||l.seller_id}">${esc(seller)}</button><span class="kds-market-lot-v19-presence">${presenceHtml(l.seller)}</span><span class="kds-market-lot-v19-rating">${rating}</span></div>
+    ${desc?`<p class="kds-market-lot-v19-desc">${esc(desc)}</p>`:''}
+   </div>
+   <div class="kds-market-lot-v19-side"><strong class="kds-market-lot-v19-price">${price}</strong><div class="kds-market-lot-v19-actions"><button type="button" class="kds-market-lot-v19-copy" aria-label="Скопировать ссылку" title="Скопировать ссылку" data-copy-lot-link="${l.id}">↗</button><button type="button" class="kds-market-lot-v19-open" data-open-lot="${l.id}">Открыть</button></div></div>
   </div>
-  <div class="kds-market-lot-footer"><div class="kds-market-lot-pricebox"><span>Цена</span><strong class="kds-market-lot-price">${price}</strong></div><div class="kds-market-lot-actions"><button type="button" class="subcat kds-market-lot-copy" data-copy-lot-link="${l.id}">Ссылка</button><button type="button" class="kds-market-lot-open" data-open-lot="${l.id}">Подробнее <span>›</span></button></div></div>
  </article>`;
 }
 const BLACK_RUSSIA_SERVERS=["№01 Red", "№02 Green", "№03 Blue", "№04 Yellow", "№05 Orange", "№06 Purple", "№07 Lime", "№08 Pink", "№09 Cherry", "№10 Black", "№11 Indigo", "№12 White", "№13 Magenta", "№14 Crimson", "№15 Gold", "№16 Azure", "№17 Platinum", "№18 Aqua", "№19 Gray", "№20 Ice", "№21 Chilli", "№22 Choco", "№23 Moscow", "№24 SPB", "№25 UFA", "№26 Sochi", "№27 Kazan", "№28 Samara", "№29 Rostov", "№30 Anapa", "№31 EKB", "№32 Krasnodar", "№33 Arzamas", "№34 Novosibirsk", "№35 Grozny", "№36 Saratov", "№37 Omsk", "№38 Irkutsk", "№39 Volgograd", "№40 Voronezh", "№41 Belgorod", "№42 Makhachkala", "№43 Vladikavkaz", "№44 Vladivostok", "№45 Kaliningrad", "№46 Chelyabinsk", "№47 Krasnoyarsk", "№48 Cheboksary", "№49 Khabarovsk", "№50 Perm", "№51 Tula", "№52 Ryazan", "№53 Murmansk", "№54 Penza", "№55 Kursk", "№56 Arkhangelsk", "№57 Orenburg", "№58 Kirov", "№59 Kemerovo", "№60 Tyumen", "№61 Tolyatti", "№62 Ivanovo", "№63 Stavropol", "№64 Smolensk", "№65 Pskov", "№66 Bryansk", "№67 Orel", "№68 Yaroslavl", "№69 Barnaul", "№70 Lipetsk", "№71 Ulyanovsk", "№72 Yakutsk", "№73 Tambov", "№74 Bratsk", "№75 Astrakhan", "№76 Chita", "№77 Kostroma", "№78 Vladimir", "№79 Kaluga", "№80 N.Novgorod", "№81 Taganrog", "№82 Vologda", "№83 Tver", "№84 Tomsk", "№85 Izhevsk", "№86 Surgut", "№87 Podolsk", "№88 Magadan", "№89 Cherepovets", "№90 Norilsk", "№91 Astana", "№92 Tashkent", "№x Rio"];

@@ -247,6 +247,13 @@
       return window.__kdsWebIsAdmin;
     } catch (_) { window.__kdsWebIsAdmin = false; return false; }
   }
+  window.__kdsUpdateAuthSessionForAdmin = async nextSession => {
+    if (!nextSession?.access_token) return false;
+    session = nextSession;
+    window.__kdsAuthSession = nextSession;
+    await refreshWebAdminStatus();
+    return window.__kdsWebIsAdmin === true;
+  };
   function maskKdsEmail(email) {
     const parts = String(email || '').split('@');
     if (parts.length !== 2 || !parts[0] || !parts[1]) return 'Почта аккаунта';

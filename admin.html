@@ -412,7 +412,26 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
  <div class="panel"><div class="number">Активные привязки</div><div id="KDSoxideMappings"><div class="notice">Загрузи каталог.</div></div></div>
 </section>
 
-<div id="kdsAdminGate" style="display:none;position:fixed;inset:0;z-index:1000;place-items:center;padding:20px;background:rgba(8,7,12,.96);text-align:center"><div style="width:min(420px,100%);padding:24px;border:1px solid #ffffff24;border-radius:22px;background:radial-gradient(ellipse at 100% 0%,#ff294724,transparent 55%),linear-gradient(145deg,#211723,#100d17);box-shadow:0 18px 60px #000b"><div class="logo">KADZI <b>STORE</b></div><p id="kdsAdminGateMessage" style="color:#c7c1cc;line-height:1.55">Проверяем права доступа.</p><a id="kdsAdminLoginLink" class="primary" href="/?kdsAuth=login&amp;next=%2Fadmin.html" style="display:block;padding:13px 16px;border-radius:12px;color:#fff;text-decoration:none;font-weight:850">Войти через Google или почту</a><p class="refresh" style="margin-top:12px">Для доступа нужен аккаунт KADZI с привязанным Telegram и правами администратора.</p><a href="/" class="refresh">Вернуться в магазин</a></div></div>
+<div id="kdsAdminGate" style="display:none;position:fixed;inset:0;z-index:1000;place-items:center;padding:20px;background:rgba(8,7,12,.97);text-align:center">
+ <div style="width:min(420px,100%);padding:24px;border:1px solid #ffffff24;border-radius:22px;background:radial-gradient(ellipse at 100% 0%,#ff294724,transparent 55%),linear-gradient(145deg,#211723,#100d17);box-shadow:0 18px 60px #000b">
+  <div class="logo">KADZI <b>STORE</b></div>
+  <p id="kdsAdminGateMessage" style="color:#c7c1cc;line-height:1.55">Проверяем права доступа.</p>
+  <a id="kdsAdminLoginLink" class="primary" href="/?kdsAuth=login&amp;next=%2Fadmin.html" style="display:block;padding:13px 16px;border-radius:12px;color:#fff;text-decoration:none;font-weight:850">Войти через Google или почту</a>
+  <section id="kdsAdminMfaBox" hidden style="margin-top:16px;padding:17px;border:1px solid #ffffff20;border-radius:16px;background:#ffffff08;text-align:left">
+   <div style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#ff8798">ЗАЩИЩЁННЫЙ ДОСТУП</div>
+   <h2 style="margin:6px 0 5px;font-size:19px;color:#fff">Двухэтапная проверка</h2>
+   <p style="margin:0 0 13px;color:#b9b2c0;font-size:12px;line-height:1.45">При каждом открытии админ-панели введи новый шестизначный код из Google Authenticator.</p>
+   <form id="kdsAdminMfaForm">
+    <label for="kdsAdminMfaCode" style="display:block;margin-bottom:7px;color:#c9c2ce;font-size:11px">Код Authenticator</label>
+    <input id="kdsAdminMfaCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required style="width:100%;min-height:54px;padding:12px 14px;border:1px solid #ffffff2a;border-radius:12px;background:#0d0b11;color:#fff;font-size:24px;font-weight:900;letter-spacing:9px;text-align:center">
+    <button id="kdsAdminMfaSubmit" class="primary" type="submit" style="width:100%;min-height:44px;margin-top:10px;border:0;border-radius:12px;color:#fff;font-weight:900">Подтвердить и открыть панель</button>
+   </form>
+   <p id="kdsAdminMfaStatus" role="status" aria-live="polite" style="min-height:18px;margin:10px 0 0;color:#aaa2b0;font-size:11px;line-height:1.4"></p>
+  </section>
+  <p class="refresh" style="margin-top:12px">Для доступа нужен аккаунт KADZI с привязанным Telegram и правами администратора.</p>
+  <a href="/" class="refresh">Вернуться в магазин</a>
+ </div>
+</div>
 
 <div id="kdsWebLegalOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="kdsWebLegalTitle" style="position:fixed;inset:0;z-index:1100;display:none;place-items:center;padding:18px;background:rgba(3,4,8,.9)">
  <div style="width:min(480px,100%);padding:24px;border:1px solid #ffffff25;border-radius:22px;background:#17171e;box-shadow:0 25px 90px #000b">
@@ -426,17 +445,74 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/web-auth.js?v=20261203-v17-admin-auth-fix"></script>
+<script src="/web-auth.js?v=20261204-v19-admin-totp"></script>
 <script>
-window.__kdsWebReady.then(user=>{
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
+window.__kdsWebReady.then(async user=>{
  const gate=document.getElementById('kdsAdminGate');
  const message=document.getElementById('kdsAdminGateMessage');
  const loginLink=document.getElementById('kdsAdminLoginLink');
- if(!user){document.body.classList.add('kds-admin-locked');gate.style.display='grid';message.textContent='Сначала войди в основной аккаунт KADZI STORE через Google или email. После входа вернись сюда.';return;}
- if(!window.__kdsWebLegalAccepted){document.body.classList.add('kds-admin-locked');return;}
- if(!window.__kdsWebIsAdmin){document.body.classList.add('kds-admin-locked');gate.style.display='grid';message.textContent='Этот KADZI-аккаунт не назначен администратором. Проверь, что ты вошёл в нужный аккаунт и к нему привязан администраторский Telegram.';if(loginLink)loginLink.style.display='none';return;}
- document.body.classList.remove('kds-admin-locked');
- const app=document.createElement('script');app.src='/admin-app.js?v=20261203-v9-support-inbox';app.onload=()=>{const ui=document.createElement('script');ui.src='/admin-ui.js?v=20261203-v9-support-inbox';document.body.appendChild(ui);};document.body.appendChild(app);
+ const mfaBox=document.getElementById('kdsAdminMfaBox');
+ const mfaForm=document.getElementById('kdsAdminMfaForm');
+ const mfaCode=document.getElementById('kdsAdminMfaCode');
+ const mfaStatus=document.getElementById('kdsAdminMfaStatus');
+ const submit=document.getElementById('kdsAdminMfaSubmit');
+ document.body.classList.add('kds-admin-locked');
+ if(!user){gate.style.display='grid';message.textContent='Сначала войди в основной аккаунт KADZI STORE через Google или email. После входа вернись сюда.';return;}
+ if(!window.__kdsWebLegalAccepted){return;}
+ if(!window.__kdsWebIsAdmin){gate.style.display='grid';message.textContent='Этот KADZI-аккаунт не назначен администратором. Проверь, что ты вошёл в нужный аккаунт и к нему привязан администраторский Telegram.';if(loginLink)loginLink.style.display='none';return;}
+ if(loginLink)loginLink.style.display='none';
+ gate.style.display='grid';
+ message.textContent='Администратор подтверждён. Для каждого входа требуется одноразовый код.';
+ mfaBox.hidden=false;
+ const client=window.kdsSupabase;
+ if(!client?.auth?.mfa){mfaStatus.textContent='Модуль Authenticator не загрузился. Обнови страницу.';return;}
+ let factorId='';
+ try{
+  const factorsResult=await client.auth.mfa.listFactors();
+  if(factorsResult.error)throw factorsResult.error;
+  const factor=(factorsResult.data?.totp||[]).find(item=>item.status==='verified');
+  if(!factor){mfaForm.hidden=true;mfaStatus.textContent='Authenticator не подключён. Вернись в профиль магазина и включи двухэтапную защиту.';return;}
+  factorId=factor.id;
+  mfaCode.focus();
+ }catch(error){mfaForm.hidden=true;mfaStatus.textContent='Не удалось проверить Authenticator. Обнови страницу и попробуй ещё раз.';return;}
+ let verifying=false;
+ mfaForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(verifying)return;
+  const code=String(mfaCode.value||'').trim();
+  if(!/^\d{6}$/.test(code)){mfaStatus.textContent='Введи ровно шесть цифр из Authenticator.';mfaCode.focus();return;}
+  verifying=true;submit.disabled=true;submit.textContent='Проверяем код…';mfaStatus.textContent='Подтверждаем второй фактор…';
+  try{
+   const challenge=await client.auth.mfa.challenge({factorId});
+   if(challenge.error)throw challenge.error;
+   const verified=await client.auth.mfa.verify({factorId,challengeId:challenge.data.id,code});
+   if(verified.error)throw verified.error;
+   const refreshed=verified.data?.session||(await client.auth.getSession()).data?.session;
+   if(!refreshed?.access_token)throw new Error('SESSION_REFRESH_FAILED');
+   const adminReady=await window.__kdsUpdateAuthSessionForAdmin?.(refreshed);
+   if(adminReady!==true)throw new Error('ADMIN_ACCESS_RECHECK_FAILED');
+   window.__kdsAuthSession=refreshed;
+   mfaStatus.textContent='Код подтверждён. Открываем панель…';
+   document.body.classList.remove('kds-admin-locked');
+   gate.style.display='none';
+   if(!window.__kdsAdminAppLoaded){
+    window.__kdsAdminAppLoaded=true;
+    const app=document.createElement('script');app.src='/admin-app.js?v=20261204-v19-admin-mfa';
+    app.onload=()=>{const ui=document.createElement('script');ui.src='/admin-ui.js?v=20261204-v19-admin-mfa';document.body.appendChild(ui);};
+    app.onerror=()=>{window.__kdsAdminAppLoaded=false;document.body.classList.add('kds-admin-locked');gate.style.display='grid';mfaBox.hidden=false;mfaStatus.textContent='Не удалось загрузить интерфейс. Обнови страницу.';};
+    document.body.appendChild(app);
+   }
+  }catch(error){
+   mfaCode.value='';
+   mfaStatus.textContent='Код не принят или сессия не подтверждена. Проверь время на телефоне и попробуй ещё раз.';
+   mfaCode.focus();
+  }finally{verifying=false;submit.disabled=false;submit.textContent='Подтвердить и открыть панель';}
+ });
+}).catch(()=>{
+ document.body.classList.add('kds-admin-locked');
+ const gate=document.getElementById('kdsAdminGate');if(gate)gate.style.display='grid';
+ const message=document.getElementById('kdsAdminGateMessage');if(message)message.textContent='Не удалось проверить доступ. Обнови страницу и попробуй ещё раз.';
 });
 </script>
 </body></html>
