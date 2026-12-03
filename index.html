@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- KADZI STORE V15.13.15: Full-width marketplace search, glass auth and notification panels, working Telegram link handshake -->
+<!-- KADZI STORE V15.13.16: Full-width marketplace search, glass auth and notification panels, working Telegram link handshake -->
 <!-- KADZI STORE V15.13.10: Stars website invoice, finance withdrawal methods, mobile viewport -->
 <!-- KADZI STORE V15.13.08: server picker search opens on tap -->
 <!-- KADZI STORE V15.13.04 — STORE UPDATE STATUS & DISCOUNTS -->
@@ -1041,6 +1041,42 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
 @media(max-width:420px){#gate .gatebox.kds-preentry{padding:20px 15px 15px!important;border-radius:21px!important;max-height:calc(100dvh - 24px)}#gate .kds-preentry-docs a{font-size:8.5px!important;padding:8px!important}.kds-notify-channels,.kds-notify-preferences{padding:12px!important;border-radius:16px!important}.kds-notify-channel-card{padding:10px}.kds-notify-channel-row{grid-template-columns:minmax(0,1fr)}.kds-notify-channel-row .kds-notify-action{width:100%}.kds-notify-channel-toggle{font-size:9.5px!important}}
 @media(prefers-reduced-motion:no-preference){.kds-notify-channel-card{transition:border-color .2s,transform .2s,box-shadow .2s}.kds-notify-channel-card:focus-within{border-color:rgba(255,104,128,.4);box-shadow:0 0 20px rgba(243,61,82,.08),inset 0 1px rgba(255,255,255,.07)}#gate .kds-auth-close{transition:background .2s,border-color .2s}#gate .kds-auth-close:active{background:rgba(243,61,82,.2)}}
 </style>
+
+<style id="kds-v6-glass-loading-and-confirmed-states">
+/* KADZI V6: compact glass surfaces, truthful loading states and non-clickable verified channels. */
+.kds-notify-action[hidden],.kds-notify-verified[hidden],.kds-notify-channels [hidden]{display:none!important}
+.kds-notify-verified{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;max-width:100%;padding:8px 11px;border:1px solid rgba(73,232,170,.3);border-radius:11px;background:linear-gradient(125deg,rgba(73,232,170,.16),rgba(255,255,255,.045));color:#9af0c6;font-size:9.5px;font-weight:850;line-height:1.3;white-space:normal;overflow-wrap:anywhere;text-align:center;box-shadow:0 0 18px rgba(73,232,170,.08),inset 0 1px rgba(255,255,255,.08)}
+.kds-notify-verified:before{content:"✓";display:grid;place-items:center;flex:0 0 17px;width:17px;height:17px;border-radius:50%;background:rgba(73,232,170,.18);font-size:11px}
+.kds-notify-verified-wide{width:100%;justify-content:flex-start;padding:11px 12px}
+.kds-async-loader,.kds-chat-progress-card{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;width:100%;min-width:0;margin:10px 0;padding:22px 16px;border:1px solid rgba(255,93,121,.24);border-radius:19px;background:radial-gradient(ellipse at 100% 0%,rgba(243,61,82,.14),transparent 50%),radial-gradient(ellipse at 0% 100%,rgba(73,232,170,.09),transparent 46%),linear-gradient(145deg,rgba(27,29,38,.94),rgba(13,16,23,.97));box-shadow:0 12px 32px rgba(0,0,0,.19),inset 0 1px rgba(255,255,255,.07);backdrop-filter:blur(15px) saturate(125%);-webkit-backdrop-filter:blur(15px) saturate(125%);text-align:center;overflow:hidden}
+.kds-async-loader>b,.kds-chat-progress-card>b{font-size:12px;color:#f4f6fa;line-height:1.3}
+.kds-async-loader>small,.kds-chat-progress-card>small{max-width:360px;color:#a7b0bf;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.kds-async-loader-orb,.kds-chat-progress-orb{width:25px;height:25px;border:2px solid rgba(255,255,255,.11);border-top-color:#ff627b;border-right-color:#68e5b0;border-radius:50%;box-shadow:0 0 16px rgba(243,61,82,.17);animation:kdsV6Orbit .85s linear infinite}
+.kds-async-progress,.kds-chat-progress-track{position:relative;display:block;width:min(100%,340px);height:5px;margin-top:2px;border-radius:20px;background:rgba(255,255,255,.09);overflow:hidden}
+.kds-async-progress>i{position:absolute;inset:0 auto 0 -42%;width:42%;border-radius:20px;background:linear-gradient(90deg,transparent,#ff526e 38%,#6ee8b6 100%);box-shadow:0 0 14px rgba(90,229,177,.35);animation:kdsV6Indeterminate 1.25s ease-in-out infinite}
+.kds-chat-progress-track>i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#ff526e,#6ee8b6);box-shadow:0 0 12px rgba(90,229,177,.28);transition:width .35s ease}
+.kds-async-error{border-color:rgba(255,105,125,.32)}
+.kds-async-error>b{color:#ff9dab}
+.kds-async-retry{min-height:35px;padding:8px 13px;border:1px solid rgba(255,104,129,.32);border-radius:10px;background:linear-gradient(120deg,rgba(243,61,82,.2),rgba(255,255,255,.06));color:#ffb4c0;font-size:10px;font-weight:850}
+.kds-chat-loading-glass{padding:24px 16px;border:1px solid rgba(255,95,122,.24);border-radius:18px;background:radial-gradient(ellipse at 100% 0%,rgba(243,61,82,.13),transparent 50%),radial-gradient(ellipse at 0% 100%,rgba(73,232,170,.075),transparent 45%),linear-gradient(145deg,rgba(27,29,38,.94),rgba(13,16,23,.97));box-shadow:0 12px 30px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.07)}
+.kds-chat-loading-glass>b{font-size:12px;color:#f3f5f9}
+.kds-chat-loading-glass>small{max-width:300px;font-size:10px;line-height:1.45;color:#aab3c1}
+.kds-chat-loading-glass .kds-chat-progress-track>i{width:38%;animation:kdsV6Indeterminate 1.25s ease-in-out infinite}
+/* Bring plain blocks into the same KADZI glass system; leave product cards, payout form and wallet hero intact. */
+#profile .profile-link,#notificationList .notification-item,.kds-market-finance-row,#chats .kds-chat-row,#chats .kds-chat-empty,#market .kds-market-note,#market .notice,#market .empty{border:1px solid rgba(255,255,255,.095)!important;border-radius:14px!important;background:radial-gradient(ellipse at 100% 0%,rgba(243,61,82,.075),transparent 55%),linear-gradient(135deg,rgba(255,255,255,.055),rgba(15,18,25,.72))!important;box-shadow:inset 0 1px rgba(255,255,255,.045),0 8px 24px rgba(0,0,0,.12)!important;backdrop-filter:blur(12px) saturate(115%);-webkit-backdrop-filter:blur(12px) saturate(115%)}
+.order:not(.kds-notify-channels):not(.kds-notify-preferences){border:1px solid rgba(255,255,255,.085)!important;border-radius:15px!important;background:radial-gradient(ellipse at 100% 0%,rgba(243,61,82,.065),transparent 55%),radial-gradient(ellipse at 0% 100%,rgba(73,232,170,.045),transparent 52%),linear-gradient(140deg,rgba(255,255,255,.045),rgba(15,18,25,.76))!important;box-shadow:inset 0 1px rgba(255,255,255,.045),0 8px 24px rgba(0,0,0,.12)!important;backdrop-filter:blur(11px) saturate(112%);-webkit-backdrop-filter:blur(11px) saturate(112%)}
+#profile .profile-link{padding:12px!important;margin:8px 0!important}
+.kds-market-finance-row{padding:12px!important;margin:8px 0!important}
+#chats .kds-chat-row{padding:12px!important;transition:border-color .18s,transform .18s,box-shadow .18s}
+#chats .kds-chat-row:active{transform:scale(.995)}
+#chats .kds-chat-empty,#market .empty{padding:22px 14px!important;line-height:1.5}
+#market .kds-market-note,#market .notice{padding:12px!important;line-height:1.5;border-radius:13px!important}
+#notificationList .notification-item{padding:12px!important}
+@keyframes kdsV6Orbit{to{transform:rotate(360deg)}}
+@keyframes kdsV6Indeterminate{0%{transform:translateX(0)}100%{transform:translateX(340%)}}
+@media(max-width:420px){.kds-async-loader,.kds-chat-progress-card{padding:18px 12px;border-radius:16px}.kds-notify-verified{font-size:9px;padding:8px 9px}.kds-notify-verified-wide{width:100%}}
+@media(prefers-reduced-motion:reduce){.kds-async-loader-orb,.kds-chat-progress-orb,.kds-async-progress>i,.kds-chat-loading-glass .kds-chat-progress-track>i{animation:none!important}.kds-chat-progress-track>i{width:100%!important}}
+</style>
 </head>
 <body>
 <div id="kdsBoot" role="status" aria-live="polite">
@@ -1111,12 +1147,14 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
   <div class="kds-notify-channel-row">
    <div class="kds-notify-channel-copy"><span class="kds-notify-channel-kicker">MESSENGER</span><b>Telegram</b><small id="kdsTelegramChannelStatus">Проверяем привязку…</small></div>
    <button type="button" class="subcat kds-notify-action" id="kdsTelegramLink">Подключить Telegram</button>
+   <span class="kds-notify-verified" id="kdsTelegramVerified" hidden>Telegram аккаунт подтверждён</span>
   </div>
   <label class="kds-notify-channel-toggle"><input id="kdsTelegramNotifications" type="checkbox" disabled><span>Отправлять уведомления в Telegram</span></label>
  </section>
  <section class="kds-notify-channel-card kds-notify-email-card" aria-label="Уведомления по электронной почте">
   <div class="kds-notify-channel-copy"><span class="kds-notify-channel-kicker">EMAIL DELIVERY</span><b>Email</b><small id="kdsEmailChannelStatus">Email не подтверждён</small></div>
   <input id="kdsNotificationEmail" type="email" autocomplete="email" placeholder="name@example.com" aria-label="Адрес электронной почты">
+  <span class="kds-notify-verified kds-notify-verified-wide" id="kdsEmailVerified" hidden>Почта подтверждена</span>
   <button type="button" class="subcat kds-notify-action kds-notify-action-wide" id="kdsSendEmailCode">Отправить код подтверждения</button>
   <div id="kdsEmailCodeBox" hidden class="kds-notify-code-box">
    <input id="kdsNotificationEmailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6-значный код" aria-label="Код подтверждения электронной почты">
@@ -1420,7 +1458,7 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
 @media(max-width:360px){.topup-modal .kds-topup-method{padding:8px;gap:6px;min-height:68px}.topup-modal .kds-topup-method-icon{flex-basis:28px;width:28px;height:28px}.topup-modal .kds-topup-method-copy strong{font-size:11px}.topup-modal .kds-topup-method-copy small{font-size:9px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/web-auth.js?v=20261203-glass-v5"></script>
+<script src="/web-auth.js?v=20261203-v6-verified-loading"></script>
 <script>
 (()=>{
 const tg=window.Telegram?.WebApp;
@@ -1504,7 +1542,7 @@ async function kdsNotificationApi(action,extra={}){
  if(!response.ok)throw new Error(data.error||"NOTIFICATION_SETTINGS_FAILED");
  return data;
 }
-function kdsNotificationErrorText(error){const code=String(error?.message||error||"");const map={AUTH_REQUIRED:"Войди в аккаунт KADZI STORE.",TELEGRAM_NOT_LINKED:"Сначала подключи Telegram.",TELEGRAM_ALREADY_LINKED:"Telegram уже подключён к аккаунту.",EMAIL_NOT_VERIFIED:"Сначала подтверди адрес электронной почты.",EMAIL_DELIVERY_NOT_CONFIGURED:"Отправка email-кодов пока не настроена на сервере.",EMAIL_SEND_FAILED:"Не удалось отправить письмо. Проверь адрес и попробуй позже.",EMAIL_CODE_EXPIRED:"Код истёк. Запроси новый код.",EMAIL_CODE_INVALID:"Неверный код подтверждения.",EMAIL_CODE_ATTEMPTS_EXCEEDED:"Лимит попыток исчерпан. Запроси новый код.",INVALID_EMAIL:"Введи корректный адрес электронной почты."};return map[code]||code||"Не удалось обновить настройки уведомлений.";}
+function kdsNotificationErrorText(error){const code=String(error?.message||error||"");const map={AUTH_REQUIRED:"Войди в аккаунт KADZI STORE.",TELEGRAM_NOT_LINKED:"Сначала подключи Telegram.",TELEGRAM_ALREADY_LINKED:"Telegram уже подключён к аккаунту.",EMAIL_NOT_VERIFIED:"Сначала подтверди адрес электронной почты.",EMAIL_ALREADY_VERIFIED:"Почта уже подтверждена. Для смены адреса обратись в поддержку.",EMAIL_DELIVERY_NOT_CONFIGURED:"Отправка email-кодов пока не настроена на сервере.",EMAIL_SEND_FAILED:"Не удалось отправить письмо. Проверь адрес и попробуй позже.",EMAIL_CODE_EXPIRED:"Код истёк. Запроси новый код.",EMAIL_CODE_INVALID:"Неверный код подтверждения.",EMAIL_CODE_ATTEMPTS_EXCEEDED:"Лимит попыток исчерпан. Запроси новый код.",INVALID_EMAIL:"Введи корректный адрес электронной почты."};return map[code]||code||"Не удалось обновить настройки уведомлений.";}
 async function loadNotificationChannels(force=false){
  const box=$("kdsNotificationChannels");
  if(!box||!window.__kdsWebMode)return;
@@ -1520,14 +1558,21 @@ async function loadNotificationChannels(force=false){
   kdsNotificationTelegramLinked=telegramLinked;
   kdsNotificationEmailVerified=emailVerified;
   const telegramStatus=$("kdsTelegramChannelStatus"),emailStatus=$("kdsEmailChannelStatus");
-  if(telegramStatus)telegramStatus.textContent=telegramLinked?"Telegram привязан к аккаунту KADZI.":"Telegram ещё не подключён.";
-  const telegramLink=$("kdsTelegramLink");
+  if(telegramStatus)telegramStatus.textContent=telegramLinked?"Аккаунт подключён и подтверждён.":"Telegram ещё не подключён.";
+  const telegramLink=$("kdsTelegramLink"),telegramVerified=$("kdsTelegramVerified");
   if(telegramLink){telegramLink.hidden=telegramLinked;telegramLink.disabled=false;}
+  if(telegramVerified){telegramVerified.hidden=!telegramLinked;telegramVerified.textContent="Telegram аккаунт подтверждён";}
+  if(telegramLinked){try{sessionStorage.removeItem("kdsTelegramLinkPendingUntil");}catch(_){}}
   const telegramToggle=$("kdsTelegramNotifications");
   if(telegramToggle){telegramToggle.checked=settings.telegram_notifications_enabled===true;telegramToggle.disabled=!telegramLinked;}
   const emailInput=$("kdsNotificationEmail");
   if(emailInput){if(data.email?.address)emailInput.value=data.email.address;else if(!emailInput.value&&window.__kdsAuthSession?.user?.email)emailInput.value=window.__kdsAuthSession.user.email;}
-  if(emailStatus)emailStatus.textContent=emailVerified?"Адрес подтверждён: "+(data.email?.address||""):"Адрес не подтверждён. Отправь код на свою почту.";
+  if(emailStatus)emailStatus.textContent=emailVerified?"Проверка адреса успешно завершена.":"Адрес не подтверждён. Отправь код на свою почту.";
+  const emailVerifiedBadge=$("kdsEmailVerified"),emailSendButton=$("kdsSendEmailCode"),emailCodeBox=$("kdsEmailCodeBox");
+  if(emailInput)emailInput.hidden=emailVerified;
+  if(emailSendButton)emailSendButton.hidden=emailVerified;
+  if(emailCodeBox&&emailVerified)emailCodeBox.hidden=true;
+  if(emailVerifiedBadge){emailVerifiedBadge.hidden=!emailVerified;emailVerifiedBadge.textContent=emailVerified?"Почта подтверждена · "+(data.email?.address||""):"Почта подтверждена";}
   const emailToggle=$("kdsEmailNotifications");
   if(emailToggle){emailToggle.checked=settings.email_notifications_enabled===true;emailToggle.disabled=!emailVerified;}
   if(message)message.textContent="Настройки каналов загружены.";
@@ -1535,12 +1580,16 @@ async function loadNotificationChannels(force=false){
  }catch(error){if(message)message.textContent=kdsNotificationErrorText(error);console.warn("KADZI notification channels:",error?.message||error);}
  finally{kdsNotificationStatusBusy=false;}
 }
-$("kdsTelegramLink")?.addEventListener("click",async()=>{const button=$("kdsTelegramLink"),message=$("kdsNotificationChannelsMessage");if(button)button.disabled=true;if(message)message.textContent="Создаём защищённую ссылку для привязки…";try{const data=await kdsNotificationApi("start_telegram_link");if(!data.url)throw new Error("Не удалось получить ссылку Telegram.");location.href=data.url;}catch(error){if(message)message.textContent=kdsNotificationErrorText(error);if(button)button.disabled=false;}});
-$("kdsSendEmailCode")?.addEventListener("click",async()=>{const button=$("kdsSendEmailCode"),message=$("kdsNotificationChannelsMessage"),email=$("kdsNotificationEmail")?.value.trim()||"";if(button)button.disabled=true;if(message)message.textContent="Отправляем код подтверждения…";try{const data=await kdsNotificationApi("send_email_code",{email});$("kdsEmailCodeBox").hidden=false;if(message)message.textContent="Код отправлен на "+(data.masked_email||email)+". Он действует 60 секунд.";}catch(error){if(message)message.textContent=kdsNotificationErrorText(error);}finally{if(button)button.disabled=false;}});
+$("kdsTelegramLink")?.addEventListener("click",async()=>{const button=$("kdsTelegramLink"),message=$("kdsNotificationChannelsMessage");if(button)button.disabled=true;if(message)message.textContent="Создаём защищённую ссылку для привязки…";try{const data=await kdsNotificationApi("start_telegram_link");if(!data.url)throw new Error("Не удалось получить ссылку Telegram.");try{sessionStorage.setItem("kdsTelegramLinkPendingUntil",String(Date.now()+10*60*1000));}catch(_){}location.href=data.url;}catch(error){if(message)message.textContent=kdsNotificationErrorText(error);if(button)button.disabled=false;}});
+$("kdsSendEmailCode")?.addEventListener("click",async()=>{const button=$("kdsSendEmailCode"),message=$("kdsNotificationChannelsMessage"),email=$("kdsNotificationEmail")?.value.trim()||"";if(button)button.disabled=true;if(message)message.textContent="Отправляем код подтверждения…";try{const data=await kdsNotificationApi("send_email_code",{email});$("kdsEmailCodeBox").hidden=false;if(message)message.textContent="Код отправлен на "+(data.masked_email||email)+". Он действует 60 секунд.";}catch(error){if(error?.message==="EMAIL_ALREADY_VERIFIED")await loadNotificationChannels(true);if(message)message.textContent=kdsNotificationErrorText(error);}finally{if(button)button.disabled=false;}});
 $("kdsVerifyEmailCode")?.addEventListener("click",async()=>{const button=$("kdsVerifyEmailCode"),message=$("kdsNotificationChannelsMessage"),code=$("kdsNotificationEmailCode")?.value.trim()||"";if(button)button.disabled=true;if(message)message.textContent="Проверяем код…";try{await kdsNotificationApi("verify_email_code",{code});await loadNotificationChannels(true);if(message)message.textContent="Email подтверждён. Уведомления на почту включены.";}catch(error){if(message)message.textContent=kdsNotificationErrorText(error);}finally{if(button)button.disabled=false;}});
 $("kdsTelegramNotifications")?.addEventListener("change",async event=>{const control=event.currentTarget,message=$("kdsNotificationChannelsMessage");control.disabled=true;try{await kdsNotificationApi("save_preferences",{telegram_notifications_enabled:control.checked});if(message)message.textContent="Настройки Telegram сохранены.";}catch(error){if(message)message.textContent=kdsNotificationErrorText(error);await loadNotificationChannels(true);}finally{control.disabled=!kdsNotificationTelegramLinked;}});
 $("kdsEmailNotifications")?.addEventListener("change",async event=>{const control=event.currentTarget,message=$("kdsNotificationChannelsMessage");control.disabled=true;try{await kdsNotificationApi("save_preferences",{email_notifications_enabled:control.checked});if(message)message.textContent="Настройки email сохранены.";}catch(error){if(message)message.textContent=kdsNotificationErrorText(error);await loadNotificationChannels(true);}finally{control.disabled=!kdsNotificationEmailVerified;}});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&$("profile")?.classList.contains("active")&&window.__kdsWebMode)loadNotificationChannels(true);});
+function refreshKdsTelegramLinkStatus(){let pendingUntil=0;try{pendingUntil=Number(sessionStorage.getItem("kdsTelegramLinkPendingUntil")||0);}catch(_){}if(pendingUntil>Date.now()&&!document.hidden&&$("profile")?.classList.contains("active")&&window.__kdsWebMode)loadNotificationChannels(true);}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&$("profile")?.classList.contains("active")&&window.__kdsWebMode){loadNotificationChannels(true);refreshKdsTelegramLinkStatus();}});
+window.addEventListener("focus",refreshKdsTelegramLinkStatus);
+window.addEventListener("pageshow",refreshKdsTelegramLinkStatus);
+setInterval(refreshKdsTelegramLinkStatus,3000);
 async function loadNotificationPage(offset=0,reset=false){if(notificationLoading)return;if(reset){notificationOffset=0;notificationHasMore=true;state.notifications=[];notificationsLoaded=false;$("notificationList").innerHTML='<div class="kds-notice-skeleton"><i></i><i></i><i></i></div><div class="kds-notice-skeleton"><i></i><i></i><i></i></div><div class="kds-notice-skeleton"><i></i><i></i><i></i></div>';$("notificationEnd").hidden=true;}if(!notificationHasMore&&!reset)return;notificationLoading=true;$("notificationLoading").hidden=false;try{const d=await api("GET",null,"notifications",{offset,limit:30});const incoming=asArray(d.notifications);state.notifications=reset?incoming:[...state.notifications,...incoming];notificationOffset=offset+incoming.length;notificationHasMore=Boolean(d.has_more);if(Number.isFinite(Number(d.unread_count)))state.unread_count=Number(d.unread_count);notificationsLoaded=true;renderNotifications();}catch(e){toast(e.message)}finally{notificationLoading=false;$("notificationLoading").hidden=true;$("notificationEnd").hidden=notificationHasMore||!state.notifications.length;}}
 const STORE_CATALOG_CACHE_KEY="kds_store_catalog_cache_v3";
 function hydrateStoreCatalogCache(){try{const cached=JSON.parse(localStorage.getItem(STORE_CATALOG_CACHE_KEY)||"null");if(!cached||!cached.at||Date.now()-cached.at>15*60*1000)return false;state.products=asArray(cached.products);state.games=asArray(cached.games);state.categories=asArray(cached.categories);state.announcements=asArray(cached.announcements);renderProducts();renderAnnouncements();return state.products.length>0||state.games.length>0;}catch(e){return false}}
@@ -1781,7 +1830,7 @@ try{localStorage.removeItem("kds_neon_market_test");const oldPerf=JSON.parse(loc
 function marketListingsSource(params){const started=performance.now();return api('GET',null,'listings',params).then(data=>{marketPerfSave('list',performance.now()-started,'Supabase');return data;});}
 const $=id=>document.getElementById(id);
 const tg=window.Telegram?.WebApp;
-const m={user:null,profile:null,games:[],categories:[],top:[],listings:[],mine:[],orders:[],finance:[],withdrawals:[],adminWithdrawals:[],withdrawalsEnabled:false,isAdmin:false,financeFilter:'all',publicProfileCache:{},publicProfilePending:{},publicProfileReturnView:'game',detailReturnView:'game',gameId:'',categoryId:'',lot:null,order:null,chatOrders:[],chatGroup:null,images:[],editImages:[],chatImage:null,chatPoll:null,chatMessageFingerprint:'',chatRefreshBusy:false,chatMessages:[],chatOutbox:[],chatLastMessageAt:null,chatLoadToken:0,chatSending:false,chatNotificationEnabled:true,presenceHeartbeatTimer:null,presenceRefreshTimer:null,presenceStarted:false,activePublicProfileId:null,loaded:false,loading:false,bootstrapPromise:null,ordersPromise:null,listingsRequestId:0,listingCache:new Map(),listingRequestPending:new Map(),listingDetailCache:new Map(),listingDetailPending:new Map()};
+const m={user:null,profile:null,games:[],categories:[],top:[],listings:[],mine:[],orders:[],finance:[],withdrawals:[],adminWithdrawals:[],withdrawalsEnabled:false,financeLoaded:false,financeLoading:false,financeError:null,financePromise:null,isAdmin:false,financeFilter:'all',publicProfileCache:{},publicProfilePending:{},publicProfileReturnView:'game',detailReturnView:'game',gameId:'',categoryId:'',lot:null,order:null,chatOrders:[],chatGroup:null,images:[],editImages:[],chatImage:null,chatPoll:null,chatMessageFingerprint:'',chatRefreshBusy:false,chatMessages:[],chatOutbox:[],chatLastMessageAt:null,chatLoadToken:0,chatSending:false,chatNotificationEnabled:true,chatListLoading:false,presenceHeartbeatTimer:null,presenceRefreshTimer:null,presenceStarted:false,activePublicProfileId:null,loaded:false,loading:false,bootstrapPromise:null,ordersPromise:null,listingsRequestId:0,listingCache:new Map(),listingRequestPending:new Map(),listingDetailCache:new Map(),listingDetailPending:new Map()};
 const MARKET_LIST_CACHE_TTL=60000, MARKET_DETAIL_CACHE_TTL=120000;
 function marketPerfSave(kind,ms,source){try{const data=JSON.parse(localStorage.getItem("kds_market_perf")||"{}");data[kind]={ms:Math.round(ms),at:Date.now(),source:source||"Supabase"};localStorage.setItem("kds_market_perf",JSON.stringify(data));const perf=document.getElementById("marketPerfInfo");if(perf)perf.textContent=marketPerfSummary();}catch(_){}}
 function marketPerfSummary(){try{const d=JSON.parse(localStorage.getItem("kds_market_perf")||"{}");const l=d.list,det=d.detail;const r=d["list-render"];const c=d.cache||{};const detailLabel=det?det.ms+" мс"+(det.source==="Кэш"?" · кэш":""):"—";return `Supabase API: ${l?l.ms+" мс":"—"} · рендер: ${r?r.ms+" мс":"—"} · детали: ${detailLabel} · кэш: ${c.hits||0} попаданий / ${c.misses||0} запросов`;}catch(_){return ""}}
@@ -2123,9 +2172,11 @@ function orderMatchesFilters(o,role){const prefix=role==='buyer'?'kdsBuy':'kdsSa
 function renderOrders(){const buys=m.orders.filter(o=>o.role==='buyer'),sales=m.orders.filter(o=>o.role==='seller');const fb=buys.filter(o=>orderMatchesFilters(o,'buyer')),fs=sales.filter(o=>orderMatchesFilters(o,'seller'));$('kdsMarketBuyOrders').innerHTML=fb.length?fb.map(o=>orderCard(o,'buyer')).join(''):(buys.length?'<div class="empty">По этим фильтрам покупок не найдено</div>':'<div class="empty">Покупок пока нет</div>');$('kdsMarketSalesOrders').innerHTML=fs.length?fs.map(o=>orderCard(o,'seller')).join(''):(sales.length?'<div class="empty">По этим фильтрам продаж не найдено</div>':'<div class="empty">Продаж пока нет</div>');}
 function partnerIdFor(o){return o.buyer_id===m.user?.id?o.seller_id:o.buyer_id;}
 function chatGroups(){const valid=m.orders.filter(o=>['paid','delivered','disputed','confirmed','refunded'].includes(o.status));const map=new Map();for(const o of valid){const pid=partnerIdFor(o);if(!pid)continue;if(!map.has(pid))map.set(pid,[]);map.get(pid).push(o);}return [...map.entries()].map(([pid,orders])=>{orders.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));const partner=orders[0].partner||{};const active=orders.find(o=>['paid','delivered','confirmed'].includes(o.status))||orders[0];return {id:pid,partner,orders,active,latest:orders[0]};}).sort((a,b)=>new Date(b.latest.created_at)-new Date(a.latest.created_at));}
-function renderChats(){m.chatGroups=chatGroups();const groups=m.chatGroups;$('kdsChatList').innerHTML=groups.length?groups.map(g=>`<button class="kds-chat-row" data-open-chat="${g.id}"><div class="kds-chat-avatar">${esc((g.partner?.seller_nickname||'K').slice(0,1).toUpperCase())}</div><div class="kds-chat-copy"><b>${esc(g.partner?.seller_nickname||'Участник сделки')}</b><p>${presenceLabel(g.partner)} · ${g.orders.length} ${g.orders.length===1?'заказ':'заказа'} · последний #${esc(g.latest.order_code)}</p></div><div class="kds-chat-meta">${esc(statusText(g.latest.status))}</div></button>`).join(''):'<div class="kds-chat-empty">Чаты появятся здесь после оплаты заказа.</div>';}
+function renderChatListLoading(percent,label){const box=$('kdsChatList');if(!box)return;const value=Math.max(0,Math.min(100,Number(percent)||0));box.innerHTML=`<div class="kds-chat-progress-card" role="status" aria-live="polite"><span class="kds-chat-progress-orb"></span><b>${esc(label||'Загружаем переписки…')}</b><small>Этап загрузки · ${value}%</small><span class="kds-chat-progress-track"><i style="width:${value}%"></i></span></div>`;}
+async function loadChatList(){if(m.chatListLoading)return;m.chatListLoading=true;renderChatListLoading(14,'Проверяем доступ к перепискам…');try{await bootstrap();renderChatListLoading(48,'Получаем список заказов…');await loadOrders();renderChatListLoading(86,'Формируем список чатов…');m.chatListLoading=false;renderChats();}catch(error){m.chatListLoading=false;$('kdsChatList').innerHTML=`<div class="kds-chat-error"><b>Не удалось загрузить переписки</b><span>${esc(error?.message||'Проверь соединение и попробуй ещё раз.')}</span><button type="button" id="kdsChatListRetry">Повторить</button></div>`;}}
+function renderChats(){if(m.chatListLoading)return;m.chatGroups=chatGroups();const groups=m.chatGroups;$('kdsChatList').innerHTML=groups.length?groups.map(g=>`<button class="kds-chat-row" data-open-chat="${g.id}"><div class="kds-chat-avatar">${esc((g.partner?.seller_nickname||'K').slice(0,1).toUpperCase())}</div><div class="kds-chat-copy"><b>${esc(g.partner?.seller_nickname||'Участник сделки')}</b><p>${presenceLabel(g.partner)} · ${g.orders.length} ${g.orders.length===1?'заказ':'заказа'} · последний #${esc(g.latest.order_code)}</p></div><div class="kds-chat-meta">${esc(statusText(g.latest.status))}</div></button>`).join(''):'<div class="kds-chat-empty">Чаты появятся здесь после оплаты заказа.</div>';}
 function mergeChatMessages(rows,forceRender=false){const map=new Map();for(const msg of m.chatMessages||[])map.set(msg.client_message_id||msg.id,msg);let changed=false;for(const row of rows||[]){const key=row.client_message_id||row.id,previous=map.get(key);if(!previous||previous.id!==row.id||previous.status!=='sent')changed=true;map.set(key,{...(previous||{}),...row,status:'sent'});}m.chatMessages=[...map.values()].sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));const serverRows=m.chatMessages.filter(x=>!x.status||x.status==='sent');if(serverRows.length){const last=serverRows[serverRows.length-1];m.chatLastMessageAt=last.created_at||m.chatLastMessageAt;}if(changed||forceRender)renderMessages(m.chatMessages);}
-function showChatLoading(){ $('kdsChatMessages').innerHTML='<div class="kds-chat-loading"><span class="kds-chat-spinner"></span><span>Загружаем сообщения…</span></div>'; }
+function showChatLoading(){ $('kdsChatMessages').innerHTML='<div class="kds-chat-loading kds-chat-loading-glass" role="status" aria-live="polite"><span class="kds-chat-spinner"></span><b>Подключаемся к чату</b><small>Загружаем историю сообщений и проверяем новые события…</small><span class="kds-chat-progress-track"><i></i></span></div>'; }
 function showChatError(message){ $('kdsChatMessages').innerHTML=`<div class="kds-chat-error"><b>Не удалось загрузить сообщения</b><span>${esc(message||'Проверь соединение и попробуй ещё раз.')}</span><button type="button" id="kdsChatRetry">Повторить</button></div>`; }
 async function refreshChatMessages(chatId,quiet=true,initial=false){if(!m.chatGroup||m.chatGroup.id!==chatId||!$('kdsChatRoom').classList.contains('show')||m.chatRefreshBusy)return false;m.chatRefreshBusy=true;const token=m.chatLoadToken;try{const ids=m.chatOrders.map(o=>o.id).slice(0,100);const after=!initial&&m.chatLastMessageAt?new Date(Math.max(0,Date.parse(m.chatLastMessageAt)-1000)).toISOString():'';const d=await api('GET',null,'messages',{order_ids:ids.join(','),after});if(token!==m.chatLoadToken||m.chatGroup?.id!==chatId)return false;mergeChatMessages(d.messages||[],initial);return true;}catch(e){if(!quiet)showChatError(e.message);return false;}finally{if(token===m.chatLoadToken)m.chatRefreshBusy=false;}}
 async function loadChatNotificationSettings(group){const ids=(group?.orders||[]).map(o=>o.id);const button=$('kdsChatNotificationsToggle');if(!button||!ids.length)return;button.disabled=true;try{const d=await api('GET',null,'chat_notification_settings',{order_ids:ids.join(',')});const settings=d.settings||{};m.chatNotificationEnabled=ids.every(id=>settings[id]!==false);renderChatNotificationButton();}catch(e){m.chatNotificationEnabled=true;renderChatNotificationButton();console.warn('Chat notification settings load:',e.message);}finally{button.disabled=false;}}
@@ -2238,6 +2289,18 @@ function financeCategory(x){
  return 'other';
 }
 function renderFinance(){
+ const balanceNode=$('kdsMarketFinanceBalance'),withdrawalNode=$('kdsMarketWithdrawalPanel'),historyNode=$('kdsMarketFinanceHistory');
+ if(!m.financeLoaded){
+  const loading=`<div class="kds-async-loader" role="status" aria-live="polite"><span class="kds-async-loader-orb"></span><b>Синхронизируем финансы</b><small>Загружаем баланс, доступность вывода и историю операций…</small><span class="kds-async-progress"><i></i></span></div>`;
+  const failed=`<div class="kds-async-loader kds-async-error" role="alert"><b>Не удалось загрузить финансовые данные</b><small>${esc(m.financeError||'Проверь соединение и попробуй ещё раз.')}</small><button type="button" class="kds-async-retry" data-retry-finance>Повторить загрузку</button></div>`;
+  const view=m.financeError?failed:loading;
+  if(balanceNode)balanceNode.innerHTML=view;
+  if(withdrawalNode)withdrawalNode.innerHTML=view;
+  if(historyNode)historyNode.innerHTML=view;
+  const filtersNode=$('kdsMarketFinanceFilters');if(filtersNode)filtersNode.style.opacity='.45';
+  return;
+ }
+ const filtersNode=$('kdsMarketFinanceFilters');if(filtersNode)filtersNode.style.opacity='1';
  const rows=m.finance||[],withdrawals=m.withdrawals||[];
  const filters=['all','deposit','withdrawal','order','other'];
  const counts=Object.fromEntries(filters.map(k=>[k,k==='all'?rows.length:rows.filter(x=>financeCategory(x)===k).length]));
@@ -2277,7 +2340,26 @@ function renderFinance(){
  $('kdsMarketFinanceHistory').innerHTML=visible.length?visible.map(x=>{const amount=Number(x.amount_rub||0),positive=amount>0&&x.kind!=='seller_hold';const color=x.kind==='seller_hold'?'#ffb86b':(positive?'#6ce4aa':'#ff8999');return `<article class="kds-market-finance-row"><div><b>${esc(x.title||x.note||x.kind||'Операция')}</b><small>${new Date(x.created_at).toLocaleString('ru-RU')} · ${esc(x.source||'Баланс')}</small></div><span class="kds-market-finance-amount" style="color:${color}">${amount>0?'+':''}${rub(amount)}</span></article>`;}).join(''):'<div class="empty">Операций в этой категории пока нет</div>';
 }
 async function loadAdminWithdrawals(){if(!m.isAdmin)return;const d=await api('GET',null,'admin_withdrawals');m.adminWithdrawals=d.withdrawals||[];renderFinance();}
-async function loadFinance(){const d=await api('GET',null,'finance');m.finance=d.transactions||[];m.withdrawals=d.withdrawals||[];m.withdrawalsEnabled=d.withdrawals_enabled===true;if(d.balance&&m.user)Object.assign(m.user,d.balance);renderFinance();notifyStoreBalance();if(m.isAdmin)await loadAdminWithdrawals();}
+async function loadFinance(){
+ if(m.financePromise)return m.financePromise;
+ const run=(async()=>{
+  m.financeLoading=true;
+  if(!m.financeLoaded){m.financeError=null;renderFinance();}
+  try{
+   const d=await api('GET',null,'finance');
+   m.finance=d.transactions||[];m.withdrawals=d.withdrawals||[];m.withdrawalsEnabled=d.withdrawals_enabled===true;
+   if(d.balance&&m.user)Object.assign(m.user,d.balance);
+   m.financeLoaded=true;m.financeError=null;renderFinance();notifyStoreBalance();
+   if(m.isAdmin)await loadAdminWithdrawals();
+   return d;
+  }catch(error){
+   if(!m.financeLoaded){m.financeError=error?.message||'Ошибка соединения';renderFinance();}
+   throw error;
+  }finally{m.financeLoading=false;}
+ })();
+ m.financePromise=run;
+ try{return await run;}finally{if(m.financePromise===run)m.financePromise=null;}
+}
 function fillSelects(){const game=$('kdsSellGame');game.innerHTML=m.games.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');if(m.gameId&&m.games.some(g=>g.id===m.gameId))game.value=m.gameId;fillCategories();renderSellDropdowns();}
 function fillCategories(){const gameId=m.gameId||$('kdsSellGame').value;const category=$('kdsSellCategory'),previous=category.value;const rows=m.categories.filter(c=>c.game_id===gameId&&c.is_active!==false);category.innerHTML=rows.map(c=>`<option value="${c.id}">${esc(c.category_name)}</option>`).join('');if(rows.some(c=>c.id===previous))category.value=previous;else if(m.categoryId&&rows.some(c=>c.id===m.categoryId))category.value=m.categoryId;else if(rows.length)category.selectedIndex=0;syncSellFields();renderSellDropdowns();}
 function renderOneSellDropdown(selectId,triggerId,popoverId,placeholder){const sel=$(selectId),trigger=$(triggerId),pop=$(popoverId);if(!sel||!trigger||!pop)return;const opts=[...sel.options];trigger.querySelector('span').textContent=sel.selectedOptions[0]?.textContent||placeholder;pop.innerHTML=opts.map(o=>`<button type="button" class="kds-glass-option ${o.value===sel.value?'active':''}" data-glass-value="${esc(o.value)}">${esc(o.textContent)}</button>`).join('')||'<div class="kds-market-note">Нет доступных вариантов</div>'; }
@@ -2426,7 +2508,9 @@ async function manageReview(id,operation,button){const o=m.orders.find(x=>x.id==
  $('kdsMarketSupportChat').onclick=()=>window.open('https://t.me/ByKadzi','_blank');
  document.addEventListener('click',async e=>{const open=e.target.closest('[data-open-withdrawals]');if(!open)return;e.preventDefault();try{goPage('market');await bootstrap();showView('finance');await loadFinance();}catch(err){toast(err?.message||'Не удалось открыть финансы.');}});
  document.querySelectorAll('[data-go="market"]').forEach(b=>b.addEventListener('click',()=>{bootstrap().catch(()=>{});showView('home');}));
-document.querySelectorAll('[data-go="profile"]').forEach(b=>b.addEventListener('click',()=>{bootstrap().catch(e=>console.warn('KADZI profile identity:',e));}));document.querySelectorAll('[data-open-media-program]').forEach(b=>b.addEventListener('click',async()=>{goPage('market');try{await bootstrap();}catch(e){console.warn('Media program bootstrap failed',e);}showView('referrals');await loadReferralCard();}));document.querySelectorAll('[data-go="chats"]').forEach(b=>b.addEventListener('click',async event=>{if(window.__kdsWebMode===true&&(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted)){event.stopPropagation();window.kdsStartWebLogin?.('Войди в аккаунт, чтобы открыть переписки с покупателями и продавцами.');return;}goPage('chats');$('kdsChatList').innerHTML='<div class="kds-chat-empty">Загружаем переписки…</div>';try{await Promise.all([loadOrders(),bootstrap()]);renderChats();}catch(e){$('kdsChatList').innerHTML='<div class="kds-chat-empty">Не удалось загрузить переписки. Проверь соединение и попробуй ещё раз.</div>';toast(e?.message||'Не удалось загрузить чаты.');}}));
+document.querySelectorAll('[data-go="profile"]').forEach(b=>b.addEventListener('click',()=>{bootstrap().catch(e=>console.warn('KADZI profile identity:',e));}));document.querySelectorAll('[data-open-media-program]').forEach(b=>b.addEventListener('click',async()=>{goPage('market');try{await bootstrap();}catch(e){console.warn('Media program bootstrap failed',e);}showView('referrals');await loadReferralCard();}));document.querySelectorAll('[data-go="chats"]').forEach(b=>b.addEventListener('click',async event=>{if(window.__kdsWebMode===true&&(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted)){event.stopPropagation();window.kdsStartWebLogin?.('Войди в аккаунт, чтобы открыть переписки с покупателями и продавцами.');return;}goPage('chats');await loadChatList();}));
+$('kdsChatList').addEventListener('click',event=>{if(event.target.closest('#kdsChatListRetry'))loadChatList();});
+$('kdsMarketFinance').addEventListener('click',event=>{if(event.target.closest('[data-retry-finance]'))loadFinance().catch(error=>toast(error?.message||'Не удалось загрузить финансы.'));});
 }
 function readMarketplaceStartParam(){const values=[];const add=value=>{if(value!==null&&value!==undefined&&String(value).trim())values.push(String(value).trim());};try{add(tg?.initDataUnsafe?.start_param);add(new URLSearchParams(tg?.initData||'').get('start_param'));}catch(_){}try{const query=new URLSearchParams(window.location.search);for(const key of ['tgWebAppStartParam','startapp','start_param','lot'])add(query.get(key));}catch(_){}try{const rawHash=String(window.location.hash||'').replace(/^#/,'');const hashQuery=rawHash.includes('?')?rawHash.slice(rawHash.indexOf('?')+1):rawHash;const hashParams=new URLSearchParams(hashQuery);for(const key of ['tgWebAppStartParam','startapp','start_param','lot'])add(hashParams.get(key));}catch(_){}for(const raw of values){let value=raw;try{value=decodeURIComponent(value);}catch(_){}if(/^lot_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value))return value;}return '';}
 async function openMarketplaceLotFromStartParam(){const startParam=readMarketplaceStartParam();const match=startParam.match(/^lot_([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);if(!match)return;const listingId=match[1].toLowerCase();m.lot=null;m.detailReturnView='game';goPage('market');showView('detail');const detail=$('kdsMarketFullDetail');if(detail)detail.innerHTML=marketSkeleton(1);const activateLotDetail=()=>{goPage('market');showView('detail');const page=$('market');if(page)page.scrollTop=0;window.scrollTo(0,0);};activateLotDetail();try{await openLot(listingId);const openedId=String(m.lot?.id||'').toLowerCase();if(openedId!==listingId){activateLotDetail();toast('Не удалось открыть именно это объявление. Обнови страницу и попробуй ещё раз.');return;}m.gameId=m.lot.game_id||m.gameId;m.categoryId=m.lot.category_id||m.categoryId;activateLotDetail();requestAnimationFrame(()=>requestAnimationFrame(activateLotDetail));setTimeout(activateLotDetail,180);setTimeout(activateLotDetail,650);}catch(error){console.error('KADZI direct listing open failed:',error);activateLotDetail();toast(error?.message||'Не удалось загрузить объявление. Попробуй ещё раз.');}}

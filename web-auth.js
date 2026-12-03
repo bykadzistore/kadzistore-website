@@ -379,7 +379,7 @@
   });
   if (googleButton) googleButton.addEventListener('click', async () => {
     googleButton.disabled = true;
-    showStatus('Переходим к Google…');
+    showStatus('Открываем защищённый вход KADZI STORE через Google…');
     try {
       const { error } = await client.auth.signInWithOAuth({
         provider: 'google',
