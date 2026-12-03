@@ -3,6 +3,7 @@
   {id:'orders',label:'Заказы',items:[['ordersSection','Заказы']]},
   {id:'shop',label:'Магазин',items:[['productsSection','Товары'],['gamesSection','Игры и категории'],['announcementsSection','Объявления'],['supplierSection','KDSbot'],['KDSoxideSection','KDSoxide']]},
   {id:'market',label:'Маркет',items:[['marketplaceSection','Маркетплейс'],['mediaPartnersSection','Медиа-партнёры']]},
+  {id:'support',label:'Поддержка',items:[['supportSection','Обращения пользователей']]},
   {id:'users',label:'Пользователи',items:[['sanctionsSection','Связанные аккаунты и модерация']]},
   {id:'finance',label:'Финансы',items:[['withdrawalsSection','Выводы'],['amlSection','AML-проверки']]},
   {id:'reports',label:'Отчёты',items:[['analyticsSection','Аналитика'],['auditSection','Журнал действий']]}

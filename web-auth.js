@@ -37,6 +37,11 @@
   let recoveryMode = false;
   let session = null;
   let profile = null;
+  let mfaPendingSession = null;
+  let mfaLoginBusy = false;
+  let mfaEnrollment = null;
+  let authRefreshPromise = null;
+  let authRetryNoticeShown = false;
   window.__kdsAuthReady = Promise.resolve(null);
   window.__kdsWebMode = true;
   window.__kdsWebAuthenticated = false;
@@ -173,6 +178,8 @@
 
   const setMode = next => {
     recoveryMode = false;
+    setMfaLoginUi(false);
+    const mfaStep = document.getElementById('kdsMfaLoginStep'); if (mfaStep) mfaStep.hidden = true;
     mode = next === 'register' ? 'register' : 'login';
     if (title) title.textContent = mode === 'register' ? 'Создание аккаунта' : 'Вход в аккаунт';
     if (submit) submit.textContent = mode === 'register' ? 'Зарегистрироваться' : 'Войти';
@@ -323,11 +330,173 @@
     if (!response.ok || data.success !== true) throw new Error(data.error || 'Не удалось сохранить согласие.');
     return data;
   }
+  async function listVerifiedTotpFactors() {
+    const { data, error } = await client.auth.mfa.listFactors();
+    if (error) throw error;
+    return Array.isArray(data?.totp) ? data.totp.filter(f => f.status === 'verified') : [];
+  }
+  function setMfaLoginUi(show, message) {
+    const step = document.getElementById('kdsMfaLoginStep');
+    if (step) step.hidden = !show;
+    if (form) form.hidden = show;
+    if (googleButton) googleButton.hidden = show;
+    if (switchButton) switchButton.hidden = show;
+    if (resetButton) resetButton.hidden = show;
+    if (show && usernameStep) usernameStep.hidden = true;
+    const close = document.getElementById('kdsAuthClose');
+    if (close) close.hidden = show;
+    if (title && show) title.textContent = 'Подтверждение входа';
+    if (gateMessage && show) gateMessage.textContent = message || 'Введи код из приложения Authenticator.';
+    if (!show && close) close.hidden = false;
+    if (!show && title) title.textContent = mode === 'register' ? 'Создание аккаунта' : 'Вход в аккаунт';
+  }
+  async function ensureMfaForLogin(currentSession) {
+    const { data: assurance, error: assuranceError } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (assuranceError) throw assuranceError;
+    if (assurance?.nextLevel !== 'aal2' || assurance?.currentLevel === 'aal2') return true;
+    const factors = await listVerifiedTotpFactors();
+    if (!factors.length) return true;
+    mfaPendingSession = currentSession;
+    setMfaLoginUi(true, 'Этот аккаунт защищён Authenticator. Подтверди вход одноразовым кодом.');
+    showGate('Заверши вход шестизначным кодом из приложения Authenticator.');
+    setMfaLoginUi(true, 'Этот аккаунт защищён Authenticator. Подтверди вход одноразовым кодом.');
+    document.getElementById('kdsMfaLoginCode')?.focus();
+    return false;
+  }
+  async function refreshMfaSettings() {
+    const card = document.getElementById('kdsAccountMfaCard');
+    if (!card || !window.__kdsWebAuthenticated || !window.__kdsWebLegalAccepted) return;
+    card.hidden = false;
+    const status = document.getElementById('kdsMfaStatus');
+    const start = document.getElementById('kdsMfaStart');
+    const setup = document.getElementById('kdsMfaSetup');
+    const disable = document.getElementById('kdsMfaDisable');
+    try {
+      const factors = await listVerifiedTotpFactors();
+      if (factors.length) {
+        mfaEnrollment = { factorId: factors[0].id, verified: true };
+        if (status) status.textContent = 'Двухэтапная защита включена. Код из приложения потребуется при новом входе.';
+        if (start) { start.hidden = false; start.textContent = 'Отключить Authenticator'; }
+        if (setup) setup.hidden = true;
+        if (disable) disable.hidden = true;
+      } else {
+        mfaEnrollment = null;
+        if (status) status.textContent = 'Дополнительная защита пока не подключена.';
+        if (start) { start.hidden = false; start.textContent = 'Подключить Authenticator'; }
+      }
+    } catch (error) { if (status) status.textContent = error.message || 'Не удалось проверить настройки Authenticator.'; }
+  }
+  const mfaStartButton = document.getElementById('kdsMfaStart');
+  if (mfaStartButton) mfaStartButton.addEventListener('click', async () => {
+    const status = document.getElementById('kdsMfaStatus');
+    const setup = document.getElementById('kdsMfaSetup');
+    const disable = document.getElementById('kdsMfaDisable');
+    mfaStartButton.disabled = true;
+    try {
+      const factors = await listVerifiedTotpFactors();
+      if (factors.length) {
+        mfaEnrollment = { factorId: factors[0].id, verified: true };
+        if (disable) disable.hidden = false;
+        if (setup) setup.hidden = true;
+        if (status) status.textContent = 'Для отключения подтверди действие текущим кодом из приложения.';
+      } else {
+        const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'KADZI STORE' });
+        if (error) throw error;
+        if (!data?.id || !data?.totp?.qr_code) throw new Error('Supabase не вернул QR-код Authenticator.');
+        mfaEnrollment = { factorId: data.id, verified: false };
+        const qr = document.getElementById('kdsMfaQr');
+        if (qr) { qr.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.totp.qr_code)}`; qr.hidden = false; }
+        const secret = document.getElementById('kdsMfaSecret');
+        if (secret) secret.textContent = data.totp.secret;
+        if (setup) setup.hidden = false;
+        if (disable) disable.hidden = true;
+        if (status) status.textContent = 'Сканируй QR-код и введи код, который появится в приложении.';
+        document.getElementById('kdsMfaSetupCode')?.focus();
+      }
+    } catch (error) { if (status) status.textContent = error.message || 'Не удалось начать настройку Authenticator.'; }
+    finally { mfaStartButton.disabled = false; }
+  });
+  const mfaVerifySetup = document.getElementById('kdsMfaVerifySetup');
+  if (mfaVerifySetup) mfaVerifySetup.addEventListener('click', async () => {
+    const code = String(document.getElementById('kdsMfaSetupCode')?.value || '').trim();
+    const status = document.getElementById('kdsMfaStatus');
+    if (!mfaEnrollment?.factorId || !/^\d{6}$/.test(code)) { if (status) status.textContent = 'Введи шестизначный код из Authenticator.'; return; }
+    mfaVerifySetup.disabled = true;
+    try {
+      const challenge = await client.auth.mfa.challenge({ factorId: mfaEnrollment.factorId });
+      if (challenge.error) throw challenge.error;
+      const { data, error } = await client.auth.mfa.verify({ factorId: mfaEnrollment.factorId, challengeId: challenge.data.id, code });
+      if (error) throw error;
+      const current = data?.session || (await client.auth.getSession()).data?.session || session;
+      session = current; window.__kdsAuthSession = current;
+      mfaEnrollment.verified = true;
+      if (status) status.textContent = 'Authenticator успешно подключён. Двухэтапная защита включена.';
+      document.getElementById('kdsMfaSetup').hidden = true;
+      await refreshMfaSettings();
+      await refreshWebAdminStatus();
+    } catch (error) { if (status) status.textContent = error.message || 'Код не принят. Проверь время на телефоне и попробуй ещё раз.'; }
+    finally { mfaVerifySetup.disabled = false; }
+  });
+  document.getElementById('kdsMfaCancelSetup')?.addEventListener('click', async () => {
+    const status = document.getElementById('kdsMfaStatus');
+    try { if (mfaEnrollment?.factorId && !mfaEnrollment.verified) await client.auth.mfa.unenroll({ factorId: mfaEnrollment.factorId }); } catch (_) {}
+    mfaEnrollment = null; document.getElementById('kdsMfaSetup').hidden = true; document.getElementById('kdsMfaSetupCode').value = '';
+    if (status) status.textContent = 'Настройка Authenticator отменена.';
+  });
+  document.getElementById('kdsMfaConfirmDisable')?.addEventListener('click', async () => {
+    const code = String(document.getElementById('kdsMfaDisableCode')?.value || '').trim();
+    const status = document.getElementById('kdsMfaStatus');
+    if (!mfaEnrollment?.factorId || !/^\d{6}$/.test(code)) { if (status) status.textContent = 'Введи действующий шестизначный код.'; return; }
+    const button = document.getElementById('kdsMfaConfirmDisable'); button.disabled = true;
+    try {
+      const challenge = await client.auth.mfa.challenge({ factorId: mfaEnrollment.factorId });
+      if (challenge.error) throw challenge.error;
+      const verified = await client.auth.mfa.verify({ factorId: mfaEnrollment.factorId, challengeId: challenge.data.id, code });
+      if (verified.error) throw verified.error;
+      const { error } = await client.auth.mfa.unenroll({ factorId: mfaEnrollment.factorId });
+      if (error) throw error;
+      const refreshed = await client.auth.refreshSession();
+      if (refreshed.error) throw refreshed.error;
+      session = refreshed.data.session || session; window.__kdsAuthSession = session; mfaEnrollment = null;
+      document.getElementById('kdsMfaDisable').hidden = true; document.getElementById('kdsMfaDisableCode').value = '';
+      if (status) status.textContent = 'Двухэтапная защита отключена.';
+      await refreshMfaSettings();
+    } catch (error) { if (status) status.textContent = error.message || 'Не удалось отключить Authenticator.'; }
+    finally { button.disabled = false; }
+  });
+  document.getElementById('kdsMfaLoginVerify')?.addEventListener('click', async () => {
+    if (mfaLoginBusy) return;
+    const code = String(document.getElementById('kdsMfaLoginCode')?.value || '').trim();
+    if (!/^\d{6}$/.test(code)) { showStatus('Введи шестизначный код из Authenticator.', true); return; }
+    const button = document.getElementById('kdsMfaLoginVerify'); mfaLoginBusy = true; button.disabled = true;
+    try {
+      const factors = await listVerifiedTotpFactors();
+      if (!factors.length) throw new Error('В аккаунте не найден подключённый Authenticator. Обнови страницу и войди снова.');
+      const factorId = factors[0].id;
+      const challenge = await client.auth.mfa.challenge({ factorId });
+      if (challenge.error) throw challenge.error;
+      const { data, error } = await client.auth.mfa.verify({ factorId, challengeId: challenge.data.id, code });
+      if (error) throw error;
+      const nextSession = data?.session || (await client.auth.getSession()).data?.session || mfaPendingSession;
+      if (!nextSession?.access_token) throw new Error('Не удалось обновить сессию после подтверждения. Войди снова.');
+      mfaPendingSession = null; document.getElementById('kdsMfaLoginStep').hidden = true;
+      setMfaLoginUi(false); await completeAuthenticatedState(nextSession);
+      document.getElementById('kdsMfaLoginCode').value = '';
+    } catch (error) { showStatus(error.message || 'Код Authenticator не принят.', true); }
+    finally { mfaLoginBusy = false; button.disabled = false; }
+  });
+
   async function completeAuthenticatedState(currentSession) {
     session = currentSession;
     if (!session?.access_token) { if (accountPasswordCard) accountPasswordCard.hidden = true; showGate(); return null; }
     window.__kdsAuthSession = session;
-    if (recoveryMode) { showPasswordRecovery(); return null; }
+    if (recoveryMode) {
+      try { if (!(await ensureMfaForLogin(session))) return null; }
+      catch (mfaError) { showGate('Сначала подтверди вход через Authenticator.'); showStatus(mfaError.message || 'Ошибка Authenticator.', true); return null; }
+      showPasswordRecovery(); return null;
+    }
+    try { if (!(await ensureMfaForLogin(session))) return null; }
+    catch (mfaError) { showGate('Не удалось проверить двухэтапную защиту. Попробуй войти снова.'); showStatus(mfaError.message || 'Ошибка Authenticator.', true); return null; }
     if (accountPasswordCard) accountPasswordCard.hidden = true;
     let result;
     try { result = await fetchProfile(); }
@@ -374,6 +543,7 @@
     await refreshWebAdminStatus();
     if (accountPasswordCard) accountPasswordCard.hidden = false;
     refreshPasswordMethods();
+    await refreshMfaSettings();
     showApp();
     addLogoutButton();
     return profile;
@@ -444,10 +614,69 @@
     }
 
     const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+    if (!headers.has('apikey')) headers.set('apikey', SUPABASE_KEY);
     headers.delete('X-Telegram-Init-Data');
     if (authenticated) headers.set('Authorization', `Bearer ${session.access_token}`);
     else headers.delete('Authorization');
-    return nativeFetch(input, { ...init, headers });
+    let response = await nativeFetch(input, { ...init, headers });
+    if (!authenticated) return response;
+    const failure = response.status === 401 || response.status === 403
+      ? await response.clone().json().catch(() => ({})) : {};
+    if (response.status === 403 && failure?.error === 'MFA_REQUIRED') {
+      try { await ensureMfaForLogin(session); } catch (_) {}
+      return response;
+    }
+    if (response.status !== 401 || failure?.error !== 'AUTH_SESSION_INVALID') return response;
+    if (!authRefreshPromise) {
+      authRefreshPromise = (async () => {
+        const refresh = await client.auth.refreshSession();
+        if (refresh.error || !refresh.data?.session?.access_token) throw refresh.error || new Error('SESSION_REFRESH_FAILED');
+        session = refresh.data.session;
+        window.__kdsAuthSession = session;
+        return session;
+      })().finally(() => { authRefreshPromise = null; });
+    }
+    try {
+      const freshSession = await authRefreshPromise;
+      const retryHeaders = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+      if (!retryHeaders.has('apikey')) retryHeaders.set('apikey', SUPABASE_KEY);
+      retryHeaders.delete('X-Telegram-Init-Data');
+      retryHeaders.set('Authorization', `Bearer ${freshSession.access_token}`);
+      response = await nativeFetch(input, { ...init, headers: retryHeaders });
+      const retryFailure = response.status === 401
+        ? await response.clone().json().catch(() => ({})) : {};
+      if (response.status === 401 && retryFailure?.error === 'AUTH_SESSION_INVALID') {
+        if (!authRetryNoticeShown) {
+          authRetryNoticeShown = true;
+          try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
+          session = null; profile = null;
+          window.__kdsAuthSession = null; window.__kdsAuthProfile = null;
+          window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false;
+          setMode('login');
+          showGate('Старую сессию не удалось восстановить. Войди в аккаунт KADZI STORE заново.');
+          showStatus('Сессия была завершена. Повторный вход восстановит доступ к маркетплейсу и чатам.', true);
+        }
+        return new Response(JSON.stringify({ error: 'AUTH_REQUIRED', message: 'Сессия завершена. Войди в аккаунт повторно.' }), {
+          status: 401, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+        });
+      }
+      if (response.ok && authRetryNoticeShown) authRetryNoticeShown = false;
+      return response;
+    } catch (refreshError) {
+      if (!authRetryNoticeShown) {
+        authRetryNoticeShown = true;
+        try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
+        session = null; profile = null;
+        window.__kdsAuthSession = null; window.__kdsAuthProfile = null;
+        window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false;
+        setMode('login');
+        showGate('Сессия устарела и не может быть обновлена. Войди в аккаунт KADZI STORE заново.');
+        showStatus('Нужно повторно войти, чтобы восстановить защищённые запросы.', true);
+      }
+      return new Response(JSON.stringify({ error: 'AUTH_REQUIRED', message: 'Сессия истекла. Войди в аккаунт повторно.' }), {
+        status: 401, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+      });
+    }
   };
 
   if (switchButton) switchButton.addEventListener('click', () => setMode(mode === 'login' ? 'register' : 'login'));
@@ -730,6 +959,8 @@
       window.__kdsAuthSession = null; window.__kdsAuthProfile = null;
       window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false; window.__kdsWebIsAdmin = false;
       if (accountPasswordCard) accountPasswordCard.hidden = true;
+      const mfaCard = document.getElementById('kdsAccountMfaCard'); if (mfaCard) mfaCard.hidden = true;
+      const mfaStep = document.getElementById('kdsMfaLoginStep'); if (mfaStep) mfaStep.hidden = true;
       showApp(); addGuestLoginButton();
       return;
     }

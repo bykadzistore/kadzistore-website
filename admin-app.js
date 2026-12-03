@@ -16,6 +16,78 @@ async function api(method="GET",body,section){
  const r=await fetch(url,{method,cache:"no-store",headers:adminAuthHeaders({"Content-Type":"application/json"}),body:body?JSON.stringify(body):undefined});
  const d=await r.json(); if(!r.ok)throw new Error(d.error||"Ошибка запроса"); return d;
 }
+
+const KDS_SUPPORT_API="https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-support";
+let supportAdminTickets=[],supportAdminSelected=null;
+const supportStatusLabels={open:"Открыт",in_progress:"В работе",waiting_user:"Ожидает пользователя",closed:"Закрыт · можно открыть",closed_final:"Закрыт окончательно"};
+const supportCategoryLabels={order:"Проблема с заказом",payment:"Проблема с платежом",account:"Проблема с аккаунтом",other:"Другое"};
+async function supportAdminRequest(action,payload={}){
+ const r=await fetch(KDS_SUPPORT_API,{method:"POST",cache:"no-store",headers:adminAuthHeaders({"Content-Type":"application/json"}),body:JSON.stringify({action,...payload})});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.message||d.error||"Ошибка запроса поддержки");
+ return d;
+}
+function supportAdminDate(value){try{return new Date(value).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});}catch(_){return "—";}}
+function renderSupportAdminStats(){
+ const host=document.getElementById("supportAdminStats");if(!host)return;
+ const all=supportAdminTickets.length,open=supportAdminTickets.filter(x=>["open","in_progress"].includes(x.status)).length,waiting=supportAdminTickets.filter(x=>x.status==="waiting_user").length;
+ host.innerHTML='<div class="stat"><small>В выборке</small><strong>'+all+'</strong></div><div class="stat"><small>Открытые / в работе</small><strong>'+open+'</strong></div><div class="stat"><small>Ожидают пользователя</small><strong>'+waiting+'</strong></div>';
+}
+function renderSupportAdminList(){
+ const host=document.getElementById("supportAdminList");if(!host)return;
+ if(!supportAdminTickets.length){host.innerHTML='<div class="empty">Обращений пока нет.</div>';renderSupportAdminStats();return;}
+ host.innerHTML=supportAdminTickets.map(t=>'<button type="button" class="order" data-support-admin-open="'+esc(t.id)+'" style="width:100%;text-align:left;cursor:pointer;margin:8px 0"><div class="top"><div><div class="number">'+esc(t.ticket_code)+' · '+esc(t.topic)+'</div><div class="meta">'+esc(t.user_nickname||"KADZI User")+' · '+esc(supportCategoryLabels[t.category]||t.category)+(t.order_reference?' · Заказ/лот: '+esc(t.order_reference):'')+'</div></div><span class="status">'+esc(supportStatusLabels[t.status]||t.status)+'</span></div><div class="meta" style="margin-top:8px">Обновлено: '+supportAdminDate(t.last_message_at||t.updated_at)+'</div></button>').join('');
+ renderSupportAdminStats();
+}
+async function loadSupportAdmin(){
+ const host=document.getElementById("supportAdminList");if(!host)return;
+ host.innerHTML='<div class="notice">Загружаю обращения…</div>';
+ try{
+  const status=document.getElementById("supportAdminStatusFilter")?.value||"";
+  const category=document.getElementById("supportAdminCategoryFilter")?.value||"";
+  const data=await supportAdminRequest("admin_list",{status,category});supportAdminTickets=data.tickets||[];renderSupportAdminList();
+ }catch(error){host.innerHTML='<div class="notice error">'+esc(error.message)+'</div>';}
+}
+async function openSupportAdminTicket(ticketId){
+ const detail=document.getElementById("supportAdminDetail");
+ try{
+  const d=await supportAdminRequest("get_ticket",{ticket_id:ticketId});supportAdminSelected=d.ticket;
+  const t=d.ticket;
+  document.getElementById("supportAdminDetailTitle").textContent=t.ticket_code+" · "+t.topic;
+  document.getElementById("supportAdminMeta").textContent=(t.user_nickname||supportAdminTickets.find(x=>x.id===t.id)?.user_nickname||"KADZI User")+" · "+(supportCategoryLabels[t.category]||t.category)+(t.role?" · "+(t.role==="buyer"?"Покупатель":"Продавец"):"")+(t.order_reference?" · Заказ/лот: "+t.order_reference:"")+" · Создано: "+supportAdminDate(t.created_at)+" · Статус: "+(supportStatusLabels[t.status]||t.status);
+  const messages=document.getElementById("supportAdminMessages");
+  messages.innerHTML=(d.messages||[]).map(m=>'<article class="kds-support-message '+(m.sender_role==="admin"?"admin":m.sender_role==="user"?"mine":"")+'"><p>'+esc(m.message)+'</p><small>'+(m.sender_role==="admin"?"Поддержка":m.sender_role==="user"?"Пользователь":"Система")+' · '+supportAdminDate(m.created_at)+'</small></article>').join("")||'<div class="empty">Сообщений пока нет.</div>';
+  messages.scrollTop=messages.scrollHeight;
+  document.getElementById("supportAdminReplyForm").hidden=t.status==="closed_final";
+  document.getElementById("supportAdminReplyMessage").textContent="";
+  document.getElementById("supportAdminStatusMessage").textContent=t.status==="closed_final"?"Это окончательно закрытое обращение. Для продолжения администратор должен сначала открыть его снова.":"";
+  detail.hidden=false;detail.scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){alert(error.message);}
+}
+async function setSupportAdminStatus(status){
+ if(!supportAdminSelected)return;
+ const message=document.getElementById("supportAdminStatusMessage");
+ try{
+  const d=await supportAdminRequest("admin_set_status",{ticket_id:supportAdminSelected.id,status});
+  supportAdminSelected=d.ticket;message.textContent="Статус изменён: "+(supportStatusLabels[status]||status);
+  await loadSupportAdmin();await openSupportAdminTicket(supportAdminSelected.id);
+ }catch(error){message.textContent=error.message;}
+}
+function bindSupportAdmin(){
+ document.getElementById("supportAdminReload")?.addEventListener("click",loadSupportAdmin);
+ document.getElementById("supportAdminStatusFilter")?.addEventListener("change",loadSupportAdmin);
+ document.getElementById("supportAdminCategoryFilter")?.addEventListener("change",loadSupportAdmin);
+ document.getElementById("supportAdminCloseDetail")?.addEventListener("click",()=>{document.getElementById("supportAdminDetail").hidden=true;});
+ document.getElementById("supportAdminList")?.addEventListener("click",e=>{const button=e.target.closest("[data-support-admin-open]");if(button)openSupportAdminTicket(button.dataset.supportAdminOpen);});
+ document.getElementById("supportAdminDetail")?.addEventListener("click",e=>{const button=e.target.closest("[data-support-admin-status]");if(button)setSupportAdminStatus(button.dataset.supportAdminStatus);});
+ document.getElementById("supportAdminReplyForm")?.addEventListener("submit",async e=>{
+  e.preventDefault();if(!supportAdminSelected)return;
+  const input=document.getElementById("supportAdminReply"),button=document.getElementById("supportAdminSend"),message=document.getElementById("supportAdminReplyMessage"),text=input.value.trim();if(!text)return;
+  button.disabled=true;message.textContent="Отправляем ответ…";
+  try{const d=await supportAdminRequest("admin_reply",{ticket_id:supportAdminSelected.id,message:text});supportAdminSelected=d.ticket;input.value="";message.textContent="Ответ отправлен.";await loadSupportAdmin();await openSupportAdminTicket(supportAdminSelected.id);}
+  catch(error){message.textContent=error.message;}finally{button.disabled=false;}
+ });
+}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function setDropdown(id,options,value){const input=document.getElementById(id),wrap=input.closest(".dropdown"),menu=wrap.querySelector(".dropdown-menu");const selected=options.find(x=>String(x.value)===String(value));input.value=selected?selected.label:"";input.dataset.value=selected?selected.value:"";menu.innerHTML=options.map(x=>'<button type="button" class="dropdown-option '+(selected&&String(selected.value)===String(x.value)?'active':'')+'" data-option-value="'+esc(x.value)+'">'+esc(x.label)+'</button>').join("")||'<div class="muted" style="padding:10px">Нет вариантов</div>';}
 document.addEventListener("click",e=>{const option=e.target.closest("[data-option-value]");if(option){const wrap=option.closest(".dropdown"),input=wrap.querySelector("input"),id=input.id;input.dataset.value=option.dataset.optionValue;input.value=option.textContent.trim();wrap.classList.remove("open");wrap.dispatchEvent(new CustomEvent("dropdown-change",{bubbles:true}));if(id==="inventoryProduct")renderInventoryPlans();return;}const wrap=e.target.closest(".dropdown");document.querySelectorAll(".dropdown.open").forEach(x=>{if(x!==wrap)x.classList.remove("open")});if(wrap){wrap.classList.toggle("open");}});
@@ -357,7 +429,7 @@ async function loadKDSoxide(){
 document.getElementById("KDSoxideReload").onclick=loadKDSoxide;
 document.getElementById("KDSoxideSave").onclick=async()=>{const plan_id=document.getElementById("KDSoxidePlan").value,supplier_product_id=Number(document.getElementById("KDSoxideProduct").value),msg=document.getElementById("KDSoxideMsg"),btn=document.getElementById("KDSoxideSave");if(!plan_id||!Number.isSafeInteger(supplier_product_id)||supplier_product_id<=0){msg.textContent="Выбери тариф и товар поставщика.";return;}btn.disabled=true;msg.textContent="Проверяю товар и сохраняю привязку…";try{await api("POST",{action:"save_KDSoxide_mapping",plan_id,supplier_product_id});msg.textContent="Привязка сохранена.";await loadKDSoxide();}catch(e){msg.textContent="Ошибка: "+e.message;}finally{btn.disabled=false;}};
 document.getElementById("KDSoxideMappings").addEventListener("click",async e=>{const b=e.target.closest("[data-KDSoxide-delete]");if(!b)return;if(!confirm("Удалить привязку KDSoxide?"))return;b.disabled=true;try{await api("POST",{action:"delete_KDSoxide_mapping",plan_id:b.dataset.KDSoxideDelete});await loadKDSoxide();}catch(e){alert(e.message);b.disabled=false;}});
-function showAdminSection(which){const sections=["ordersSection","productsSection","inventorySection","announcementsSection","gamesSection","analyticsSection","auditSection","marketplaceSection","amlSection","withdrawalsSection","sanctionsSection","supplierSection","KDSoxideSection","mediaPartnersSection"];const tabs=["ordersTab","productsTab","inventoryTab","announcementsTab","gamesTab","analyticsTab","auditTab","marketplaceTab","amlTab","withdrawalsTab","sanctionsTab","supplierTab","KDSoxideTab","mediaPartnersTab"];for(const id of sections){const el=document.getElementById(id);if(el)el.classList.toggle("hide",id!==which);}for(const id of tabs){const el=document.getElementById(id);if(el)el.classList.toggle("primary",id===(which+"Tab").replace("Section",""));}if(which==="productsSection")loadProducts();if(which==="inventorySection")loadInventory();if(which==="announcementsSection"){loadAnnouncements();loadBroadcastHistory();}if(which==="gamesSection")loadGames();if(which==="analyticsSection")loadAnalytics();if(which==="auditSection")loadAudit();if(which==="marketplaceSection")loadMarketplaceAdmin();if(which==="amlSection")loadAmlAdmin();if(which==="withdrawalsSection")loadAdminWithdrawals();if(which==="supplierSection")loadKDSbot();if(which==="KDSoxideSection")loadKDSoxide();if(which==="mediaPartnersSection")loadMediaAdmin();}
+function showAdminSection(which){const sections=["ordersSection","productsSection","inventorySection","announcementsSection","gamesSection","analyticsSection","auditSection","marketplaceSection","supportSection","amlSection","withdrawalsSection","sanctionsSection","supplierSection","KDSoxideSection","mediaPartnersSection"];const tabs=["ordersTab","productsTab","inventoryTab","announcementsTab","gamesTab","analyticsTab","auditTab","marketplaceTab","supportTab","amlTab","withdrawalsTab","sanctionsTab","supplierTab","KDSoxideTab","mediaPartnersTab"];for(const id of sections){const el=document.getElementById(id);if(el)el.classList.toggle("hide",id!==which);}for(const id of tabs){const el=document.getElementById(id);if(el)el.classList.toggle("primary",id===(which+"Tab").replace("Section",""));}if(which==="productsSection")loadProducts();if(which==="inventorySection")loadInventory();if(which==="announcementsSection"){loadAnnouncements();loadBroadcastHistory();}if(which==="gamesSection")loadGames();if(which==="analyticsSection")loadAnalytics();if(which==="auditSection")loadAudit();if(which==="marketplaceSection")loadMarketplaceAdmin();if(which==="supportSection")loadSupportAdmin();if(which==="amlSection")loadAmlAdmin();if(which==="withdrawalsSection")loadAdminWithdrawals();if(which==="supplierSection")loadKDSbot();if(which==="KDSoxideSection")loadKDSoxide();if(which==="mediaPartnersSection")loadMediaAdmin();}
 
 let mediaAdminRows=[],mediaAdminChecks=[],mediaAdminEditing=null;
 function mediaAdminMoney(v){return Number(v||0).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';}
@@ -611,7 +683,7 @@ async function sendMarketplaceSupportReply(){
  if(!marketAdminCurrentDispute)return;const o=marketAdminCurrentDispute.kds_marketplace_orders||{};const message=prompt("Сообщение покупателю и продавцу в общий чат");if(!message)return;
  try{await marketAdminApi("POST",{action:"send_message",order_id:o.id||marketAdminCurrentDispute.order_id,message_text:message,client_message_id:marketClientMessageId()});await openMarketplaceSupport(o.id||marketAdminCurrentDispute.order_id);}catch(e){alert(e.message);}
 }
-document.getElementById("marketplaceTab").onclick=()=>showAdminSection("marketplaceSection");document.getElementById("mediaPartnersTab").onclick=()=>showAdminSection("mediaPartnersSection");
+document.getElementById("marketplaceTab").onclick=()=>showAdminSection("marketplaceSection");document.getElementById("supportTab").onclick=()=>showAdminSection("supportSection");document.getElementById("mediaPartnersTab").onclick=()=>showAdminSection("mediaPartnersSection");
 document.getElementById("reloadMarketplace").onclick=loadMarketplaceAdmin;
 document.getElementById("marketplaceDisputes").addEventListener("click",async e=>{
  const chat=e.target.closest("[data-market-chat]");if(chat){try{await openMarketplaceSupport(chat.dataset.marketChat);}catch(x){alert(x.message);}return;}
@@ -979,9 +1051,9 @@ document.getElementById("sanctionHistory").addEventListener("click",async e=>{
 
 
 (function(){
- const sectionIds=['ordersSection','productsSection','announcementsSection','gamesSection','analyticsSection','auditSection','marketplaceSection','mediaPartnersSection','amlSection','withdrawalsSection','sanctionsSection','supplierSection','KDSoxideSection'];
- const tabIds=['ordersTab','productsTab','announcementsTab','gamesTab','analyticsTab','auditTab','marketplaceTab','mediaPartnersTab','amlTab','withdrawalsTab','sanctionsTab','supplierTab','KDSoxideTab'];
- const labels={ordersSection:'Заказы',productsSection:'Товары',inventorySection:'Склад',announcementsSection:'Объявления',gamesSection:'Игры',analyticsSection:'Аналитика',auditSection:'Журнал',marketplaceSection:'Маркетплейс',amlSection:'AML',withdrawalsSection:'Выводы',sanctionsSection:'Наказания',supplierSection:'KDSbot',KDSoxideSection:'KDSoxide',mediaPartnersSection:'Медиа-партнёры'};
+ const sectionIds=['ordersSection','productsSection','announcementsSection','gamesSection','analyticsSection','auditSection','marketplaceSection','supportSection','mediaPartnersSection','amlSection','withdrawalsSection','sanctionsSection','supplierSection','KDSoxideSection'];
+ const tabIds=['ordersTab','productsTab','announcementsTab','gamesTab','analyticsTab','auditTab','marketplaceTab','supportTab','mediaPartnersTab','amlTab','withdrawalsTab','sanctionsTab','supplierTab','KDSoxideTab'];
+ const labels={ordersSection:'Заказы',productsSection:'Товары',inventorySection:'Склад',announcementsSection:'Объявления',gamesSection:'Игры',analyticsSection:'Аналитика',auditSection:'Журнал',marketplaceSection:'Маркетплейс',amlSection:'AML',withdrawalsSection:'Выводы',sanctionsSection:'Наказания',supplierSection:'KDSbot',KDSoxideSection:'KDSoxide',mediaPartnersSection:'Медиа-партнёры',supportSection:'Поддержка'};
  const fallback={ordersSection:['Статистика','Поиск заказов','Баланс пользователей','Пользователи','История операций','Фильтр заказов','Статус загрузки','Список заказов'],productsSection:['Управление товарами','Редактор товара','Категории','Массовое управление','Список товаров'],inventorySection:['Управление складом','Список товаров и остатков'],announcementsSection:['Объявления','Редактор объявления','Список объявлений','История рассылок'],analyticsSection:['Параметры аналитики','Общие показатели','Маркетплейс — аналитика','Продажи и прибыль','Проверки','Продажи по товарам','Продажи по играм','Последние заказы'],gamesSection:['Игры каталога','Редактор игры','Список игр'],auditSection:['Журнал действий','Список записей'],marketplaceSection:['Обзор маркетплейса','Споры','Объявления','Аналитика','Сделки','Чат по заказу'],amlSection:['Центр AML-проверок'],withdrawalsSection:['Управление выводами средств','Фильтр заявок','Список заявок'],sanctionsSection:['Наказания пользователей','История наказаний'],supplierSection:['KDSbot API','Привязать тариф к товару поставщика','Активные привязки'],KDSoxideSection:['KDSoxide API','Привязать тариф к товару KDSoxide','Активные привязки'],mediaPartnersSection:['Медиа-партнёрство','Добавить партнёра','Партнёры','Проверки охватов']};
  function getTitle(el,section,index){if(section==='ordersSection'){if(el.id==='orders')return 'Список заказов';if(el.id==='filters')return 'Фильтр заказов';if(el.id==='updated')return 'Статус загрузки';if(el.classList.contains('stats'))return 'Статистика';if(el.id==='orderSearchPanel')return 'Поиск заказов';if(el.id==='adminUsersPanel')return 'Пользователи';if(el.id==='adminWalletHistoryPanel')return 'История операций';if(el.classList.contains('order'))return 'Баланс пользователей';}const title=el.querySelector('.number,h1,h2,h3,h4,label');let text=title?.textContent?.trim().replace(/\s+/g,' ');if(!text){text=(fallback[section]||[])[index]||('Подраздел '+(index+1));}return text.slice(0,58);}
  function buildNav(section){const host=document.getElementById(section);if(!host)return;let nav=host.querySelector(':scope > .admin-subnav');if(!nav){nav=document.createElement('div');nav.className='admin-subnav';nav.innerHTML='<div class="admin-subnav-head"><div class="admin-subnav-title">ПОДРАЗДЕЛЫ · '+labels[section]+'</div><button type="button" class="admin-subnav-back">← К разделам</button></div><div class="admin-subnav-buttons"></div>';host.insertBefore(nav,host.firstChild);nav.querySelector('.admin-subnav-back').addEventListener('click',()=>{sectionIds.forEach(id=>document.getElementById(id)?.classList.add('hide'));tabIds.forEach(id=>document.getElementById(id)?.classList.remove('primary'));document.body.classList.remove('admin-subnav-active');});}
@@ -997,5 +1069,6 @@ document.getElementById("sanctionHistory").addEventListener("click",async e=>{
  window.showAdminSection=function(which){if(typeof originalShow==='function')originalShow(which);sectionIds.forEach(id=>{const sec=document.getElementById(id);if(sec&&id!==which)sec.classList.add('hide');});document.body.classList.add('admin-subnav-active');buildNav(which);};
  tabIds.forEach((id,i)=>{const tab=document.getElementById(id);if(tab)tab.onclick=()=>window.showAdminSection(sectionIds[i]);});
  // Rebuild the initial Orders navigation without triggering a second data load.
+ bindSupportAdmin();
  if(!document.getElementById('ordersSection').classList.contains('hide'))buildNav('ordersSection');
 })();

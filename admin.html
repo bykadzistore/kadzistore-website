@@ -107,12 +107,26 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
  .modal-card{max-height:94dvh!important;padding:13px!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 
-</style><style>#inventoryTab,#inventorySection,[data-admin-section='inventorySection']{display:none!important}</style></head>
+</style><style>#inventoryTab,#inventorySection,[data-admin-section='inventorySection']{display:none!important}</style>
+<style id="kds-support-admin-styles-v9">
+#supportSection .kds-support-thread{display:grid;gap:9px;max-height:58vh;overflow:auto;padding:12px;border:1px solid #ffffff1c;border-radius:15px;background:#0d1118}
+#supportSection .kds-support-message{max-width:88%;padding:10px 12px;border-radius:13px;background:#202630;justify-self:start;overflow-wrap:anywhere;border:1px solid #ffffff0c}
+#supportSection .kds-support-message.mine{justify-self:end;background:#35202a;border-color:#ff536b35}
+#supportSection .kds-support-message.admin{background:#182737;border-color:#5ba5ff35}
+#supportSection .kds-support-message p{margin:0;white-space:pre-wrap;line-height:1.55;font-size:12px}
+#supportSection .kds-support-message small{display:block;margin-top:6px;color:#9ca7b7;font-size:10px}
+#supportSection [data-support-admin-open]{display:block;border:1px solid #ffffff18;background:linear-gradient(145deg,#1a1d26,#11151d);color:inherit;border-radius:14px;padding:14px}
+#supportSection [data-support-admin-open]:hover{border-color:#ff718766}
+#supportSection #supportAdminReply{box-sizing:border-box;width:100%;min-height:90px;padding:12px;border-radius:12px;border:1px solid #ffffff25;background:#10141c;color:#f4f5f8;font:inherit;font-size:13px}
+#supportSection .actions button{min-height:38px}
+</style>
+
+</head>
 <body class="kds-admin-locked">
 <header><div><div class="logo"><b>KD</b>S ADMIN</div><div class="tag">Панель управления магазином</div></div><div class="actions" style="margin:0"><button id="backToStore">← В магазин</button><button id="reload">↻ Обновить</button></div></header>
 <main>
 <nav id="adminMainNav" aria-label="Основные разделы"></nav><nav id="adminSectionNav" aria-label="Подразделы"></nav>
-<div class="tabs" id="legacyAdminTabs"><button id="ordersTab" class="primary">Заказы</button><button id="productsTab">Товары</button><button id="inventoryTab">Склад</button><button id="announcementsTab">Объявления</button><button id="gamesTab">Игры</button><button id="analyticsTab">Аналитика</button><button id="auditTab">Журнал</button><button id="marketplaceTab">Маркетплейс</button><button id="mediaPartnersTab">Медиа-партнёрство</button><button id="amlTab">AML</button><button id="withdrawalsTab">Выводы</button><button id="sanctionsTab">Наказания</button><button id="supplierTab">KDSbot</button><button id="KDSoxideTab">KDSoxide</button></div>
+<div class="tabs" id="legacyAdminTabs"><button id="ordersTab" class="primary">Заказы</button><button id="productsTab">Товары</button><button id="inventoryTab">Склад</button><button id="announcementsTab">Объявления</button><button id="gamesTab">Игры</button><button id="analyticsTab">Аналитика</button><button id="auditTab">Журнал</button><button id="marketplaceTab">Маркетплейс</button><button id="supportTab">Поддержка</button><button id="mediaPartnersTab">Медиа-партнёрство</button><button id="amlTab">AML</button><button id="withdrawalsTab">Выводы</button><button id="sanctionsTab">Наказания</button><button id="supplierTab">KDSbot</button><button id="KDSoxideTab">KDSoxide</button></div>
 <section id="ordersSection">
 <div class="stats"><div class="stat"><small>Новые</small><strong id="sNew">—</strong></div><div class="stat"><small>В работе</small><strong id="sWork">—</strong></div><div class="stat"><small>Выполнено</small><strong id="sDone">—</strong></div></div>
 <section class="panel" id="orderSearchPanel"><div class="number">Поиск заказов</div><div class="muted">Номер заказа, ник KADZI, KADZI ID, Telegram ID / username или товар.</div><div class="actions" style="align-items:center"><input id="orderSearch" placeholder="Номер, ник KADZI, KDS-…, Telegram ID или @username" style="flex:1;min-width:180px"><button class="primary" id="orderSearchBtn">Найти</button><button id="orderSearchClear">Сбросить</button></div><div id="orderSearchResult" class="muted"></div></section>
@@ -311,6 +325,44 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
  </div>
  <div class="panel"><div class="number">История наказаний выбранного пользователя</div><div id="sanctionHistory" class="muted">Найди пользователя, чтобы увидеть историю.</div></div>
 </section>
+
+<section id="supportSection" class="hide">
+ <div class="panel">
+  <div class="number">Центр обращений</div>
+  <div class="muted">Все запросы с сайта KADZI STORE. Ответ администратора появится в переписке пользователя, обычное закрытие можно открыть повторным сообщением, окончательное закрытие блокирует ответы.</div>
+  <div class="actions" style="align-items:center;flex-wrap:wrap">
+   <select id="supportAdminStatusFilter" aria-label="Фильтр статуса">
+    <option value="">Все статусы</option><option value="open">Открытые</option><option value="in_progress">В работе</option><option value="waiting_user">Ожидают пользователя</option><option value="closed">Закрытые</option><option value="closed_final">Закрытые окончательно</option>
+   </select>
+   <select id="supportAdminCategoryFilter" aria-label="Фильтр категории"><option value="">Все категории</option><option value="order">Проблема с заказом</option><option value="payment">Проблема с платежом</option><option value="account">Проблема с аккаунтом</option><option value="other">Другое</option></select>
+   <button class="primary" id="supportAdminReload">↻ Обновить обращения</button>
+  </div>
+  <div id="supportAdminStats" class="stats" style="margin-top:12px">
+   <div class="stat"><small>Всего</small><strong>—</strong></div><div class="stat"><small>Открытые</small><strong>—</strong></div><div class="stat"><small>Ожидают пользователя</small><strong>—</strong></div>
+  </div>
+  <div id="supportAdminList" style="margin-top:12px"><div class="notice">Загружаю обращения…</div></div>
+ </div>
+ <div class="panel" id="supportAdminDetail" data-admin-subnav-skip hidden>
+  <div class="actions" style="justify-content:space-between"><div class="number" id="supportAdminDetailTitle">Обращение</div><button id="supportAdminCloseDetail">Скрыть</button></div>
+  <div id="supportAdminMeta" class="muted"></div>
+  <div id="supportAdminMessages" class="kds-support-thread" style="max-height:58vh;margin:12px 0"></div>
+  <form id="supportAdminReplyForm" class="field">
+   <label for="supportAdminReply">Ответ пользователю</label>
+   <textarea id="supportAdminReply" rows="4" maxlength="5000" placeholder="Напиши ответ по обращению…" required></textarea>
+   <div class="actions"><button class="primary" id="supportAdminSend" type="submit">Отправить ответ</button><span id="supportAdminReplyMessage" class="muted"></span></div>
+  </form>
+  <div class="number" style="margin-top:16px">Статус обращения</div>
+  <div class="actions" style="flex-wrap:wrap">
+   <button type="button" data-support-admin-status="open">Открыть</button>
+   <button type="button" data-support-admin-status="in_progress">В работе</button>
+   <button type="button" data-support-admin-status="waiting_user">Ожидает пользователя</button>
+   <button type="button" data-support-admin-status="closed">Закрыть</button>
+   <button type="button" class="warn" data-support-admin-status="closed_final">Закрыть окончательно</button>
+  </div>
+  <div id="supportAdminStatusMessage" class="muted" style="margin-top:8px"></div>
+ </div>
+</section>
+
 </main>
 <div id="marketAdminChatOverlay" class="hide"><div class="market-chat-head"><div><div class="market-chat-title" id="marketChatModalTitle">Чат заказа</div><div class="market-chat-sub">Администратор · общий чат сделки</div></div><button id="marketChatClose">Закрыть</button></div><div class="market-chat-feed" id="marketChatModalMessages"><div class="notice">Загрузка переписки…</div></div><form class="market-chat-compose" id="marketChatCompose"><textarea id="marketChatInput" rows="2" maxlength="4000" placeholder="Написать сообщение…"></textarea><button class="primary" id="marketChatSend" type="submit">Отправить</button></form></div>
 
@@ -372,7 +424,7 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
  </div>
 </div>
 
-<script src="/web-auth.js?v=20261203-v8-password-otp-web-admin"></script>
+<script src="/web-auth.js?v=20261203-v9-mfa-support-session-retry"></script>
 <script>
 window.__kdsWebReady.then(user=>{
  const gate=document.getElementById('kdsAdminGate');
@@ -382,7 +434,7 @@ window.__kdsWebReady.then(user=>{
  if(!window.__kdsWebLegalAccepted){document.body.classList.add('kds-admin-locked');return;}
  if(!window.__kdsWebIsAdmin){document.body.classList.add('kds-admin-locked');gate.style.display='grid';message.textContent='Этот KADZI-аккаунт не назначен администратором. Проверь, что ты вошёл в нужный аккаунт и к нему привязан администраторский Telegram.';if(loginLink)loginLink.style.display='none';return;}
  document.body.classList.remove('kds-admin-locked');
- const app=document.createElement('script');app.src='/admin-app.js?v=20261203-v8-bearer-admin';app.onload=()=>{const ui=document.createElement('script');ui.src='/admin-ui.js?v=20261203-v8-bearer-admin';document.body.appendChild(ui);};document.body.appendChild(app);
+ const app=document.createElement('script');app.src='/admin-app.js?v=20261203-v9-support-inbox';app.onload=()=>{const ui=document.createElement('script');ui.src='/admin-ui.js?v=20261203-v9-support-inbox';document.body.appendChild(ui);};document.body.appendChild(app);
 });
 </script>
 </body></html>
