@@ -19,7 +19,7 @@
   const title = document.getElementById('kdsAuthTitle');
   const gateMessage = document.getElementById('kdsWebGateMessage');
   const usernameStep = document.getElementById('kdsUsernameStep');
-  // Keep the registration entry available even if an older cached index.html lacks the button.
+  // Keep registration available if an older cached index is still served.
   if (!switchButton && gate) {
     switchButton = document.createElement('button');
     switchButton.id = 'kdsAuthSwitch';
@@ -62,20 +62,38 @@
   };
   const hideBoot = () => { if (boot) boot.hidden = true; };
   const showGate = (message = 'Войди или создай аккаунт KADZI STORE.') => {
+    if (!session?.access_token) { window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false; }
     if (app) app.style.display = 'none';
     const nav = document.querySelector('.nav');
     if (nav) nav.style.display = 'none';
     const legalOverlay = getLegalOverlay();
     if (legalOverlay) { legalOverlay.hidden = true; legalOverlay.style.display = 'none'; }
     if (gate) { gate.hidden = false; gate.style.display = 'flex'; }
-    if (form) form.hidden = false;
-    if (googleButton) googleButton.hidden = false;
-    if (switchButton) { switchButton.hidden = false; switchButton.style.display = 'block'; }
-    if (usernameStep) usernameStep.hidden = true;
     if (gateMessage) gateMessage.textContent = message;
     document.documentElement.classList.remove('kds-web-pending');
     hideBoot();
   };
+  function addGuestLoginButton() {
+    const actions = document.querySelector('.header-actions');
+    if (!actions) return;
+    let button = document.getElementById('kdsWebLoginButton');
+    if (!button) {
+      button = document.createElement('button');
+      button.id = 'kdsWebLoginButton';
+      button.type = 'button';
+      button.className = 'kds-web-login';
+      button.textContent = 'Войти';
+      const currency = document.getElementById('currencyToggle');
+      actions.insertBefore(button, currency || actions.firstChild);
+      button.addEventListener('click', () => {
+        setMode('login');
+        showGate('Войди или создай аккаунт KADZI STORE.');
+      });
+    }
+    const signedIn = !!session?.access_token;
+    button.hidden = signedIn;
+    button.style.display = signedIn ? 'none' : '';
+  }
   const showApp = () => {
     if (gate) { gate.hidden = true; gate.style.display = 'none'; }
     const legalOverlay = getLegalOverlay();
@@ -85,7 +103,19 @@
     if (nav) nav.style.display = '';
     document.documentElement.classList.remove('kds-web-pending');
     hideBoot();
+    addGuestLoginButton();
   };
+  window.kdsStartWebLogin = (message) => {
+    setMode('login');
+    showGate(message || 'Войди или создай аккаунт KADZI STORE.');
+    return false;
+  };
+  window.kdsStartWebRegister = () => {
+    setMode('register');
+    showGate('Создай аккаунт KADZI STORE.');
+    return false;
+  };
+
   const setMode = next => {
     mode = next === 'register' ? 'register' : 'login';
     if (title) title.textContent = mode === 'register' ? 'Создание аккаунта' : 'Вход в аккаунт';
@@ -94,19 +124,17 @@
     if (legalWrap) legalWrap.hidden = mode !== 'register';
     const pass = document.getElementById('kdsAuthPassword');
     if (pass) pass.autocomplete = mode === 'register' ? 'new-password' : 'current-password';
-    if (switchButton) {
-      switchButton.hidden = false;
-      switchButton.style.display = 'block';
-      switchButton.disabled = false;
-      switchButton.textContent = mode === 'register' ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
-    }
+    if (switchButton) switchButton.textContent = mode === 'register' ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
     if (googleButton) googleButton.hidden = false;
     if (usernameStep) usernameStep.hidden = true;
     showStatus('');
   };
 
   if (!window.supabase?.createClient) {
-    showGate('Не удалось загрузить модуль авторизации. Обнови страницу или попробуй позже.');
+    showApp();
+    const button = document.getElementById('kdsWebLoginButton');
+    if (button) button.addEventListener('click', () => showStatus('Модуль входа временно недоступен. Обнови страницу.', true));
+    window.__kdsWebReady = Promise.resolve(null);
     return;
   }
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -233,23 +261,38 @@
     profilePage.appendChild(button);
   }
 
-  // Inject the Supabase access token into the existing store and marketplace API requests.
-  // The API already validates this token against auth.users and resolves kds_users.auth_user_id.
+  // Guests may read only explicitly public endpoints. All private reads and every write
+  // remain blocked until a Supabase session AND legal acceptance are confirmed.
   window.fetch = async (input, init = {}) => {
     const rawUrl = typeof input === 'string' ? input : (input?.url || '');
     const isKdsFunction = /vpuaihznkswrpsqxgcvm\.supabase\.co\/functions\/v1\//i.test(rawUrl);
     if (!isKdsFunction) return nativeFetch(input, init);
-    const isPublicStats = /\/functions\/v1\/kds-public-stats(?:[/?#]|$)/i.test(rawUrl);
+
     await window.__kdsAuthReady;
-    if (!isPublicStats && (!window.__kdsWebAuthenticated || !window.__kdsWebLegalAccepted)) {
-      return new Response(JSON.stringify({ error: window.__kdsAuthSession ? 'LEGAL_ACCEPTANCE_REQUIRED' : 'AUTH_REQUIRED' }), {
-        status: window.__kdsAuthSession ? 428 : 401,
+    const requestMethod = String(init.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    const parsedUrl = new URL(rawUrl, location.href);
+    const functionName = (parsedUrl.pathname.match(/\/functions\/v1\/([^/]+)/i) || [])[1] || '';
+    const section = parsedUrl.searchParams.get('section') || '';
+    const isPublicStats = functionName === 'kds-public-stats';
+    const isPublicStoreBootstrap = functionName === 'kds-api-v9' && !section;
+    const isPublicMarketplaceRead = functionName === 'kds-marketplace' &&
+      ['bootstrap', 'listings', 'listing_detail', 'public_profile'].includes(section);
+    const isPublicRead = requestMethod === 'GET' &&
+      (isPublicStats || isPublicStoreBootstrap || isPublicMarketplaceRead);
+
+    const authenticated = window.__kdsWebAuthenticated === true &&
+      window.__kdsWebLegalAccepted === true && !!session?.access_token;
+    if (!authenticated && !isPublicRead) {
+      return new Response(JSON.stringify({ error: session?.access_token ? 'LEGAL_ACCEPTANCE_REQUIRED' : 'AUTH_REQUIRED' }), {
+        status: session?.access_token ? 428 : 401,
         headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
       });
     }
+
     const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
     headers.delete('X-Telegram-Init-Data');
-    if (session?.access_token) headers.set('Authorization', `Bearer ${session.access_token}`);
+    if (authenticated) headers.set('Authorization', `Bearer ${session.access_token}`);
+    else headers.delete('Authorization');
     return nativeFetch(input, { ...init, headers });
   };
 
@@ -262,7 +305,7 @@
     const username = document.getElementById('kdsAuthUsername')?.value.trim() || '';
     try {
       if (mode === 'register') {
-        if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) throw new Error('Никнейм: 3–24 символа, латинские буквы, цифры или _.');
+        if (!/^[A-Za-z0-9]{3,20}$/.test(username)) throw new Error('Никнейм: 3–20 символов, только латинские буквы и цифры.');
         if (!document.getElementById('kdsAuthLegal')?.checked) throw new Error('Прими политику конфиденциальности и пользовательское соглашение.');
         if (password.length < 8) throw new Error('Пароль должен содержать минимум 8 символов.');
         showStatus('Создаём аккаунт…');
@@ -272,9 +315,7 @@
           options: {
             emailRedirectTo: `${location.origin}/`,
             data: {
-              platform_username: username,
-              kds_privacy_version: PRIVACY_VERSION,
-              kds_agreement_version: AGREEMENT_VERSION
+              platform_username: username
             }
           }
         });
@@ -315,6 +356,7 @@
   if (usernameForm) usernameForm.addEventListener('submit', async event => {
     event.preventDefault();
     const username = document.getElementById('kdsUsernameValue')?.value.trim() || '';
+    if (!/^[A-Za-z0-9]{3,20}$/.test(username)) { showStatus('Никнейм: 3–20 символов, только латинские буквы и цифры.', true); return; }
     const button = usernameForm.querySelector('button[type="submit"]');
     if (button) button.disabled = true;
     try {
@@ -373,7 +415,7 @@
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
       session = data.session;
-      if (!session) { showGate(); return null; }
+      if (!session) { showApp(); addGuestLoginButton(); return null; }
       const result = await completeAuthenticatedState(session);
       return result;
     } catch (error) {
@@ -382,11 +424,13 @@
       return null;
     } finally { /* auth state promise resolves after session restoration and profile check */ }
   })();
+  window.__kdsWebReady = window.__kdsAuthReady;
   client.auth.onAuthStateChange((event, nextSession) => {
     if (event === 'SIGNED_OUT') {
       session = null; profile = null;
+      window.__kdsAuthSession = null; window.__kdsAuthProfile = null;
       window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false;
-      showGate('Ты вышел из аккаунта. Войди снова, чтобы продолжить.');
+      showApp(); addGuestLoginButton();
     }
   });
 })();
