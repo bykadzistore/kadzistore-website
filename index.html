@@ -2082,26 +2082,29 @@ function lotCard(l){
  const stock=Number(l.quantity_available||0).toLocaleString('ru-RU');
  const stockText=gold?`В наличии: ${stock} ${unit}`:`В наличии: ${stock} шт.`;
  const delivery=l.delivery_method==='automatic'?'Автовыдача':'Ручная выдача';
- return `<article class="kds-market-lot kds-market-lot-v20 kds-market-lot-v23">
-  <div class="kds-market-lot-v23-layout" data-listing-main="${esc(l.id)}">
-   <div class="kds-market-lot-v23-info">
-    <div class="kds-market-lot-v20-topline kds-market-lot-v23-topline"><span class="kds-market-lot-v20-category">${esc(gameName)} · ${esc(subcategory)}${esc(headingSuffix)}</span><span class="kds-market-lot-v20-delivery">${delivery} · ${presenceHtml(l.seller)}</span></div>
-    <h4 class="kds-market-lot-v23-title">${esc(lotTitle)}</h4>
-    ${desc?`<p class="kds-market-lot-v20-desc kds-market-lot-v23-desc">${esc(desc)}</p>`:''}
-    <div class="kds-market-lot-v20-seller kds-market-lot-v23-seller">
-     ${marketSellerAvatar(l.seller)}
-     <div class="kds-market-lot-v20-seller-copy kds-market-lot-v23-seller-copy">
-      <div class="kds-market-lot-v20-seller-line kds-market-lot-v23-seller-line"><button type="button" class="kds-profile-open-link" data-open-public-profile="${esc(l.seller?.user_id||l.seller_id||'')}">${esc(seller)}</button></div>
-      <div class="kds-market-lot-v20-rating kds-market-lot-v23-rating">${rating}</div>
+ return `<article class="kds-market-lot kds-market-lot-v20 kds-market-lot-v23 kds-market-lot-v24">
+  <div class="kds-market-lot-v24-layout" data-listing-main="${esc(l.id)}">
+   <div class="kds-market-lot-v24-info">
+    <div class="kds-market-lot-v24-category">${esc(gameName)} · ${esc(subcategory)}${esc(headingSuffix)}</div>
+    <h4 class="kds-market-lot-v24-title">${esc(lotTitle)}</h4>
+    ${desc?`<p class="kds-market-lot-v24-desc">${esc(desc)}</p>`:''}
+   </div>
+   <div class="kds-market-lot-v24-bottom">
+    <div class="kds-market-lot-v24-seller">
+     <div class="kds-market-lot-v24-seller-head">
+      ${marketSellerAvatar(l.seller)}
+      <button type="button" class="kds-profile-open-link" data-open-public-profile="${esc(l.seller?.user_id||l.seller_id||'')}">${esc(seller)}</button>
+     </div>
+     <div class="kds-market-lot-v24-rating">${rating}</div>
+    </div>
+    <div class="kds-market-lot-v24-pricebox">
+     <div class="kds-market-lot-v24-meta"><span class="kds-market-lot-v24-delivery">${delivery}</span>${presenceHtml(l.seller)}</div>
+     <div class="kds-market-lot-v24-price-line"><strong class="kds-market-lot-v24-price">${price}</strong><span class="kds-market-lot-v24-stock">${stockText}</span></div>
+     <div class="kds-market-lot-v24-actions">
+      <button type="button" class="kds-market-lot-v20-open" data-open-lot="${esc(l.id)}">Открыть <span aria-hidden="true">→</span></button>
+      <button type="button" class="kds-market-lot-v20-copy" data-copy-lot-link="${esc(l.id)}"><span aria-hidden="true">↗</span> Скопировать ссылку</button>
      </div>
     </div>
-   </div>
-   <div class="kds-market-lot-v20-side kds-market-lot-v23-side">
-    <span class="kds-market-lot-v20-price-label">Цена</span>
-    <strong class="kds-market-lot-v20-price">${price}</strong>
-    <span class="kds-market-lot-v20-stock">${stockText}</span>
-    <button type="button" class="kds-market-lot-v20-open" data-open-lot="${esc(l.id)}">Открыть <span aria-hidden="true">→</span></button>
-    <button type="button" class="kds-market-lot-v20-copy" data-copy-lot-link="${esc(l.id)}"><span aria-hidden="true">↗</span> Скопировать ссылку</button>
    </div>
   </div>
  </article>`;
@@ -3475,6 +3478,53 @@ body.kds-fs-open{overflow:hidden!important}
  #market .kds-market-lot-v23-title{font-size:11px!important}
  #market .kds-market-lot-v23-side .kds-market-lot-v20-price{font-size:10.5px!important}
  #market .kds-market-lot-v23-side .kds-market-lot-v20-copy{font-size:5.8px!important}
+}
+</style>
+
+<style id="kds-market-lots-v24-style">
+/* V24: aligned seller and price panels, delivery/presence above price, compact six-row listing page. */
+#market .kds-market-lot-v24{box-sizing:border-box!important;padding:5px 7px!important;margin:0!important;min-height:0!important;gap:0!important}
+#market .kds-market-lot-v24-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:4px!important;width:100%!important;min-width:0!important}
+#market .kds-market-lot-v24-info{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:1px!important;align-content:start!important;min-width:0!important;width:100%!important}
+#market .kds-market-lot-v24-category{display:block!important;min-width:0!important;width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:#aebaca!important;font-size:7.5px!important;font-weight:650!important;line-height:1.05!important}
+#market .kds-market-lot-v24-title{display:block!important;min-width:0!important;width:100%!important;margin:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;text-align:left!important;color:#f7f8fc!important;font-size:12px!important;font-weight:900!important;line-height:1.12!important}
+#market .kds-market-lot-v24-desc{display:block!important;min-width:0!important;width:100%!important;margin:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:#aebaca!important;font-size:7.3px!important;line-height:1.05!important}
+#market .kds-market-lot-v24-bottom{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:stretch!important;gap:6px!important;width:100%!important;min-width:0!important}
+#market .kds-market-lot-v24-seller,#market .kds-market-lot-v24-pricebox{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;min-width:0!important;width:100%!important;min-height:51px!important;margin:0!important;padding:4px 5px!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:7px!important;background:rgba(255,255,255,.035)!important;overflow:hidden!important}
+#market .kds-market-lot-v24-seller{gap:2px!important}
+#market .kds-market-lot-v24-seller-head{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;width:100%!important;min-width:0!important;min-height:20px!important}
+#market .kds-market-lot-v24-seller-head .kds-market-seller-avatar{position:relative!important;display:grid!important;place-items:center!important;flex:0 0 20px!important;width:20px!important;height:20px!important;min-width:20px!important;overflow:hidden!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:50%!important;background:#263341!important;color:#fff!important;font-size:8px!important}
+#market .kds-market-lot-v24-seller-head .kds-market-seller-avatar img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+#market .kds-market-lot-v24-seller-head .kds-profile-open-link{display:block!important;flex:1 1 auto!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:#f1f4f9!important;font-size:8.4px!important;font-weight:850!important;line-height:1.05!important;text-align:left!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+#market .kds-market-lot-v24-rating{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:2px!important;min-width:0!important;width:100%!important;overflow:hidden!important;color:#bdc6d3!important;font-size:7.1px!important;line-height:1!important;white-space:nowrap!important}
+#market .kds-market-lot-v24-rating .kds-market-rating-stars{display:inline-flex!important;align-items:center!important;flex:0 0 auto!important;gap:0!important;white-space:nowrap!important}
+#market .kds-market-lot-v24-rating .kds-market-rating-stars .star{font-size:7px!important;line-height:1!important}
+#market .kds-market-lot-v24-rating .kds-market-rating-value{font-size:7.1px!important;font-weight:850!important}
+#market .kds-market-lot-v24-rating .kds-market-rating-count{font-size:6.8px!important;white-space:nowrap!important}
+#market .kds-market-lot-v24-pricebox{gap:3px!important}
+#market .kds-market-lot-v24-meta{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:3px!important;min-width:0!important;width:100%!important;line-height:1!important;white-space:nowrap!important;overflow:hidden!important}
+#market .kds-market-lot-v24-delivery{display:inline-block!important;flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:#b7c6d8!important;font-size:7px!important;font-weight:700!important;line-height:1!important}
+#market .kds-market-lot-v24-meta .kds-presence{display:inline-flex!important;align-items:center!important;flex:0 0 auto!important;gap:2px!important;margin:0!important;color:#b9c6d4!important;font-size:6.8px!important;line-height:1!important;white-space:nowrap!important}
+#market .kds-market-lot-v24-meta .kds-presence.online{color:#72e6ad!important}
+#market .kds-market-lot-v24-meta .kds-presence i{width:5px!important;height:5px!important;flex:0 0 5px!important;margin:0!important}
+#market .kds-market-lot-v24-price-line{display:flex!important;align-items:baseline!important;justify-content:space-between!important;gap:3px!important;min-width:0!important;width:100%!important;line-height:1!important}
+#market .kds-market-lot-v24-price{display:block!important;flex:0 1 auto!important;min-width:0!important;max-width:65%!important;color:#8df0b0!important;font-size:11.8px!important;font-weight:950!important;line-height:1.05!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#market .kds-market-lot-v24-stock{display:block!important;flex:0 1 auto!important;min-width:0!important;color:#aebaca!important;font-size:6.8px!important;line-height:1!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#market .kds-market-lot-v24-actions{display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;align-items:center!important;gap:3px!important;width:100%!important;min-width:0!important}
+#market .kds-market-lot-v24-actions .kds-market-lot-v20-open,#market .kds-market-lot-v24-actions .kds-market-lot-v20-copy{display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:18px!important;height:18px!important;margin:0!important;padding:1px 3px!important;border-radius:5px!important;font-size:7px!important;line-height:1!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#market .kds-market-lot-v24-actions .kds-market-lot-v20-copy{font-size:6.4px!important}
+@media(max-width:380px){
+ #market .kds-market-lot-v24{padding:4px 5px!important}
+ #market .kds-market-lot-v24-layout{gap:3px!important}
+ #market .kds-market-lot-v24-bottom{gap:4px!important}
+ #market .kds-market-lot-v24-seller,#market .kds-market-lot-v24-pricebox{min-height:48px!important;padding:3px 4px!important}
+ #market .kds-market-lot-v24-title{font-size:11.4px!important}
+ #market .kds-market-lot-v24-seller-head .kds-profile-open-link{font-size:7.6px!important}
+ #market .kds-market-lot-v24-rating{font-size:6.5px!important}
+ #market .kds-market-lot-v24-rating .kds-market-rating-value,#market .kds-market-lot-v24-rating .kds-market-rating-count{font-size:6.3px!important}
+ #market .kds-market-lot-v24-price{font-size:10.6px!important}
+ #market .kds-market-lot-v24-actions .kds-market-lot-v20-open{font-size:6.6px!important}
+ #market .kds-market-lot-v24-actions .kds-market-lot-v20-copy{font-size:5.8px!important}
 }
 </style>
 </style>
