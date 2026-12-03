@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- KADZI STORE V15.13.14: KDS header, platform statistics, immutable registration nickname and notification channels -->
+<!-- KADZI STORE V15.13.15: Full-width marketplace search, glass auth and notification panels, working Telegram link handshake -->
 <!-- KADZI STORE V15.13.10: Stars website invoice, finance withdrawal methods, mobile viewport -->
 <!-- KADZI STORE V15.13.08: server picker search opens on tap -->
 <!-- KADZI STORE V15.13.04 — STORE UPDATE STATUS & DISCOUNTS -->
@@ -314,7 +314,12 @@ img{image-rendering:auto}
 .kds-market-game-banner-copy b{font-size:22px;line-height:1.15;color:#fff;text-shadow:0 2px 12px #0009}
 @media(max-width:380px){.kds-market-game-banner{height:140px}.kds-market-game-banner-copy b{font-size:19px}}
 .kds-market-categories{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 16px}.kds-market-category{padding:9px 12px;border:1px solid var(--line);border-radius:99px;background:#171a21;color:#c4cad5;font-size:11px}.kds-market-category.active{border-color:var(--red);background:#f33d5214;color:#ff8796}
-.kds-market-lots-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px}.kds-market-lots-head .kds-market-search{max-width:52%;margin:0;padding:9px;font-size:10px}
+/* V5: keep the complete marketplace search placeholder visible at every viewport */
+.kds-market-lots-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,46%);align-items:center;gap:10px;margin:14px 0 8px;min-width:0}
+.kds-market-lots-head>div{min-width:0}
+.kds-market-lots-head .kds-market-search{display:block;width:100%;max-width:none;min-width:0;box-sizing:border-box;margin:0;padding:10px 11px;font-size:12px;line-height:1.35;letter-spacing:0}
+@media(max-width:560px){.kds-market-lots-head{grid-template-columns:minmax(0,1fr);gap:7px}.kds-market-lots-head .kds-market-search{width:100%;font-size:12px;padding:11px 12px}.kds-market-lots-head h3{font-size:15px}}
+
 .kds-market-lots{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;width:100%;min-width:0}.kds-market-lot{display:block;width:100%;min-width:0;box-sizing:border-box;padding:4px 7px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(145deg,#191c23,#111318)}.kds-market-lot h4{margin:0 0 1px;font-size:12.2px;line-height:1.15;overflow-wrap:anywhere}.kds-market-lot-desc{font-size:9.2px;line-height:1.15;color:#c1c7d2;margin:0}.kds-market-lot-meta{display:grid;grid-template-columns:minmax(0,1fr);gap:0;font-size:8.5px;line-height:1.1;color:var(--muted);margin-top:2px}.kds-market-lot-seller,.kds-market-lot-rating{display:flex;align-items:center;gap:3px;min-width:0;white-space:normal}.kds-market-lot-rating{min-height:9px}.kds-market-lot-meta b{color:#f3c76b}.kds-market-lot-bottom{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px}.kds-market-lot-price{font-weight:900;color:var(--green);font-size:12.5px}.kds-market-lot-open{padding:4px 7px;border:1px solid #743443;border-radius:7px;background:#ff365516;color:#ff9aaa;font-size:8.5px;white-space:nowrap}.kds-market-lot-subcategory{display:inline-flex;align-items:center;max-width:100%;margin:0 0 1px;padding:0 4px;border:1px solid rgba(74,235,166,.3);border-radius:20px;background:rgba(74,235,166,.08);color:#72eab3;font-size:8px;line-height:1.15;white-space:normal}
 .kds-market-detail-card{padding:15px;border:1px solid var(--line);border-radius:15px;background:#151820}.kds-market-detail-card h3{margin:0 0 8px;font-size:17px}.kds-market-detail-card p{font-size:12px;line-height:1.55;color:#c1c7d2}.kds-market-detail-price{font-size:21px;font-weight:950;color:var(--green);margin:12px 0}.kds-market-detail-actions{display:flex;gap:8px;flex-wrap:wrap}.kds-market-detail-actions button{flex:1;min-width:120px}
 .kds-market-order{padding:13px;margin:8px 0;border:1px solid var(--line);border-radius:13px;background:#151820}.kds-market-order h4{margin:0 0 5px;font-size:13px}.kds-market-order p{margin:4px 0;color:var(--muted);font-size:10px}.kds-market-status{display:inline-block;margin-top:7px;padding:5px 8px;border-radius:99px;background:#49e8aa12;color:#70e7b2;font-size:9px}
@@ -984,6 +989,58 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
 .brand-name{display:none!important}.brand{gap:0!important}
 .kds-notify-channel-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.kds-notify-channel-copy{display:grid;gap:3px;min-width:0}.kds-notify-channel-copy b{font-size:13px}.kds-notify-channel-copy small{font-size:10px;color:var(--muted);line-height:1.4}.kds-notify-channel-toggle{display:flex;align-items:center;gap:9px;margin:10px 0 2px;font-size:12px}.kds-notify-channel-toggle input{width:auto;flex:none}.kds-notify-channel-toggle input:disabled{opacity:.55}.kds-notify-divider{height:1px;background:var(--line);margin:13px 0}.kds-notify-channels input[type=email],.kds-notify-channels input[type=text]{box-sizing:border-box;width:100%;min-width:0;border:1px solid var(--line);border-radius:11px;background:#0e1118;color:#fff;padding:11px 12px;font:inherit;font-size:13px;outline:none}.kds-notify-channels input:focus{border-color:#c84c62;box-shadow:0 0 0 3px #c84c621c}.kds-notify-channels button:disabled{opacity:.55;cursor:wait}
 </style>
+
+<style id="kds-v5-glass-auth-notification-styles">
+/* KADZI glass language: red neon edge, emerald highlights, smaller readable typography */
+#gate{background:radial-gradient(ellipse at 12% 8%,rgba(243,61,82,.17),transparent 42%),radial-gradient(ellipse at 92% 92%,rgba(73,232,170,.11),transparent 42%),rgba(4,5,10,.84)!important;backdrop-filter:blur(19px) saturate(135%)!important;-webkit-backdrop-filter:blur(19px) saturate(135%)!important}
+#gate .gatebox.kds-preentry{position:relative;width:min(100%,420px)!important;max-width:420px!important;max-height:calc(100dvh - 34px);overflow-y:auto;overscroll-behavior:contain;margin:auto;padding:22px 19px 18px!important;border:1px solid rgba(255,91,117,.34)!important;border-radius:24px!important;background:radial-gradient(ellipse at 100% 0%,rgba(243,61,82,.18),transparent 46%),radial-gradient(ellipse at 0% 100%,rgba(73,232,170,.095),transparent 40%),linear-gradient(145deg,rgba(28,29,39,.96),rgba(12,14,21,.97))!important;box-shadow:0 24px 70px rgba(0,0,0,.58),0 0 36px rgba(243,61,82,.11),inset 0 1px rgba(255,255,255,.09)!important;backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%)}
+#gate .kds-preentry-brand{font-size:19px!important;letter-spacing:1.5px!important;padding:5px 32px 0!important;margin-bottom:8px!important}
+#gate #kdsAuthTitle{font-size:22px!important;line-height:1.15!important;letter-spacing:-.45px!important}
+#gate #kdsWebGateMessage{font-size:10.5px!important;line-height:1.45!important;color:#aeb5c3!important;overflow-wrap:anywhere}
+#gate .kds-preentry label{font-size:10.5px!important;line-height:1.35!important;color:#c4cad5!important}
+#gate .kds-preentry input:not([type=checkbox]){width:100%!important;min-width:0;min-height:43px;box-sizing:border-box!important;padding:11px 12px!important;border:1px solid rgba(255,255,255,.13)!important;border-radius:12px!important;background:rgba(7,10,16,.72)!important;color:#f7f8fc!important;font-size:12px!important;line-height:1.35!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.035);outline:none}
+#gate .kds-preentry input:not([type=checkbox]):focus{border-color:rgba(255,91,117,.78)!important;box-shadow:0 0 0 3px rgba(243,61,82,.14),0 0 20px rgba(243,61,82,.1)!important}
+#gate #kdsAuthUsernameWrap small{font-size:9.5px!important;line-height:1.4;overflow-wrap:anywhere}
+#gate #kdsAuthLegalWrap{font-size:10px!important;line-height:1.4!important;overflow-wrap:anywhere}
+#gate #kdsAuthSubmit{min-height:43px;border:1px solid rgba(255,168,180,.25);background:linear-gradient(115deg,#ff536e,#d9274b 58%,#a91e48)!important;box-shadow:0 8px 24px rgba(232,41,76,.27),inset 0 1px rgba(255,255,255,.18);font-size:12px!important}
+#gate #kdsAuthGoogle{min-height:42px!important;border:1px solid rgba(255,255,255,.15)!important;background:linear-gradient(120deg,rgba(255,255,255,.12),rgba(255,255,255,.045))!important;color:#f2f4f9!important;font-size:11px!important;backdrop-filter:blur(12px)}
+#gate #kdsAuthSwitch{font-size:10.5px!important;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+#gate #kdsUsernameStep h3{font-size:15px;line-height:1.25}
+#gate #kdsUsernameStep p{font-size:10.5px!important;line-height:1.4!important;overflow-wrap:anywhere}
+#gate #kdsAuthStatus{font-size:10.5px!important;line-height:1.4!important;overflow-wrap:anywhere}
+#gate .kds-preentry-docs{display:grid;grid-template-columns:1fr 1fr;gap:7px!important;margin-top:12px!important}
+#gate .kds-preentry-docs a{min-width:0;padding:9px!important;border:1px solid rgba(255,255,255,.11)!important;border-radius:11px!important;background:linear-gradient(130deg,rgba(255,255,255,.08),rgba(255,255,255,.025))!important;font-size:9px!important;line-height:1.35!important;text-align:center;overflow-wrap:anywhere}
+#gate .kds-auth-close{z-index:2;top:9px;right:9px;width:31px;height:31px;border-color:rgba(255,255,255,.17);background:rgba(255,255,255,.075);font-size:21px}
+.kds-notify-channels,.kds-notify-preferences{position:relative;isolation:isolate;box-sizing:border-box;width:100%;max-width:100%;overflow:hidden;padding:15px!important;border:1px solid rgba(255,88,116,.25)!important;border-radius:19px!important;background:radial-gradient(ellipse at 100% 0%,rgba(243,61,82,.15),transparent 48%),radial-gradient(ellipse at 0% 100%,rgba(73,232,170,.085),transparent 45%),linear-gradient(145deg,rgba(27,29,38,.96),rgba(13,16,23,.98))!important;box-shadow:0 12px 32px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.07)!important;backdrop-filter:blur(16px) saturate(125%);-webkit-backdrop-filter:blur(16px) saturate(125%)}
+.kds-notify-heading{display:grid;gap:4px;margin-bottom:12px;min-width:0}
+.kds-notify-heading>span{font-size:9px;font-weight:900;letter-spacing:1.7px;color:#ff8b9c}
+.kds-notify-heading>small{font-size:10px;line-height:1.4;color:#9da7b7;overflow-wrap:anywhere}
+.kds-notify-channel-card{display:grid;gap:10px;min-width:0;padding:12px;margin:9px 0;border:1px solid rgba(255,255,255,.105);border-radius:15px;background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.025) 62%,rgba(243,61,82,.045));box-shadow:inset 0 1px rgba(255,255,255,.055)}
+.kds-notify-telegram-card{border-color:rgba(243,89,116,.22);background:radial-gradient(ellipse at 100% 0%,rgba(243,61,82,.11),transparent 58%),linear-gradient(135deg,rgba(255,255,255,.065),rgba(255,255,255,.018))}
+.kds-notify-email-card{border-color:rgba(73,232,170,.20);background:radial-gradient(ellipse at 100% 0%,rgba(73,232,170,.09),transparent 55%),linear-gradient(135deg,rgba(255,255,255,.065),rgba(255,255,255,.018))}
+.kds-notify-channel-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;min-width:0}
+.kds-notify-channel-copy{display:grid;gap:3px;min-width:0}
+.kds-notify-channel-kicker{font-size:8px;font-weight:850;letter-spacing:1.25px;color:#ff9aaa}
+.kds-notify-email-card .kds-notify-channel-kicker{color:#75e6b9}
+.kds-notify-channel-copy>b{font-size:13px;line-height:1.2;color:#f5f7fb}
+.kds-notify-channel-copy>small{font-size:9.5px;line-height:1.4;color:#9ca7b8;overflow-wrap:anywhere;word-break:break-word}
+.kds-notify-action{display:inline-flex!important;align-items:center;justify-content:center;min-height:36px;max-width:100%;padding:8px 11px!important;border:1px solid rgba(255,107,132,.35)!important;border-radius:11px!important;background:linear-gradient(120deg,rgba(243,61,82,.22),rgba(255,255,255,.055))!important;color:#ffb0bc!important;font-size:9.5px!important;font-weight:850!important;line-height:1.25!important;white-space:normal!important;overflow-wrap:anywhere;text-align:center;box-shadow:0 5px 16px rgba(243,61,82,.10),inset 0 1px rgba(255,255,255,.08)}
+.kds-notify-action-wide{width:100%;}
+.kds-notify-action:disabled{opacity:.48!important;cursor:wait}
+.kds-notify-channel-toggle{display:flex;align-items:flex-start;gap:8px;margin:1px 0 0!important;min-width:0;color:#c6ccd7;font-size:10px!important;line-height:1.4!important;overflow-wrap:anywhere}
+.kds-notify-channel-toggle input,.kds-notify-pref input{width:16px!important;height:16px!important;flex:0 0 16px;margin:0!important;accent-color:#ef4965}
+.kds-notify-channel-toggle input:disabled{opacity:.5}
+.kds-notify-divider{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);margin:13px 0}
+.kds-notify-channels input[type=email],.kds-notify-channels input[type=text]{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:40px;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:rgba(5,9,15,.68);color:#fff;padding:10px 11px;font:inherit;font-size:11px;outline:none}
+.kds-notify-channels input::placeholder{color:#737f90;font-size:10px}
+.kds-notify-channels input:focus{border-color:rgba(73,232,170,.65);box-shadow:0 0 0 3px rgba(73,232,170,.10),0 0 18px rgba(73,232,170,.08)}
+.kds-notify-code-box{display:grid;gap:8px}
+.kds-notify-feedback{min-width:0;margin-top:9px;color:#9faabd;font-size:9.5px;line-height:1.45;overflow-wrap:anywhere;word-break:break-word}
+.kds-notify-pref{display:flex;align-items:flex-start;gap:9px;min-width:0;margin:0;padding:10px 2px;border-top:1px solid rgba(255,255,255,.065);color:#d4d9e2;font-size:10.5px!important;line-height:1.4!important;overflow-wrap:anywhere}
+.kds-notify-pref:first-of-type{border-top:0}
+@media(max-width:420px){#gate .gatebox.kds-preentry{padding:20px 15px 15px!important;border-radius:21px!important;max-height:calc(100dvh - 24px)}#gate .kds-preentry-docs a{font-size:8.5px!important;padding:8px!important}.kds-notify-channels,.kds-notify-preferences{padding:12px!important;border-radius:16px!important}.kds-notify-channel-card{padding:10px}.kds-notify-channel-row{grid-template-columns:minmax(0,1fr)}.kds-notify-channel-row .kds-notify-action{width:100%}.kds-notify-channel-toggle{font-size:9.5px!important}}
+@media(prefers-reduced-motion:no-preference){.kds-notify-channel-card{transition:border-color .2s,transform .2s,box-shadow .2s}.kds-notify-channel-card:focus-within{border-color:rgba(255,104,128,.4);box-shadow:0 0 20px rgba(243,61,82,.08),inset 0 1px rgba(255,255,255,.07)}#gate .kds-auth-close{transition:background .2s,border-color .2s}#gate .kds-auth-close:active{background:rgba(243,61,82,.2)}}
+</style>
 </head>
 <body>
 <div id="kdsBoot" role="status" aria-live="polite">
@@ -1048,26 +1105,35 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
  <div class="kds-nickname-current" id="kdsNicknameCurrent">Загрузка никнейма…</div>
  <small class="kds-nickname-hint">Никнейм фиксируется при регистрации и не может быть изменён пользователем. При необходимости его может заменить только администрация.</small>
 </div><div class="wallet wallet-premium"><div class="wallet-top"><span class="wallet-label">МОЙ БАЛАНС</span><span class="wallet-icon" id="walletCurrencyIcon">₽</span></div><strong id="walletBalance">0 ₽</strong><div class="wallet-balance-breakdown" id="walletBalanceBreakdown"><div><span>Всего на балансе</span><b id="walletTotalBalance">0 ₽</b></div><div><span>Доступно для покупок</span><b id="walletAvailableBalance">0 ₽</b></div><div><span>Пополнения · только покупки</span><b id="walletTopupBalance">0 ₽</b></div><div><span>Заработок продавца · к выводу на сайте</span><b id="walletEarningsBalance">0 ₽</b></div><div><span>Медиа-вознаграждения · к выводу на сайте</span><b id="walletOtherEarningsBalance">0 ₽</b></div><div><span>На удержании</span><b id="walletFrozenBalance">0 ₽</b></div></div><p class="muted">На сайте можно вывести только доступный заработок продавца и медиа-вознаграждения после завершения сделки и 48-часового удержания. Пополнения и замороженные средства выводу не подлежат.</p><button class="primary topup-button" id="topup">＋ Пополнить баланс</button></div><div class="kds-profile-withdraw-entry"><div class="kds-profile-withdraw-entry-copy"><span class="kds-profile-withdraw-kicker">KADZI WALLET</span><b>Вывод средств</b><small>Заявка в личном кабинете</small></div><button type="button" class="kds-profile-withdraw-open" data-open-withdrawals>Открыть финансы <span>›</span></button></div><div class="profile-section-title">ИЗБРАННОЕ</div><div class="grid" id="favoriteProducts"><div class="empty">Избранное пока пустое</div></div><button class="profile-link" style="width:100%;text-align:left;color:inherit" data-go="purchases"><span class="profile-link-icon">▤</span><span><b>История заказов</b><small>Статусы, выданные товары и инструкции</small></span><span class="link-arrow">›</span></button><div class="profile-section-title">АККАУНТ И ПОДДЕРЖКА</div><a class="profile-link" href="https://t.me/ByKadzi"><span class="profile-link-icon">↗</span><span><b>Поддержка</b><small>@ByKadzi · Помощь по заказам и оплате</small></span><span class="link-arrow">›</span></a><div class="profile-section-title">УВЕДОМЛЕНИЯ</div>
-<div class="order kds-notify-channels" id="kdsNotificationChannels" style="padding:14px;margin-bottom:12px" hidden>
- <b>Каналы доставки</b>
- <div class="muted" style="font-size:11px;margin:5px 0 12px">Выбери, куда KADZI STORE будет отправлять уведомления вне сайта.</div>
- <div class="kds-notify-channel-row">
-  <div class="kds-notify-channel-copy"><b>Telegram</b><small id="kdsTelegramChannelStatus">Проверяем привязку…</small></div>
-  <button type="button" class="subcat" id="kdsTelegramLink">Подключить Telegram</button>
- </div>
- <label class="kds-notify-channel-toggle"><input id="kdsTelegramNotifications" type="checkbox" disabled> Отправлять уведомления в Telegram</label>
- <div class="kds-notify-divider"></div>
- <div class="kds-notify-channel-copy"><b>Email</b><small id="kdsEmailChannelStatus">Email не подтверждён</small></div>
- <input id="kdsNotificationEmail" type="email" autocomplete="email" placeholder="name@example.com" style="width:100%;margin-top:9px">
- <button type="button" class="subcat" id="kdsSendEmailCode" style="width:100%;margin-top:8px">Отправить код подтверждения</button>
- <div id="kdsEmailCodeBox" hidden style="margin-top:8px">
-  <input id="kdsNotificationEmailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6-значный код" style="width:100%">
-  <button type="button" class="subcat" id="kdsVerifyEmailCode" style="width:100%;margin-top:8px">Подтвердить email</button>
- </div>
- <label class="kds-notify-channel-toggle"><input id="kdsEmailNotifications" type="checkbox" disabled> Отправлять уведомления на email</label>
- <div class="muted" id="kdsNotificationChannelsMessage" style="font-size:11px;margin-top:9px" aria-live="polite"></div>
+<div class="order kds-notify-channels" id="kdsNotificationChannels" hidden>
+ <div class="kds-notify-heading"><span>КАНАЛЫ ДОСТАВКИ</span><small>Выбери, куда KADZI будет отправлять уведомления вне сайта.</small></div>
+ <section class="kds-notify-channel-card kds-notify-telegram-card" aria-label="Уведомления Telegram">
+  <div class="kds-notify-channel-row">
+   <div class="kds-notify-channel-copy"><span class="kds-notify-channel-kicker">MESSENGER</span><b>Telegram</b><small id="kdsTelegramChannelStatus">Проверяем привязку…</small></div>
+   <button type="button" class="subcat kds-notify-action" id="kdsTelegramLink">Подключить Telegram</button>
+  </div>
+  <label class="kds-notify-channel-toggle"><input id="kdsTelegramNotifications" type="checkbox" disabled><span>Отправлять уведомления в Telegram</span></label>
+ </section>
+ <section class="kds-notify-channel-card kds-notify-email-card" aria-label="Уведомления по электронной почте">
+  <div class="kds-notify-channel-copy"><span class="kds-notify-channel-kicker">EMAIL DELIVERY</span><b>Email</b><small id="kdsEmailChannelStatus">Email не подтверждён</small></div>
+  <input id="kdsNotificationEmail" type="email" autocomplete="email" placeholder="name@example.com" aria-label="Адрес электронной почты">
+  <button type="button" class="subcat kds-notify-action kds-notify-action-wide" id="kdsSendEmailCode">Отправить код подтверждения</button>
+  <div id="kdsEmailCodeBox" hidden class="kds-notify-code-box">
+   <input id="kdsNotificationEmailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6-значный код" aria-label="Код подтверждения электронной почты">
+   <button type="button" class="subcat kds-notify-action kds-notify-action-wide" id="kdsVerifyEmailCode">Подтвердить email</button>
+  </div>
+  <label class="kds-notify-channel-toggle"><input id="kdsEmailNotifications" type="checkbox" disabled><span>Отправлять уведомления на email</span></label>
+ </section>
+ <div class="kds-notify-feedback" id="kdsNotificationChannelsMessage" aria-live="polite" role="status"></div>
 </div>
-<div class="order" id="notificationSettings" style="padding:14px"><b>Настройки уведомлений</b><div class="muted" style="font-size:11px;margin:5px 0 10px">Выбери, о каких событиях получать сообщения в центре уведомлений KADZI.</div><label style="display:flex;gap:9px;align-items:center;margin:9px 0"><input id="prefPayment" type="checkbox" style="width:auto"> Подтверждение оплаты</label><label style="display:flex;gap:9px;align-items:center;margin:9px 0"><input id="prefStatus" type="checkbox" style="width:auto"> Изменение статуса заказа</label><label style="display:flex;gap:9px;align-items:center;margin:9px 0"><input id="prefFulfilled" type="checkbox" style="width:auto"> Выполнение заказа</label><label style="display:flex;gap:9px;align-items:center;margin:9px 0"><input id="prefAnnouncements" type="checkbox" style="width:auto"> Новые объявления</label><div class="muted" id="notificationSettingsMsg" style="font-size:11px"></div></div><button class="profile-link notification-entry" id="openNotifications" type="button" data-go="notifications"><span class="profile-link-icon">♧</span><span><b>Центр уведомлений</b><small id="notificationSummary">Все важные сообщения магазина</small></span><span class="notification-entry-status" id="notificationEntryDot" hidden>●</span><span class="link-arrow">›</span></button><div class="profile-link admin-link" id="adminLink" hidden><span class="profile-link-icon">⚙</span><span><a href="https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-admin"><b>Админ-панель</b></a><small>Управление магазином</small></span><span class="link-arrow">›</span></div><div class="order" id="marketPerfAdmin" hidden style="padding:14px;margin-top:12px"><b>Диагностика маркета</b><div class="muted" id="marketPerfInfo" style="font-size:11px;margin-top:8px">Замеры появятся при работе каталога.</div></div></section>
+<div class="order kds-notify-preferences" id="notificationSettings"><div class="kds-notify-heading"><span>СОБЫТИЯ</span><small>Укажи, о каких событиях получать сообщения в центре уведомлений.</small></div>
+ <label class="kds-notify-pref"><input id="prefPayment" type="checkbox"><span>Подтверждение оплаты</span></label>
+ <label class="kds-notify-pref"><input id="prefStatus" type="checkbox"><span>Изменение статуса заказа</span></label>
+ <label class="kds-notify-pref"><input id="prefFulfilled" type="checkbox"><span>Выполнение заказа</span></label>
+ <label class="kds-notify-pref"><input id="prefAnnouncements" type="checkbox"><span>Новые объявления</span></label>
+ <div class="kds-notify-feedback" id="notificationSettingsMsg" aria-live="polite"></div>
+</div>
+<button class="profile-link notification-entry" id="openNotifications" type="button" data-go="notifications"><span class="profile-link-icon">♧</span><span><b>Центр уведомлений</b><small id="notificationSummary">Все важные сообщения магазина</small></span><span class="notification-entry-status" id="notificationEntryDot" hidden>●</span><span class="link-arrow">›</span></button><div class="profile-link admin-link" id="adminLink" hidden><span class="profile-link-icon">⚙</span><span><a href="https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-admin"><b>Админ-панель</b></a><small>Управление магазином</small></span><span class="link-arrow">›</span></div><div class="order" id="marketPerfAdmin" hidden style="padding:14px;margin-top:12px"><b>Диагностика маркета</b><div class="muted" id="marketPerfInfo" style="font-size:11px;margin-top:8px">Замеры появятся при работе каталога.</div></div></section>
 <section class="page" id="notifications"><div class="section-head"><h2>Центр уведомлений</h2><button class="subcat" type="button" data-go="profile">← Назад</button></div><div class="notification-toolbar"><span class="muted" id="notificationCountLabel">Последние сообщения</span><button class="subcat" id="markNotificationsRead" type="button">Прочитать всё</button></div><div id="notificationList"><div class="empty">Загрузка уведомлений…</div></div><div class="notification-loading" id="notificationLoading" role="status" aria-live="polite" hidden><span class="kds-notice-loader-icon" aria-hidden="true"></span><span class="kds-notice-loader-copy">Подгружаем уведомления<span class="kds-notice-loader-dots" aria-hidden="true"><i></i><i></i><i></i></span><small>Собираем для тебя новые сообщения</small></span><span class="kds-notice-loader-track" aria-hidden="true"></span></div><div class="muted notification-end" id="notificationEnd" hidden>Это все уведомления</div></section>
 <section class="page" id="purchases"><div class="section-head"><h2>История заказов</h2><button class="subcat" data-go="profile">← В профиль</button></div><div id="orders"></div></section>
 </div>
@@ -1354,7 +1420,7 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
 @media(max-width:360px){.topup-modal .kds-topup-method{padding:8px;gap:6px;min-height:68px}.topup-modal .kds-topup-method-icon{flex-basis:28px;width:28px;height:28px}.topup-modal .kds-topup-method-copy strong{font-size:11px}.topup-modal .kds-topup-method-copy small{font-size:9px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/web-auth.js?v=20261203-identity-channels-v5"></script>
+<script src="/web-auth.js?v=20261203-glass-v5"></script>
 <script>
 (()=>{
 const tg=window.Telegram?.WebApp;

@@ -94,7 +94,7 @@ function render(){
  if(!items.length){$("grid").innerHTML='<div class="state">Ничего не найдено. Измени поиск или категорию.</div>';return}
  $("grid").innerHTML=items.map(p=>{
  const v=price(p.id);
- return '<article class="card"><div class="pic">'+(p.image_url?'<img loading="lazy" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" onerror="this.style.display=\\'none\\'">':'<b>✦</b>')+'</div><div class="body"><div><span class="tag">'+esc(p.game_category||"Каталог")+'</span>'+(p.platform?'<span class="tag">'+esc(p.platform)+'</span>':"")+'</div><h3>'+esc(p.name)+'</h3><div class="desc">'+esc(p.subtitle||p.subcategory||"Цифровой товар")+'</div><div class="price">'+(v===null?"Цена уточняется":"от "+rub(v))+'</div><button class="btn" data-id="'+esc(p.id)+'">Подробнее</button></div></article>';
+ return '<article class="card"><div class="pic">'+(p.image_url?'<img loading="lazy" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" onerror="this.style.display=\'none\'">':'<b>✦</b>')+'</div><div class="body"><div><span class="tag">'+esc(p.game_category||"Каталог")+'</span>'+(p.platform?'<span class="tag">'+esc(p.platform)+'</span>':"")+'</div><h3>'+esc(p.name)+'</h3><div class="desc">'+esc(p.subtitle||p.subcategory||"Цифровой товар")+'</div><div class="price">'+(v===null?"Цена уточняется":"от "+rub(v))+'</div><button class="btn" data-id="'+esc(p.id)+'">Подробнее</button></div></article>';
  }).join("");
 }
 function filters(){
