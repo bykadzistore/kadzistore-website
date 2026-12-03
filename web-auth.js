@@ -41,6 +41,7 @@
   window.__kdsWebMode = true;
   window.__kdsWebAuthenticated = false;
   window.__kdsWebLegalAccepted = false;
+  window.__kdsWebIsAdmin = false;
 
   // The store UI still uses a small Telegram WebApp compatibility surface for links/layout only.
   // No Telegram identity or initData is used for website registration, login, or API access.
@@ -225,6 +226,88 @@
     if (error) throw new Error(error.message || 'Не удалось загрузить профиль KADZI.');
     return data;
   }
+  async function refreshWebAdminStatus() {
+    window.__kdsWebIsAdmin = false;
+    if (!session?.access_token || window.__kdsWebLegalAccepted !== true) return false;
+    try {
+      const response = await nativeFetch('/api/web/auth/me', {
+        method: 'GET', cache: 'no-store',
+        headers: { 'Authorization': `Bearer ${session.access_token}`, 'apikey': SUPABASE_KEY }
+      });
+      if (!response.ok) return false;
+      const data = await response.json().catch(() => ({}));
+      window.__kdsWebIsAdmin = data.is_admin === true;
+      return window.__kdsWebIsAdmin;
+    } catch (_) { window.__kdsWebIsAdmin = false; return false; }
+  }
+  function maskKdsEmail(email) {
+    const parts = String(email || '').split('@');
+    if (parts.length !== 2 || !parts[0] || !parts[1]) return 'Почта аккаунта';
+    const name = parts[0];
+    return (name.length <= 2 ? name[0] + '*' : name.slice(0, 2) + '***') + '@' + parts[1];
+  }
+  function refreshPasswordMethods() {
+    const email = String(session?.user?.email || '').trim();
+    const emailConfirmed = Boolean(session?.user?.email_confirmed_at || session?.user?.confirmed_at);
+    const telegramId = Number(profile?.telegram_user_id || 0);
+    const emailMethod = document.getElementById('kdsPasswordEmailMethod');
+    const telegramMethod = document.getElementById('kdsPasswordTelegramMethod');
+    const emailLabel = document.getElementById('kdsPasswordEmailAddress');
+    const telegramLabel = document.getElementById('kdsPasswordTelegramAddress');
+    const sendButton = document.getElementById('kdsPasswordSendCode');
+    if (emailLabel) emailLabel.textContent = email ? (emailConfirmed ? maskKdsEmail(email) : 'Почта не подтверждена') : 'Почта не указана';
+    if (telegramLabel) telegramLabel.textContent = telegramId > 0 ? 'Аккаунт привязан' : 'Сначала привяжи Telegram';
+    if (emailMethod) emailMethod.hidden = !email || !emailConfirmed;
+    if (telegramMethod) telegramMethod.hidden = !(telegramId > 0);
+    const radios = [...document.querySelectorAll('input[name="kdsPasswordChannel"]')];
+    const available = radios.filter(x => !x.closest('label')?.hidden);
+    if (sendButton) {
+      sendButton.hidden = available.length === 0;
+      sendButton.disabled = available.length === 0;
+    }
+    if (available.length === 0) {
+      const status = document.getElementById('kdsAccountPasswordStatus');
+      if (status) status.textContent = 'Подтверди почту аккаунта или привяжи Telegram, чтобы сменить пароль.';
+    }
+    const selected = radios.find(x => x.checked && !x.disabled && !x.closest('label')?.hidden);
+    if (!selected) {
+      const preferred = radios.find(x => x.value === (email ? 'email' : 'telegram') && !x.closest('label')?.hidden);
+      if (preferred) preferred.checked = true;
+      else if (radios.find(x => !x.closest('label')?.hidden)) radios.find(x => !x.closest('label')?.hidden).checked = true;
+    }
+  }
+  async function passwordNotificationsRequest(payload) {
+    if (!session?.access_token || !window.__kdsWebAuthenticated || !window.__kdsWebLegalAccepted) {
+      throw new Error('Сначала войди в аккаунт KADZI STORE.');
+    }
+    const response = await nativeFetch(`${SUPABASE_URL}/functions/v1/kds-notifications`, {
+      method: 'POST', cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json', 'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${session.access_token}`
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const messages = {
+        PASSWORD_CODE_RATE_LIMITED: 'Повторный код можно запросить через минуту.',
+        TELEGRAM_NOT_LINKED: 'Сначала привяжи Telegram в настройках уведомлений.',
+        ACCOUNT_EMAIL_NOT_VERIFIED: 'Почта аккаунта не подтверждена. Выбери Telegram или подтверди почту.',
+        PASSWORD_CODE_INVALID: 'Неверный код. Проверь сообщение и попробуй ещё раз.',
+        PASSWORD_CODE_EXPIRED: 'Код истёк. Запроси новый.',
+        PASSWORD_CODE_ATTEMPTS_EXCEEDED: 'Слишком много попыток. Запроси новый код.',
+        PASSWORD_CODE_REQUIRED: 'Сначала подтверди шестизначный код.',
+        PASSWORD_CODE_DELIVERY_FAILED: 'Не удалось отправить код. Попробуй другой способ или обратись в поддержку.',
+        PASSWORD_UPDATE_FAILED: 'Не удалось сохранить пароль. Запроси новый код и повтори попытку.',
+        EMAIL_DELIVERY_NOT_CONFIGURED: 'Отправка кода на почту временно не настроена. Используй Telegram.'
+      };
+      const failure = new Error(messages[data.error] || data.error || 'Не удалось выполнить операцию.');
+      failure.code = data.error || 'NOTIFICATION_REQUEST_FAILED';
+      throw failure;
+    }
+    return data;
+  }
   async function saveLegalAcceptance() {
     if (!session?.access_token) throw new Error('Сессия не найдена. Войди снова.');
     const response = await nativeFetch(`${KDS_WEB_URL}/auth/accept-legal-auth`, {
@@ -288,7 +371,9 @@
     }
     window.__kdsWebAuthenticated = true;
     window.__kdsWebLegalAccepted = true;
+    await refreshWebAdminStatus();
     if (accountPasswordCard) accountPasswordCard.hidden = false;
+    refreshPasswordMethods();
     showApp();
     addLogoutButton();
     return profile;
@@ -427,27 +512,87 @@
     finally { if (submit) submit.disabled = false; }
   });
   const accountPasswordForm = document.getElementById('kdsAccountPasswordForm');
+  const passwordSendButton = document.getElementById('kdsPasswordSendCode');
+  const passwordCodeStep = document.getElementById('kdsPasswordCodeStep');
+  const passwordVerifyButton = document.getElementById('kdsPasswordVerifyCode');
+  const passwordCodeInput = document.getElementById('kdsPasswordCode');
+  const passwordStatus = document.getElementById('kdsAccountPasswordStatus');
+  let passwordChangeChallengeId = null;
+  let passwordCodeVerified = false;
+  if (passwordSendButton) passwordSendButton.addEventListener('click', async () => {
+    const selectedChannel = document.querySelector('input[name="kdsPasswordChannel"]:checked')?.value || '';
+    if (!selectedChannel) { if (passwordStatus) passwordStatus.textContent = 'Для аккаунта не найден доступный способ подтверждения.'; return; }
+    passwordSendButton.disabled = true;
+    if (passwordStatus) passwordStatus.textContent = 'Отправляем одноразовый код…';
+    try {
+      const result = await passwordNotificationsRequest({ action: 'start_password_change_code', channel: selectedChannel });
+      passwordChangeChallengeId = result.challenge_id;
+      passwordCodeVerified = false;
+      if (accountPasswordForm) accountPasswordForm.hidden = true;
+      if (passwordCodeStep) passwordCodeStep.hidden = false;
+      if (passwordCodeInput) { passwordCodeInput.value = ''; passwordCodeInput.focus(); }
+      document.querySelectorAll('input[name="kdsPasswordChannel"]').forEach(input => input.disabled = true);
+      passwordSendButton.textContent = 'Код отправлен';
+      if (passwordStatus) passwordStatus.textContent = result.channel === 'email'
+        ? `Код отправлен на ${result.destination}. Он действует 5 минут.`
+        : 'Код отправлен в привязанный Telegram. Он действует 5 минут.';
+      window.setTimeout(() => { passwordSendButton.disabled = false; passwordSendButton.textContent = 'Получить новый код'; }, 60_000);
+    } catch (error) {
+      if (passwordStatus) passwordStatus.textContent = error.message || 'Не удалось отправить код.';
+      passwordSendButton.disabled = false;
+    }
+  });
+  if (passwordVerifyButton) passwordVerifyButton.addEventListener('click', async () => {
+    const code = String(passwordCodeInput?.value || '').trim();
+    if (!passwordChangeChallengeId) { if (passwordStatus) passwordStatus.textContent = 'Сначала запроси код.'; return; }
+    if (!/^\d{6}$/.test(code)) { if (passwordStatus) passwordStatus.textContent = 'Введи шестизначный код.'; return; }
+    passwordVerifyButton.disabled = true;
+    if (passwordStatus) passwordStatus.textContent = 'Проверяем код…';
+    try {
+      await passwordNotificationsRequest({ action: 'verify_password_change_code', challenge_id: passwordChangeChallengeId, code });
+      passwordCodeVerified = true;
+      if (accountPasswordForm) accountPasswordForm.hidden = false;
+      if (passwordCodeStep) passwordCodeStep.hidden = true;
+      if (passwordSendButton) passwordSendButton.hidden = true;
+      document.querySelectorAll('input[name="kdsPasswordChannel"]').forEach(input => input.disabled = true);
+      document.getElementById('kdsAccountNewPassword')?.focus();
+      if (passwordStatus) passwordStatus.textContent = 'Код подтверждён. Теперь задай новый пароль.';
+    } catch (error) {
+      if (passwordStatus) passwordStatus.textContent = error.message || 'Код не подтверждён.';
+      passwordVerifyButton.disabled = false;
+    }
+  });
   if (accountPasswordForm) accountPasswordForm.addEventListener('submit', async event => {
     event.preventDefault();
     const password = document.getElementById('kdsAccountNewPassword')?.value || '';
     const confirmPassword = document.getElementById('kdsAccountNewPasswordConfirm')?.value || '';
-    const status = document.getElementById('kdsAccountPasswordStatus');
     const button = document.getElementById('kdsAccountPasswordSubmit');
-    if (!session?.access_token || window.__kdsWebAuthenticated !== true || window.__kdsWebLegalAccepted !== true) {
-      if (status) status.textContent = 'Сначала войди в аккаунт и прими документы.';
-      return;
-    }
-    if (password.length < 8) { if (status) status.textContent = 'Пароль должен содержать минимум 8 символов.'; return; }
-    if (password !== confirmPassword) { if (status) status.textContent = 'Пароли не совпадают.'; return; }
+    if (!passwordChangeChallengeId || !passwordCodeVerified) { if (passwordStatus) passwordStatus.textContent = 'Сначала подтверди шестизначный код на почте или в Telegram.'; return; }
+    if (password.length < 8) { if (passwordStatus) passwordStatus.textContent = 'Пароль должен содержать минимум 8 символов.'; return; }
+    if (password !== confirmPassword) { if (passwordStatus) passwordStatus.textContent = 'Пароли не совпадают.'; return; }
     if (button) button.disabled = true;
-    if (status) status.textContent = 'Сохраняем пароль…';
+    if (passwordStatus) passwordStatus.textContent = 'Сохраняем новый пароль…';
     try {
-      const { error } = await client.auth.updateUser({ password });
-      if (error) throw error;
+      await passwordNotificationsRequest({ action: 'complete_password_change', challenge_id: passwordChangeChallengeId, password });
       accountPasswordForm.reset();
-      if (status) status.textContent = 'Пароль установлен. Теперь можно входить через email и пароль.';
+      accountPasswordForm.hidden = true;
+      if (passwordCodeStep) passwordCodeStep.hidden = true;
+      if (passwordSendButton) { passwordSendButton.hidden = false; passwordSendButton.disabled = false; passwordSendButton.textContent = 'Получить код'; }
+      document.querySelectorAll('input[name="kdsPasswordChannel"]').forEach(input => { input.disabled = false; });
+      passwordChangeChallengeId = null;
+      passwordCodeVerified = false;
+      refreshPasswordMethods();
+      if (passwordStatus) passwordStatus.textContent = 'Пароль успешно изменён. Для следующей смены потребуется новый код.';
     } catch (error) {
-      if (status) status.textContent = error.message || 'Не удалось установить пароль.';
+      if (passwordStatus) passwordStatus.textContent = error.message || 'Не удалось изменить пароль.';
+      if (['PASSWORD_UPDATE_FAILED', 'PASSWORD_CODE_REQUIRED', 'PASSWORD_CODE_EXPIRED'].includes(error.code || error.message)) {
+        passwordChangeChallengeId = null;
+        passwordCodeVerified = false;
+        if (accountPasswordForm) accountPasswordForm.hidden = true;
+        if (passwordCodeStep) passwordCodeStep.hidden = true;
+        if (passwordSendButton) { passwordSendButton.hidden = false; passwordSendButton.disabled = false; passwordSendButton.textContent = 'Получить новый код'; }
+        document.querySelectorAll('input[name="kdsPasswordChannel"]').forEach(input => { input.disabled = false; });
+      }
     } finally { if (button) button.disabled = false; }
   });
 
@@ -530,6 +675,7 @@
       if (profile.legal_accepted !== true) throw new Error('Сервер не подтвердил согласие.');
       window.__kdsWebAuthenticated = true;
       window.__kdsWebLegalAccepted = true;
+      await refreshWebAdminStatus();
       showApp(); addLogoutButton(); location.reload();
     } catch (error) {
       if (message) message.textContent = error.message || 'Не удалось сохранить согласие.';
@@ -559,6 +705,19 @@
     } finally { /* auth state promise resolves after session restoration and profile check */ }
   })();
   window.__kdsWebReady = window.__kdsAuthReady;
+  window.__kdsAuthReady.then(() => {
+    const params = new URLSearchParams(location.search);
+    const requestedNext = params.get('next') || '';
+    const safeNext = requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : '';
+    if (session?.access_token && window.__kdsWebAuthenticated && safeNext) {
+      location.replace(safeNext);
+      return;
+    }
+    if (!session?.access_token && params.get('kdsAuth') === 'login') {
+      setMode('login');
+      showGate('Войди в аккаунт KADZI STORE через Google или email.');
+    }
+  });
   client.auth.onAuthStateChange((event, nextSession) => {
     if (event === 'PASSWORD_RECOVERY') {
       session = nextSession || session;
@@ -569,7 +728,7 @@
     if (event === 'SIGNED_OUT') {
       session = null; profile = null;
       window.__kdsAuthSession = null; window.__kdsAuthProfile = null;
-      window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false;
+      window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false; window.__kdsWebIsAdmin = false;
       if (accountPasswordCard) accountPasswordCard.hidden = true;
       showApp(); addGuestLoginButton();
       return;

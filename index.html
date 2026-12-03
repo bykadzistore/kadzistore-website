@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- KADZI STORE V15.13.17: Canonical marketplace nickname, private ID display, Google password setup and guest-ready boot -->
+<!-- KADZI STORE V15.13.18: Password OTP security and unified website admin access -->
 <!-- KADZI STORE V15.13.10: Stars website invoice, finance withdrawal methods, mobile viewport -->
 <!-- KADZI STORE V15.13.08: server picker search opens on tap -->
 <!-- KADZI STORE V15.13.04 — STORE UPDATE STATUS & DISCOUNTS -->
@@ -1076,14 +1076,24 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
 @keyframes kdsV6Indeterminate{0%{transform:translateX(0)}100%{transform:translateX(340%)}}
 @media(max-width:420px){.kds-async-loader,.kds-chat-progress-card{padding:18px 12px;border-radius:16px}.kds-notify-verified{font-size:9px;padding:8px 9px}.kds-notify-verified-wide{width:100%}}
 @media(prefers-reduced-motion:reduce){.kds-async-loader-orb,.kds-chat-progress-orb,.kds-async-progress>i,.kds-chat-loading-glass .kds-chat-progress-track>i{animation:none!important}.kds-chat-progress-track>i{width:100%!important}}
-.kds-account-password-card{max-width:620px;margin:12px 0 16px;padding:15px;border:1px solid rgba(255,92,121,.22);border-radius:18px;background:radial-gradient(ellipse at 100% 0%,rgba(243,61,82,.12),transparent 55%),radial-gradient(ellipse at 0% 100%,rgba(73,232,170,.07),transparent 48%),linear-gradient(145deg,rgba(27,29,38,.94),rgba(13,16,23,.97));box-shadow:inset 0 1px rgba(255,255,255,.07),0 12px 28px rgba(0,0,0,.17)}
+.kds-account-password-card{max-width:500px;margin:10px 0 14px;padding:12px;border:1px solid rgba(255,92,121,.2);border-radius:16px;background:radial-gradient(ellipse at 100% 0%,rgba(243,61,82,.1),transparent 54%),radial-gradient(ellipse at 0% 100%,rgba(73,232,170,.06),transparent 48%),linear-gradient(145deg,rgba(27,29,38,.94),rgba(13,16,23,.97));box-shadow:inset 0 1px rgba(255,255,255,.06),0 9px 22px rgba(0,0,0,.14)}
 .kds-account-password-card[hidden]{display:none!important}
-.kds-account-password-card .kds-password-kicker{font-size:9px;font-weight:900;letter-spacing:1.7px;color:#ff8297;margin-bottom:6px}
-.kds-account-password-card> b{display:block;font-size:13px;color:#f4f6fa}
-.kds-account-password-card p{margin:5px 0 11px;color:#aab3c1;font-size:10px;line-height:1.5}
-.kds-account-password-card input{display:block;width:100%;min-width:0;margin:8px 0;padding:11px 12px;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:rgba(6,9,14,.72);color:#fff;font:inherit;box-sizing:border-box}
-.kds-account-password-card button{width:100%;min-height:39px;margin-top:5px;border:1px solid rgba(255,112,137,.28);border-radius:11px;background:linear-gradient(120deg,#ef435f,#b92549);color:white;font-size:11px;font-weight:850}
-.kds-account-password-status{display:block;min-height:15px;margin-top:8px;color:#9fe7c0;font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.kds-account-password-card .kds-password-kicker{font-size:8px;font-weight:900;letter-spacing:1.5px;color:#ff8297;margin-bottom:4px}
+.kds-account-password-card> b{display:block;font-size:12px;color:#f4f6fa}
+.kds-account-password-card p{margin:4px 0 9px;color:#aab3c1;font-size:9px;line-height:1.4}
+.kds-password-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+.kds-password-method{display:flex;align-items:center;gap:7px;min-width:0;padding:9px;border:1px solid rgba(255,255,255,.11);border-radius:12px;background:rgba(255,255,255,.035);cursor:pointer}
+.kds-password-method:has(input:checked){border-color:rgba(255,75,103,.5);background:linear-gradient(135deg,rgba(243,61,82,.13),rgba(73,232,170,.06))}
+.kds-password-method:has(input:disabled){opacity:.4;cursor:not-allowed}
+.kds-password-method input{width:14px;height:14px;flex:0 0 auto;accent-color:#ff4962}
+.kds-password-method span{min-width:0}
+.kds-password-method b{display:block;font-size:10px;color:#f2f4f8}
+.kds-password-method small{display:block;margin-top:2px;color:#9ba5b4;font-size:8px;overflow-wrap:anywhere}
+.kds-account-password-card input.kds-password-input{display:block;width:100%;min-width:0;margin:7px 0;padding:9px 11px;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:rgba(6,9,14,.72);color:#fff;font:inherit;font-size:12px;box-sizing:border-box}
+.kds-account-password-card button{width:100%;min-height:36px;margin-top:5px;padding:8px 10px;border:1px solid rgba(255,112,137,.28);border-radius:10px;background:linear-gradient(120deg,#ef435f,#b92549);color:white;font-size:10px;font-weight:850}
+.kds-account-password-card button:disabled{opacity:.5;cursor:wait}
+.kds-account-password-status{display:block;min-height:14px;margin-top:7px;color:#9fe7c0;font-size:9px;line-height:1.35;overflow-wrap:anywhere}
+@media(max-width:390px){.kds-password-methods{gap:5px}.kds-password-method{padding:8px 6px}.kds-password-method b{font-size:9px}}
 #gate #kdsAuthReset{font-size:10px;line-height:1.4}
 #gate #kdsAuthReset:disabled{opacity:.55}
 </style>
@@ -1153,13 +1163,22 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
  <div class="kds-nickname-current" id="kdsNicknameCurrent">Загрузка никнейма…</div>
  <small class="kds-nickname-hint">Никнейм фиксируется при регистрации и не может быть изменён пользователем. При необходимости его может заменить только администрация.</small>
 </div><div class="kds-account-password-card" id="kdsAccountPasswordCard" hidden>
- <div class="kds-password-kicker">ДОПОЛНИТЕЛЬНЫЙ СПОСОБ ВХОДА</div>
- <b>Пароль для входа по почте</b>
- <p>Если аккаунт создан через Google, войди через Google и задай пароль здесь. После этого сможешь использовать email и пароль наравне с Google.</p>
- <form id="kdsAccountPasswordForm" autocomplete="off">
-  <input id="kdsAccountNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Новый пароль · минимум 8 символов" aria-label="Новый пароль для аккаунта">
-  <input id="kdsAccountNewPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Повтори новый пароль" aria-label="Повтор нового пароля">
-  <button type="submit" id="kdsAccountPasswordSubmit">Установить пароль</button>
+ <div class="kds-password-kicker">БЕЗОПАСНОСТЬ АККАУНТА</div>
+ <b>Смена пароля</b>
+ <p>Сначала подтверди действие шестизначным кодом. Код отправляется только на подтверждённую почту аккаунта или привязанный Telegram.</p>
+ <div class="kds-password-methods" id="kdsPasswordMethods">
+  <label class="kds-password-method" id="kdsPasswordEmailMethod"><input type="radio" name="kdsPasswordChannel" value="email"><span><b>Электронная почта</b><small id="kdsPasswordEmailAddress">Почта аккаунта</small></span></label>
+  <label class="kds-password-method" id="kdsPasswordTelegramMethod"><input type="radio" name="kdsPasswordChannel" value="telegram"><span><b>Telegram</b><small id="kdsPasswordTelegramAddress">Привязанный аккаунт</small></span></label>
+ </div>
+ <button type="button" id="kdsPasswordSendCode">Получить код</button>
+ <div id="kdsPasswordCodeStep" hidden>
+  <input class="kds-password-input" id="kdsPasswordCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Шестизначный код" aria-label="Код подтверждения">
+  <button type="button" id="kdsPasswordVerifyCode">Подтвердить код</button>
+ </div>
+ <form id="kdsAccountPasswordForm" autocomplete="off" hidden>
+  <input class="kds-password-input" id="kdsAccountNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Новый пароль · минимум 8 символов" aria-label="Новый пароль для аккаунта">
+  <input class="kds-password-input" id="kdsAccountNewPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Повтори новый пароль" aria-label="Повтор нового пароля">
+  <button type="submit" id="kdsAccountPasswordSubmit">Сохранить новый пароль</button>
  </form>
  <small class="kds-account-password-status" id="kdsAccountPasswordStatus" role="status" aria-live="polite"></small>
 </div><div class="wallet wallet-premium"><div class="wallet-top"><span class="wallet-label">МОЙ БАЛАНС</span><span class="wallet-icon" id="walletCurrencyIcon">₽</span></div><strong id="walletBalance">0 ₽</strong><div class="wallet-balance-breakdown" id="walletBalanceBreakdown"><div><span>Всего на балансе</span><b id="walletTotalBalance">0 ₽</b></div><div><span>Доступно для покупок</span><b id="walletAvailableBalance">0 ₽</b></div><div><span>Пополнения · только покупки</span><b id="walletTopupBalance">0 ₽</b></div><div><span>Заработок продавца · к выводу на сайте</span><b id="walletEarningsBalance">0 ₽</b></div><div><span>Медиа-вознаграждения · к выводу на сайте</span><b id="walletOtherEarningsBalance">0 ₽</b></div><div><span>На удержании</span><b id="walletFrozenBalance">0 ₽</b></div></div><p class="muted">На сайте можно вывести только доступный заработок продавца и медиа-вознаграждения после завершения сделки и 48-часового удержания. Пополнения и замороженные средства выводу не подлежат.</p><button class="primary topup-button" id="topup">＋ Пополнить баланс</button></div><div class="kds-profile-withdraw-entry"><div class="kds-profile-withdraw-entry-copy"><span class="kds-profile-withdraw-kicker">KADZI WALLET</span><b>Вывод средств</b><small>Заявка в личном кабинете</small></div><button type="button" class="kds-profile-withdraw-open" data-open-withdrawals>Открыть финансы <span>›</span></button></div><div class="profile-section-title">ИЗБРАННОЕ</div><div class="grid" id="favoriteProducts"><div class="empty">Избранное пока пустое</div></div><button class="profile-link" style="width:100%;text-align:left;color:inherit" data-go="purchases"><span class="profile-link-icon">▤</span><span><b>История заказов</b><small>Статусы, выданные товары и инструкции</small></span><span class="link-arrow">›</span></button><div class="profile-section-title">АККАУНТ И ПОДДЕРЖКА</div><a class="profile-link" href="https://t.me/ByKadzi"><span class="profile-link-icon">↗</span><span><b>Поддержка</b><small>@ByKadzi · Помощь по заказам и оплате</small></span><span class="link-arrow">›</span></a><div class="profile-section-title">УВЕДОМЛЕНИЯ</div>
@@ -1480,7 +1499,7 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
 @media(max-width:360px){.topup-modal .kds-topup-method{padding:8px;gap:6px;min-height:68px}.topup-modal .kds-topup-method-icon{flex-basis:28px;width:28px;height:28px}.topup-modal .kds-topup-method-copy strong{font-size:11px}.topup-modal .kds-topup-method-copy small{font-size:9px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/web-auth.js?v=20261203-v7-profile-password-auth"></script>
+<script src="/web-auth.js?v=20261203-v8-password-otp-web-admin"></script>
 <script>
 (()=>{
 const tg=window.Telegram?.WebApp;
