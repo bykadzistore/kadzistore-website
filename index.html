@@ -32,7 +32,7 @@
 <meta name="twitter:image" content="https://kadzistore.com/og-image.jpg?v=20261202">
 <script>document.documentElement.classList.add("kds-web-pending");window.__kdsBootStartedAt=performance.now();</script>
 <style id="kds-web-preauth-style">html.kds-web-pending #kdsBoot{display:grid!important}html.kds-web-pending #app,html.kds-web-pending .nav,html.kds-web-pending #gate{display:none!important}html.kds-web-pending body{overflow:hidden}</style>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
 <style>
 :root{color-scheme:dark;--bg:#090a0d;--panel:#151820;--line:#2b303b;--txt:#f5f6fa;--muted:#9ba3b1;--red:#f33d52;--green:#49e8aa}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 system-ui,Arial,sans-serif;padding:0 0 85px}
@@ -938,38 +938,6 @@ header{background:linear-gradient(110deg,#0b0a11f5,#17101af2)!important}
 @media(max-width:380px){.kds-withdrawal-form{padding:12px}.kds-payout-method{min-height:72px;padding:8px;gap:7px}.kds-payout-icon{width:31px;height:31px;flex-basis:31px}.kds-payout-status{font-size:7px;padding:3px 4px}.kds-payout-copy b{font-size:11px}}
 </style>
 
-
-<style id="kds-web-entry-and-notifications-polish-v1">
-.kds-entry-actions{display:grid;gap:9px;width:100%;margin:16px 0 8px}
-.kds-entry-actions button{width:100%;min-height:45px;display:flex;align-items:center;justify-content:center}
-.kds-entry-login{background:linear-gradient(145deg,#242832,#171b23);border:1px solid #424957;color:#e8ebf2}
-#notificationSettings{padding:11px!important;border-radius:15px!important;overscroll-behavior:contain}
-#notificationSettings label{gap:8px!important;margin:7px 0!important;font-size:12px!important;line-height:1.35}
-#notificationSettings input[type="checkbox"]{transform:scale(.92);transform-origin:left center}
-.kds-email-settings-card,.kds-email-card,.kds-notification-email,[data-kds-email-panel="true"]{position:relative;box-sizing:border-box;max-width:100%;padding:12px!important;border:1px solid #343b49!important;border-radius:15px!important;background:linear-gradient(145deg,#1b202a,#11151c)!important;box-shadow:0 10px 24px #0003!important;overscroll-behavior:contain}
-.kds-email-settings-card button,.kds-email-card button,.kds-notification-email button,[data-kds-email-panel="true"] button{min-height:36px;padding:8px 11px;font-size:11px}
-.kds-email-settings-card input,.kds-email-card input,.kds-notification-email input,[data-kds-email-panel="true"] input{min-height:38px;padding:8px 10px;font-size:12px}
-.kds-email-close{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;display:inline-grid!important;place-items:center!important;line-height:1!important}
-</style>
-<script id="kds-notification-panel-polish-v1">
-(()=>{
- const isEmailInput=e=>e instanceof HTMLElement&&(e.matches('input[type="email"],input[autocomplete="email"],input[id*="email" i],input[name*="email" i],[data-kds-email]')||e.closest('[data-kds-email-panel]'));
- const decorate=()=>{
-  const roots=[document.querySelector('#profile'),document.querySelector('#notifications'),document.body].filter(Boolean);
-  for(const root of roots) root.querySelectorAll('input').forEach(input=>{
-   if(!isEmailInput(input))return;
-   const panel=input.closest('[role="dialog"],.modal,.modal-content,.order,.card,form')||input.parentElement?.parentElement;
-   if(!panel||panel===document.body)return;
-   panel.classList.add('kds-email-settings-card');panel.dataset.kdsEmailPanel='true';
-   panel.querySelectorAll('button').forEach(button=>{const label=(button.getAttribute('aria-label')||button.title||'').toLowerCase();const value=(button.textContent||'').trim();if(/close|закры|назад/.test(label)||/^(×|✕|✖|x|←)$/.test(value))button.classList.add('kds-email-close');});
-  });
- };
- let queued=false;const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;decorate();});};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule,{once:true});else schedule();
- new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['type','class','id']});
-})();
-</script>
-
 </head>
 <body>
 <div id="kdsBoot" role="status" aria-live="polite">
@@ -984,16 +952,40 @@ header{background:linear-gradient(110deg,#0b0a11f5,#17101af2)!important}
     <button id="kdsBootRetry" type="button">Повторить загрузку</button>
   </div>
 </div>
-<div class="gate" id="gate">
-  <div class="gatebox kds-preentry">
-    <div class="kds-preentry-brand"><span>KADZI</span> <b>STORE</b></div>
-    <p class="muted" id="kdsWebGateMessage">Чтобы открыть магазин KADZI STORE, подтверди вход через Telegram.</p>
-    <div class="kds-entry-actions">
-      <button class="btn primary" id="kdsWebGateLoginButton" type="button">Зарегистрироваться</button>
-      <button class="btn kds-entry-login" id="kdsWebGateLoginExisting" type="button" onclick="window.kdsStartWebLogin&&window.kdsStartWebLogin()">Уже есть аккаунт? Войти</button>
+<div class="gate" id="gate" hidden>
+  <div class="gatebox kds-preentry" style="width:min(100%,430px);max-width:430px;text-align:left">
+    <div class="kds-preentry-brand" style="text-align:center"><span>KADZI</span> <b>STORE</b></div>
+    <h2 id="kdsAuthTitle" style="text-align:center;margin:10px 0 4px">Вход в аккаунт</h2>
+    <p class="muted" id="kdsWebGateMessage" style="text-align:center;margin:0 0 18px">Войди или создай аккаунт KADZI STORE.</p>
+    <form id="kdsAuthForm" autocomplete="on">
+      <label for="kdsAuthEmail" style="display:block;margin:10px 0 5px;font-size:12px;color:#b8bdc8">Электронная почта</label>
+      <input id="kdsAuthEmail" name="email" type="email" autocomplete="email" required maxlength="320" placeholder="name@example.com" style="width:100%;padding:13px;border-radius:12px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box">
+      <label for="kdsAuthPassword" style="display:block;margin:12px 0 5px;font-size:12px;color:#b8bdc8">Пароль</label>
+      <input id="kdsAuthPassword" name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Не менее 8 символов" style="width:100%;padding:13px;border-radius:12px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box">
+      <div id="kdsAuthUsernameWrap" hidden>
+        <label for="kdsAuthUsername" style="display:block;margin:12px 0 5px;font-size:12px;color:#b8bdc8">Никнейм KADZI</label>
+        <input id="kdsAuthUsername" name="platform_username" type="text" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="Например, KadziPlayer" style="width:100%;padding:13px;border-radius:12px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box">
+        <small style="display:block;color:#9299a7;margin-top:5px">3–24 символа: латинские буквы, цифры и _</small>
+      </div>
+      <label id="kdsAuthLegalWrap" hidden style="display:flex;gap:9px;align-items:flex-start;margin:14px 0;color:#c7cbd4;font-size:11px;line-height:1.45">
+        <input id="kdsAuthLegal" type="checkbox" style="width:auto;margin:2px 0;flex:0 0 auto">
+        <span>Я принимаю <a href="https://telegra.ph/Politika-konfidencialnosti-KADZI-STORE-12-02" target="_blank" rel="noopener noreferrer">политику конфиденциальности</a> и <a href="https://telegra.ph/Polzovatelskoe-soglashenie-KADZI-STORE-12-02" target="_blank" rel="noopener noreferrer">пользовательское соглашение</a>.</span>
+      </label>
+      <button class="btn primary" id="kdsAuthSubmit" type="submit" style="width:100%;margin-top:15px">Войти</button>
+    </form>
+    <button class="btn" id="kdsAuthGoogle" type="button" style="width:100%;margin-top:9px;background:#252a35;border:1px solid #3b4250">Продолжить с Google</button>
+    <button id="kdsAuthSwitch" type="button" style="display:block;width:100%;margin:12px auto 0;background:none;border:0;color:#ff8798;font-weight:750">Нет аккаунта? Зарегистрироваться</button>
+    <div id="kdsUsernameStep" hidden>
+      <div style="height:1px;background:#ffffff18;margin:18px 0"></div>
+      <h3 style="margin:0 0 5px">Создай никнейм KADZI</h3>
+      <p class="muted" style="font-size:12px">Он будет отображаться в профиле и маркетплейсе. Изменить его позже нельзя.</p>
+      <form id="kdsUsernameForm">
+        <input id="kdsUsernameValue" type="text" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" required placeholder="Твой никнейм" style="width:100%;padding:13px;border-radius:12px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box">
+        <button class="btn primary" type="submit" style="width:100%;margin-top:10px">Сохранить никнейм</button>
+      </form>
     </div>
-    <span id="kdsWebGateLoginStatus" class="kds-web-login-message" aria-live="polite"></span>
-    <div class="kds-preentry-docs" aria-label="Документы KADZI STORE">
+    <p id="kdsAuthStatus" class="muted" role="status" aria-live="polite" style="font-size:12px;min-height:22px;margin:12px 0 0;text-align:center"></p>
+    <div class="kds-preentry-docs" aria-label="Документы KADZI STORE" style="justify-content:center;margin-top:14px">
       <a href="https://telegra.ph/Politika-konfidencialnosti-KADZI-STORE-12-02" target="_blank" rel="noopener noreferrer">Политика конфиденциальности ↗</a>
       <a href="https://telegra.ph/Polzovatelskoe-soglashenie-KADZI-STORE-12-02" target="_blank" rel="noopener noreferrer">Пользовательское соглашение ↗</a>
     </div>
@@ -1047,7 +1039,7 @@ header{background:linear-gradient(110deg,#0b0a11f5,#17101af2)!important}
   <div class="kds-market-section-head"><h3>Подкатегории</h3></div>
   <div class="kds-market-categories" id="kdsMarketCategories"></div>
   <button class="primary kds-market-sell-cta" id="kdsMarketSellFromGame" type="button">＋ Выставить на продажу</button>
-  <div class="kds-market-lots-head"><div><h3 id="kdsMarketLotsTitle">Лоты</h3><small id="kdsMarketLotsCount"></small></div><input class="kds-market-search" id="kdsMarketLotSearch" placeholder="Поиск по описанию..." aria-label="Поиск по описанию лота" title="Поиск по описанию лота"></div>
+  <div class="kds-market-lots-head"><div><h3 id="kdsMarketLotsTitle">Лоты</h3><small id="kdsMarketLotsCount"></small></div><input class="kds-market-search" id="kdsMarketLotSearch" placeholder="Поиск по лотам и описанию..."></div>
   <div class="kds-market-filters"><label class="kds-market-online-filter" id="kdsMarketOnlineOnlyWrap"><span><b>Только продавцы онлайн</b><small>Показывать продавцов онлайн</small></span><input id="kdsMarketOnlineOnly" type="checkbox"><i aria-hidden="true"></i></label><label class="kds-market-online-filter" id="kdsMarketAutoOnlyWrap" hidden><span><b>Автоматическая доставка</b><small>Только лоты с автоматической выдачей</small></span><input id="kdsMarketAutoOnly" type="checkbox"><i aria-hidden="true"></i></label><div class="kds-market-sort-label"><span>Сортировка</span><div class="kds-market-select-wrap" id="kdsMarketSortWrap"><button type="button" class="kds-market-select-trigger" id="kdsMarketSortTrigger" aria-expanded="false">В разброс <span aria-hidden="true">⌄</span></button><div class="kds-market-select-popover" id="kdsMarketSortPopover" hidden><button type="button" data-sort-value="random" class="active">В разброс</button><button type="button" data-sort-value="cheap">Сначала дешёвые</button><button type="button" data-sort-value="expensive">Сначала дорогие</button></div><select id="kdsMarketLotSort" hidden aria-hidden="true" tabindex="-1"><option value="random">В разброс</option><option value="cheap">Сначала дешёвые</option><option value="expensive">Сначала дорогие</option></select></div></div></div>
   <div id="kdsStandoffBuyerFilters" class="kds-standoff-meta buyer-meta" hidden></div>
   <div class="kds-market-lots" id="kdsMarketLots"></div>
@@ -1104,8 +1096,8 @@ header{background:linear-gradient(110deg,#0b0a11f5,#17101af2)!important}
   <div class="kds-market-rules-intro"><b>Безопасные сделки начинаются с соблюдения правил.</b><p>Эти правила действуют для всех покупателей, продавцов и участников маркетплейса KADZI. Размещая объявление, оплачивая заказ или участвуя в сделке, пользователь подтверждает, что ознакомился с ними. Продажа игрового программного обеспечения запрещена. Обрати особое внимание: подтверждённая сторонняя реклама влечёт бессрочную блокировку аккаунта во всех сервисах KADZI; за первое неподходящее имя выдаётся одна дополнительная попытка исправления, а за повтор — принудительная замена ника и блокировка маркетплейса на 7 дней. Мат без адресного оскорбления сам по себе не наказывается.</p></div>
   <div class="kds-market-legal-docs">
    <div class="kds-market-legal-docs-head"><b>Документы KADZI STORE</b><small>Официальные документы платформы</small></div>
-   <a href="https://telegra.ph/Politika-konfidencialnosti-KADZI-STORE-12-02" target="_blank" rel="noopener noreferrer"><span class="kds-market-legal-icon" aria-hidden="true">▤</span><span><b>Политика конфиденциальности</b><small>Основная политика и дополнение о технических данных</small></span><span class="kds-market-legal-arrow" aria-hidden="true">↗</span></a>
-   <a href="https://telegra.ph/Polzovatelskoe-soglashenie-KADZI-STORE-12-02" target="_blank" rel="noopener noreferrer"><span class="kds-market-legal-icon" aria-hidden="true">▧</span><span><b>Пользовательское соглашение</b><small>Условия использования платформы</small></span><span class="kds-market-legal-arrow" aria-hidden="true">↗</span></a>
+   <a href="/privacy.html" target="_blank" rel="noopener noreferrer"><span class="kds-market-legal-icon" aria-hidden="true">▤</span><span><b>Политика конфиденциальности</b><small>Основная политика и дополнение о технических данных</small></span><span class="kds-market-legal-arrow" aria-hidden="true">↗</span></a>
+   <a href="https://telegra.ph/Polzovatelskoe-soglashenie-KADZI-STORE-11-20-6" target="_blank" rel="noopener noreferrer"><span class="kds-market-legal-icon" aria-hidden="true">▧</span><span><b>Пользовательское соглашение</b><small>Условия использования платформы</small></span><span class="kds-market-legal-arrow" aria-hidden="true">↗</span></a>
   </div>
   <article class="kds-market-rule"><h4>1. Общие положения</h4><ul><li><span class="kds-rule-number">1.1</span> Маркетплейс KADZI предназначен для размещения объявлений и совершения сделок с цифровыми товарами и игровыми услугами, которые разрешены законом и правилами соответствующих игровых и цифровых платформ.</li><li><span class="kds-rule-number">1.2</span> Правила обязательны для покупателей, продавцов, участников чатов, авторов отзывов, медиа-партнёров и всех лиц, использующих маркетплейс, профиль или связанные функции KADZI.</li><li><span class="kds-rule-number">1.3</span> Использование маркетплейса, публикация объявления, отправка сообщения, оформление или оплата заказа означают согласие пользователя соблюдать действующую редакцию правил.</li><li><span class="kds-rule-number">1.4</span> Пользователь обязан предоставлять достоверные сведения о себе, товаре, цене, количестве, наличии, происхождении товара и условиях передачи. Запрещено скрывать существенные условия или намеренно вводить другую сторону в заблуждение.</li><li><span class="kds-rule-number">1.5</span> Каждый пользователь отвечает за действия своего аккаунта, опубликованный контент, передаваемые материалы и сообщения, отправленные от его имени.</li><li><span class="kds-rule-number">1.6</span> Запрещено создавать, покупать, передавать или использовать дополнительные аккаунты для обхода блокировок, санкций, ограничений, правил отзывов или проверки администрации.</li><li><span class="kds-rule-number">1.7</span> Если есть проверяемые доказательства, что несколько профилей контролируются одним нарушителем или используются для обхода санкций, администрация вправе учитывать историю этих профилей. Одного совпадения IP-адреса, устройства или другого косвенного признака недостаточно для окончательного вывода.</li><li><span class="kds-rule-number">1.8</span> Администрация вправе проверять объявления, профили, отзывы, переписки по заказам и иные материалы в объёме, необходимом для безопасности сделок, исполнения правил и рассмотрения обращений.</li><li><span class="kds-rule-number">1.9</span> Автоматический фильтр может только выявить подозрительный материал и направить его на проверку. Само срабатывание фильтра не является доказательством и не означает автоматическое наказание. Санкции по этим правилам применяются после проверки и подтверждения нарушения администрацией.</li></ul></article>
   <article class="kds-market-rule"><h4>2. Никнейм, профиль и представление пользователя</h4><ul><li><span class="kds-rule-number">2.1</span> Внутренний никнейм KADZI должен содержать от 3 до 20 символов и состоять только из английских букв A–Z и цифр 0–9. Кириллица, пробелы, подчёркивания и специальные символы не допускаются.</li><li><span class="kds-rule-number">2.2</span> Никнейм должен быть нейтральным, уникальным и не вводить других пользователей в заблуждение. Запрещены оскорбительные, унижающие, угрожающие, дискриминационные, непристойные или рекламные никнеймы.</li><li><span class="kds-rule-number">2.3</span> Запрещено использовать в никнейме слова и обозначения, создающие впечатление, что пользователь является администрацией, модератором, сотрудником или официальной поддержкой KADZI, если это не подтверждено администрацией. Примеры таких обозначений: admin, administrator, moderator, mod, support, helpdesk, staff, official, а также их русские варианты, сокращения и похожие написания. Само слово не является нарушением, если оно не создаёт ложного впечатления о статусе пользователя.</li><li><span class="kds-rule-number">2.4</span> Пользователь имеет одну обычную самостоятельную смену никнейма за всё время использования платформы. После её использования самостоятельная смена блокируется.</li><li><span class="kds-rule-number">2.5</span> Если администрация впервые подтверждает, что текущий никнейм не соответствует правилам, пользователю предоставляется ровно одна дополнительная попытка самостоятельно выбрать подходящий никнейм. Эта корректирующая попытка выдаётся отдельно от обычного права на смену и может быть использована только один раз.</li><li><span class="kds-rule-number">2.6</span> Дополнительная попытка предоставляется именно для исправления никнейма. Она не разрешает использовать рекламу, оскорбления, угрозы, имитацию администрации, дискриминационные выражения или иные запрещённые обозначения.</li><li><span class="kds-rule-number">2.7</span> Если после использования дополнительной попытки пользователь снова устанавливает никнейм, нарушающий правила, администрация принудительно заменяет его на нейтральный системный ник формата user_ с цифрами, а доступ пользователя к маркетплейсу блокируется на 7 дней.</li><li><span class="kds-rule-number">2.8</span> Принудительная замена никнейма после второго подтверждённого нарушения не восстанавливает обычное право на смену и не выдаёт новую дополнительную попытку. Системный ник остаётся до тех пор, пока администрация не примет иное решение.</li><li><span class="kds-rule-number">2.9</span> Если никнейм содержит стороннюю рекламу или используется для продвижения чужого магазина, канала, бота или сервиса, это рассматривается как реклама и применяется правило о бессрочной блокировке за рекламу, а не процедура двух попыток исправления никнейма.</li><li><span class="kds-rule-number">2.10</span> Пользователь не вправе выдавать себя за другого участника, продавца, покупателя, администратора, модератора, медиа-партнёра или представителя стороннего сервиса.</li></ul></article>
@@ -1298,7 +1290,8 @@ header{background:linear-gradient(110deg,#0b0a11f5,#17101af2)!important}
 .topup-modal .kds-topup-method-list{max-height:calc(100dvh - 190px);overflow:hidden;}
 @media(max-width:360px){.topup-modal .kds-topup-method{padding:8px;gap:6px;min-height:68px}.topup-modal .kds-topup-method-icon{flex-basis:28px;width:28px;height:28px}.topup-modal .kds-topup-method-copy strong{font-size:11px}.topup-modal .kds-topup-method-copy small{font-size:9px}}
 </style>
-<script src="/web-auth.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/web-auth.js?v=20261203-auth-v1"></script>
 <script>
 (()=>{
 const tg=window.Telegram?.WebApp;
@@ -1362,7 +1355,7 @@ const labels={awaiting_fulfillment:"Оплачено",processing:"В обраб�
 function orderProgress(status){const steps=["Оплачено","В обработке","В доставке","Выполнено"];const index={awaiting_fulfillment:0,processing:1,in_delivery:2,delivering:2,shipping:2,fulfilled:3}[status];if(index===undefined)return "";const color=["#f5f6fa","#f3c34f","#80baff","#49e8aa"][index];return `<div class="order-progress" style="--step-color:${color}" aria-label="Этап заказа">${steps.map((label,i)=>`<div class="order-progress-step ${i<index?"done":i===index?"current":""}" style="--step-color:${["#f5f6fa","#f3c34f","#80baff","#49e8aa"][i]}"><span>${i<index?"✓ ":""}${label}</span></div>`).join("")}</div>`}
 function renderOrders(){if(!state.orders.length){$("orders").innerHTML='<div class="empty">Покупок пока нет.</div>';return}$("orders").innerHTML=state.orders.map(o=>{const deliveryRows=o.kds_order_deliveries;const d=Array.isArray(deliveryRows)?deliveryRows[0]:(deliveryRows&&typeof deliveryRows==="object"?deliveryRows:null);const keyCertificateText=[o.catalog_section,o.subcategory,o.category,o.product_type,o.product_slug,o.slug,o.product_name].filter(Boolean).join(" ").toLowerCase();const isKeyOrCertificate=/\b(key|keys|certificate|certificates)\b|ключ|сертификат/.test(keyCertificateText);const activationGuide=isKeyOrCertificate&&d?`<p style="margin-top:10px"><a style="display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #ffffff22;border-radius:10px;background:#ffffff0b;color:var(--green);font-weight:700;text-decoration:none" href="https://t.me/+YGOwB71cb3AzYTNi" target="_blank" rel="noopener">📖 Инструкция по активации ↗</a></p>`:"";return `<article class="order"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Заказ #${esc(o.order_number)}</b><span class="status ${esc(o.status)}">${esc(labels[o.status]||o.status)}</span></div>${orderProgress(o.status)}<p>${esc(o.product_name)} · ${esc(o.duration_label)}</p>${o.game_id?`<div class="muted" style="margin:5px 0;color:#ff8796">Игровой ID: ${esc(o.game_id)}</div>`:""}<div class="muted">${new Date(o.created_at).toLocaleString("ru-RU")} · ${money(o.amount_rub)}</div>${d?`<div class="delivery"><b>Выдача товара</b><p>${esc(d.message||"")}</p>${d.download_url?`<p><a style="color:var(--green)" href="${esc(d.download_url)}" target="_blank" rel="noopener">Открыть ссылку ↗</a></p>`:""}${d.file_url?`<p><a style="color:var(--green)" href="${esc(d.file_url)}" target="_blank" rel="noopener">Скачать файл ↗</a></p>`:""}${d.instruction?`<p><a style="color:var(--green)" href="${esc(d.instruction)}" target="_blank" rel="noopener">Инструкция по установке ↗</a></p>`:""}${activationGuide}</div>`:""}</article>`}).join("")}
 function formatKadziId(userId){const hex=String(userId||'').replace(/-/g,'').toUpperCase();return /^[0-9A-F]{32}$/.test(hex)?'KDS-'+hex.slice(0,12):'—';}
-function renderUser(){const u=state.user||{},available=Number(u.balance_rub||0),frozen=Number(u.frozen_balance_rub||0),topup=Number(u.topup_balance_rub||0),earnings=Number(u.seller_earnings_balance_rub||0),otherEarnings=Math.max(0,Number(u.earnings_balance_rub||0)-earnings);$("miniBalance").textContent=money(available);$("walletBalance").textContent=money(available);$("walletTotalBalance").textContent=money(available+frozen);$("walletAvailableBalance").textContent=money(available);$("walletTopupBalance").textContent=money(topup);$("walletEarningsBalance").textContent=money(earnings);$("walletOtherEarningsBalance").textContent=money(otherEarnings);$("walletFrozenBalance").textContent=money(frozen);$("profileName").textContent=u.first_name||"Покупатель";$("profileId").textContent="Telegram ID: "+u.telegram_user_id;$("profileKadziId").textContent="KADZI ID: "+formatKadziId(u.id);$("adminLink").hidden=String(u.telegram_user_id)!=="8960651311";const isKdsAdmin=String(u.telegram_user_id)==="8960651311",perfPanel=$("marketPerfAdmin");if(perfPanel)perfPanel.hidden=!isKdsAdmin;const perfInfo=$("marketPerfInfo");if(perfInfo&&isKdsAdmin)perfInfo.textContent=window.kdsMarketPerfSummary?.()||"Измерения появятся после открытия каталога.";}
+function renderUser(){const u=state.user||{},available=Number(u.balance_rub||0),frozen=Number(u.frozen_balance_rub||0),topup=Number(u.topup_balance_rub||0),earnings=Number(u.seller_earnings_balance_rub||0),otherEarnings=Math.max(0,Number(u.earnings_balance_rub||0)-earnings);$("miniBalance").textContent=money(available);$("walletBalance").textContent=money(available);$("walletTotalBalance").textContent=money(available+frozen);$("walletAvailableBalance").textContent=money(available);$("walletTopupBalance").textContent=money(topup);$("walletEarningsBalance").textContent=money(earnings);$("walletOtherEarningsBalance").textContent=money(otherEarnings);$("walletFrozenBalance").textContent=money(frozen);$("profileName").textContent=u.first_name||u.platform_username||"Покупатель";$("profileId").textContent=u.telegram_user_id?"Telegram ID: "+u.telegram_user_id:"Telegram не привязан";$("profileKadziId").textContent="KADZI ID: "+formatKadziId(u.id);$("adminLink").hidden=String(u.telegram_user_id)!=="8960651311";const isKdsAdmin=String(u.telegram_user_id)==="8960651311",perfPanel=$("marketPerfAdmin");if(perfPanel)perfPanel.hidden=!isKdsAdmin;const perfInfo=$("marketPerfInfo");if(perfInfo&&isKdsAdmin)perfInfo.textContent=window.kdsMarketPerfSummary?.()||"Измерения появятся после открытия каталога.";}
 window.addEventListener("kds:balance-updated",e=>{if(state.user&&e.detail){state.user.balance_rub=e.detail.balance_rub;state.user.topup_balance_rub=e.detail.topup_balance_rub;state.user.earnings_balance_rub=e.detail.earnings_balance_rub;state.user.frozen_balance_rub=e.detail.frozen_balance_rub;renderUser();}});
 function updateNotificationBadge(){const count=Number(state.unread_count||0);$("notificationDot").hidden=count===0;$("notificationEntryDot").hidden=count===0;$("notificationSummary").textContent=count?`Новых сообщений: ${count}`:"Все важные сообщения магазина";}
 function renderNotifications(){const s=state.notification_settings||{};for(const [id,key] of [["prefPayment","payment_confirmation"],["prefStatus","order_status"],["prefFulfilled","order_fulfilled"],["prefAnnouncements","announcements"]])$(id).checked=s[key]!==false;const rows=state.notifications||[];$("notificationList").innerHTML=rows.length?rows.map((n,i)=>`<article class="order notification-item ${n.read_at?"":"unread"}" data-notification-id="${esc(n.id)}" style="padding:12px;margin:8px 0;--notification-index:${i}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(n.title)}</b>${n.read_at?"":"<span style=\"color:var(--red)\">●</span>"}</div><div class="muted" style="margin-top:5px">${esc(n.body||"")}</div><div class="muted" style="font-size:10px;margin-top:6px">${new Date(n.created_at).toLocaleString("ru-RU")}</div></article>`).join(""):`<div class="empty">Уведомлений пока нет</div>`;$("notificationCountLabel").textContent=rows.length?`Показано: ${rows.length}`:"Пока сообщений нет";$("notificationEnd").hidden=notificationHasMore||!rows.length;updateNotificationBadge();}
@@ -1507,15 +1500,7 @@ async function createStarsTopupInvoice(){
    paymentTab=window.open("about:blank","_blank");
    if(paymentTab){
     paymentTab.document.open();
-    paymentTab.document.write('<!doctype html><html lang="ru"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KADZI STORE · Telegram Stars</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#10131a;color:#f4f6fb;font:15px system-ui;text-align:center"><main><div style="font-size:28px;margin-bottom:12px">⭐</div><b>Создаём счёт Telegram Stars…</b><p style="color:#9da6b5;font-size:12px">Не закрывай эту вкладку</p></main>
-<style id="kds-market-search-compact-2026-12-02">
-#market .kds-market-lots-head{gap:8px;align-items:center}
-#market .kds-market-lots-head .kds-market-search{width:46%;max-width:46%;min-width:0;height:34px;min-height:34px;margin:0;padding:7px 9px;font-size:10px;line-height:1.2;border-radius:10px}
-#market .kds-market-lots-head>div{min-width:0;flex:1}
-@media(max-width:420px){#market .kds-market-lots-head .kds-market-search{width:47%;max-width:47%;font-size:9px;padding:6px 7px}}
-</style>
-
-</body></html>');
+    paymentTab.document.write('<!doctype html><html lang="ru"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KADZI STORE · Telegram Stars</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#10131a;color:#f4f6fb;font:15px system-ui;text-align:center"><main><div style="font-size:28px;margin-bottom:12px">⭐</div><b>Создаём счёт Telegram Stars…</b><p style="color:#9da6b5;font-size:12px">Не закрывай эту вкладку</p></main></body></html>');
     paymentTab.document.close();
    }
   }catch(_){paymentTab=null;}
@@ -2553,8 +2538,8 @@ body.kds-fs-open{overflow:hidden!important}
   <h2 id="kdsDevicePrivacyTitle" style="margin:8px 0 10px">Защита аккаунтов KADZI</h2>
   <p style="color:#c9c7d0;line-height:1.6">Для выявления мошенничества и подозрительных связей аккаунтов KADZI может сохранять IP-адрес, модель устройства (когда она доступна браузеру) и сокращённый User-Agent.</p>
   <p style="color:#c9c7d0;line-height:1.6">Данные хранятся до 90 дней и доступны только уполномоченным администраторам для ручной проверки. IP и модель устройства не доказывают, что аккаунты принадлежат одному человеку. Автоматической блокировки или удержания денег по этим сигналам нет.</p>
-  <p><a href="https://telegra.ph/Politika-konfidencialnosti-KADZI-STORE-12-02" target="_blank" rel="noopener" style="color:#ff9cac">Прочитать Политику конфиденциальности ↗</a></p>
-  <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;color:#eee;font-size:13px"><input id="kdsDevicePrivacyCheck" type="checkbox" style="margin-top:3px"><span>Я ознакомился(лась) с обновлённой Политикой конфиденциальности.</span></label>
+  <p><a href="/privacy.html" target="_blank" rel="noopener" style="color:#ff9cac">Прочитать дополнение к политике конфиденциальности ↗</a></p>
+  <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;color:#eee;font-size:13px"><input id="kdsDevicePrivacyCheck" type="checkbox" style="margin-top:3px"><span>Я ознакомился(лась) с дополнением к политике конфиденциальности.</span></label>
   <button id="kdsDevicePrivacyAccept" type="button" style="width:100%;min-height:46px;border:0;border-radius:12px;background:#ed344f;color:#fff;font-weight:800">Принять и продолжить</button>
   <p id="kdsDevicePrivacyMessage" style="min-height:18px;color:#aaa;font-size:12px"></p>
  </section>
@@ -2585,20 +2570,12 @@ body.kds-fs-open{overflow:hidden!important}
   <div style="font-weight:950;letter-spacing:1px">KADZI <span style="color:#ff536b">STORE</span></div>
   <h2 id="kdsWebLegalTitle">Перед началом работы</h2>
   <p class="muted">Подтверди ознакомление с документами KADZI STORE.</p>
-  <p><a style="color:#ff899b" href="https://telegra.ph/Politika-konfidencialnosti-KADZI-STORE-12-02" target="_blank" rel="noopener noreferrer">Политика конфиденциальности и дополнение ↗</a></p>
-  <p><a style="color:#ff899b" href="https://telegra.ph/Polzovatelskoe-soglashenie-KADZI-STORE-12-02" target="_blank" rel="noopener noreferrer">Пользовательское соглашение ↗</a></p>
+  <p><a style="color:#ff899b" href="/privacy.html" target="_blank" rel="noopener noreferrer">Политика конфиденциальности и дополнение ↗</a></p>
+  <p><a style="color:#ff899b" href="https://telegra.ph/Polzovatelskoe-soglashenie-KADZI-STORE-11-20-6" target="_blank" rel="noopener noreferrer">Пользовательское соглашение ↗</a></p>
   <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;color:#ddd;font-size:12px"><input id="kdsWebLegalCheckbox" type="checkbox" style="width:auto;margin:2px 0"> Я прочитал(а) и принимаю документы.</label>
   <button class="primary" id="kdsWebAcceptLegal" type="button" style="width:100%">Принять и продолжить</button>
   <p id="kdsWebLegalMessage" class="muted" style="min-height:18px"></p>
  </div>
 </div>
-
-
-<style id="kds-market-search-compact-2026-12-02">
-#market .kds-market-lots-head{gap:8px;align-items:center}
-#market .kds-market-lots-head .kds-market-search{width:46%;max-width:46%;min-width:0;height:34px;min-height:34px;margin:0;padding:7px 9px;font-size:10px;line-height:1.2;border-radius:10px}
-#market .kds-market-lots-head>div{min-width:0;flex:1}
-@media(max-width:420px){#market .kds-market-lots-head .kds-market-search{width:47%;max-width:47%;font-size:9px;padding:6px 7px}}
-</style>
 
 </body></html>

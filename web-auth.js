@@ -1,266 +1,336 @@
 (() => {
-  "use strict";
-
-  const API = "/api/web";
-  const WEB_USER_KEY = "kds_web_profile_cache";
-  const telegramApp = window.Telegram && window.Telegram.WebApp;
-  const telegramInitData = typeof telegramApp?.initData === "string"
-    ? telegramApp.initData.trim()
-    : "";
-  const isTelegramMiniApp = telegramInitData.length > 0;
-
-  window.__kdsWebMode = !isTelegramMiniApp;
-  window.__kdsWebUser = null;
+  'use strict';
+  const SUPABASE_URL = 'https://vpuaihznkswrpsqxgcvm.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P';
+  const PRIVACY_VERSION = '2026-12-02-2';
+  const AGREEMENT_VERSION = '2026-12-02-1';
+  const KDS_WEB_URL = `${SUPABASE_URL}/functions/v1/kds-web`;
+  const app = document.getElementById('app');
+  const gate = document.getElementById('gate');
+  const boot = document.getElementById('kdsBoot');
+  const getLegalOverlay = () => document.getElementById('kdsWebLegalOverlay');
+  const statusNode = document.getElementById('kdsAuthStatus');
+  const form = document.getElementById('kdsAuthForm');
+  const submit = document.getElementById('kdsAuthSubmit');
+  const usernameWrap = document.getElementById('kdsAuthUsernameWrap');
+  const legalWrap = document.getElementById('kdsAuthLegalWrap');
+  const googleButton = document.getElementById('kdsAuthGoogle');
+  const switchButton = document.getElementById('kdsAuthSwitch');
+  const title = document.getElementById('kdsAuthTitle');
+  const gateMessage = document.getElementById('kdsWebGateMessage');
+  const usernameStep = document.getElementById('kdsUsernameStep');
+  const nativeFetch = window.fetch.bind(window);
+  let mode = 'login';
+  let session = null;
+  let profile = null;
+  window.__kdsAuthReady = Promise.resolve(null);
+  window.__kdsWebMode = true;
   window.__kdsWebAuthenticated = false;
   window.__kdsWebLegalAccepted = false;
-  window.__kdsWebIsAdmin = false;
 
-  // A real Telegram Mini App must keep its native, signed initData flow.
-  // Do not start the website OIDC check inside Telegram.
-  if (isTelegramMiniApp) {
-    document.documentElement.classList.remove("kds-web-pending");
-    window.__kdsWebReady = Promise.resolve(null);
+  // The store UI still uses a small Telegram WebApp compatibility surface for links/layout only.
+  // No Telegram identity or initData is used for website registration, login, or API access.
+  const webAppShim = {
+    initData: '',
+    initDataUnsafe: { user: { id: 0, first_name: 'KADZI User' } },
+    platform: 'web',
+    version: '7.0',
+    isExpanded: true,
+    ready() {}, expand() {}, close() { history.back(); },
+    openLink(url) { window.open(url, '_blank', 'noopener,noreferrer'); },
+    openTelegramLink(url) { window.open(url, '_blank', 'noopener,noreferrer'); }
+  };
+  window.Telegram = window.Telegram || {};
+  try { window.Telegram.WebApp = webAppShim; }
+  catch (_) { Object.defineProperty(window.Telegram, 'WebApp', { value: webAppShim, configurable: true }); }
+
+  const showStatus = (message, error = false) => {
+    if (!statusNode) return;
+    statusNode.textContent = message || '';
+    statusNode.style.color = error ? '#ff8798' : '#aab2c1';
+  };
+  const hideBoot = () => { if (boot) boot.hidden = true; };
+  const showGate = (message = 'Войди или создай аккаунт KADZI STORE.') => {
+    if (app) app.style.display = 'none';
+    const nav = document.querySelector('.nav');
+    if (nav) nav.style.display = 'none';
+    const legalOverlay = getLegalOverlay();
+    if (legalOverlay) { legalOverlay.hidden = true; legalOverlay.style.display = 'none'; }
+    if (gate) { gate.hidden = false; gate.style.display = 'flex'; }
+    if (gateMessage) gateMessage.textContent = message;
+    document.documentElement.classList.remove('kds-web-pending');
+    hideBoot();
+  };
+  const showApp = () => {
+    if (gate) { gate.hidden = true; gate.style.display = 'none'; }
+    const legalOverlay = getLegalOverlay();
+    if (legalOverlay) { legalOverlay.hidden = true; legalOverlay.style.display = 'none'; }
+    if (app) app.style.display = 'block';
+    const nav = document.querySelector('.nav');
+    if (nav) nav.style.display = '';
+    document.documentElement.classList.remove('kds-web-pending');
+    hideBoot();
+  };
+  const setMode = next => {
+    mode = next === 'register' ? 'register' : 'login';
+    if (title) title.textContent = mode === 'register' ? 'Создание аккаунта' : 'Вход в аккаунт';
+    if (submit) submit.textContent = mode === 'register' ? 'Зарегистрироваться' : 'Войти';
+    if (usernameWrap) usernameWrap.hidden = mode !== 'register';
+    if (legalWrap) legalWrap.hidden = mode !== 'register';
+    const pass = document.getElementById('kdsAuthPassword');
+    if (pass) pass.autocomplete = mode === 'register' ? 'new-password' : 'current-password';
+    if (switchButton) switchButton.textContent = mode === 'register' ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
+    if (googleButton) googleButton.hidden = false;
+    if (usernameStep) usernameStep.hidden = true;
+    showStatus('');
+  };
+
+  if (!window.supabase?.createClient) {
+    showGate('Не удалось загрузить модуль авторизации. Обнови страницу или попробуй позже.');
     return;
   }
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
+  });
+  window.kdsSupabase = client;
 
-  const domReady = document.readyState === "loading"
-    ? new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, { once: true }))
-    : Promise.resolve();
-
-  const nativeFetch = window.fetch.bind(window);
-  const AUTH_ENDPOINT = /\/api\/web\/auth\/(?:me|start|callback|accept-legal|logout)(?:[/?#]|$)/;
-  let bootDismissPromise = null;
-
-  const fetchWithTimeout = async (url, init = {}, timeoutMs = 12000) => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      return await nativeFetch(url, { ...init, signal: controller.signal });
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-
-  const dismissBoot = () => {
-    if (bootDismissPromise) return bootDismissPromise;
-    bootDismissPromise = (async () => {
-      const boot = document.getElementById("kdsBoot");
-      if (!boot) return;
-      const started = Number(window.__kdsBootStartedAt || performance.now());
-      const remaining = Math.max(0, 1150 - (performance.now() - started));
-      if (remaining) await new Promise(resolve => setTimeout(resolve, remaining));
-      boot.classList.add("kdsBootOut");
-      await new Promise(resolve => setTimeout(resolve, 700));
-      boot.remove();
-    })();
-    return bootDismissPromise;
-  };
-
-  const showGate = (message) => {
-    window.__kdsWebAuthenticated = false;
-    window.__kdsWebLegalAccepted = false;
-    document.documentElement.classList.remove("kds-web-pending");
-
-    const app = document.getElementById("app");
-    const nav = document.querySelector(".nav");
-    const gate = document.getElementById("gate");
-    const gateMessage = document.getElementById("kdsWebGateMessage");
-    const legal = document.getElementById("kdsWebLegalOverlay");
-
-    if (app) app.style.display = "none";
-    if (nav) nav.style.display = "none";
-    if (legal) { legal.hidden = true; legal.style.display = "none"; }
-    if (gate) { gate.hidden = false; gate.style.display = "flex"; }
-    if (gateMessage && message) gateMessage.textContent = message;
-    void dismissBoot();
-  };
-
-  // Keep store requests behind website Telegram OIDC + legal consent.
-  window.fetch = async (input, init) => {
-    const url = typeof input === "string" ? input : (input?.url || "");
-    if (
-      window.__kdsWebMode &&
-      !AUTH_ENDPOINT.test(url) &&
-      (/supabase\.co/i.test(url) || /\/api\/web\/(?:store|marketplace|admin)(?:[/?#]|$)/.test(url))
-    ) {
-      await window.__kdsWebReady;
-      if (!window.__kdsWebAuthenticated || !window.__kdsWebLegalAccepted) {
-        return new Response(JSON.stringify({ error: "TELEGRAM_LOGIN_REQUIRED" }), {
-          status: 401,
-          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-        });
-      }
-    }
-    return nativeFetch(input, init);
-  };
-
-  window.__kdsWebReady = (async () => {
-    await domReady;
-    const app = document.getElementById("app");
-    const nav = document.querySelector(".nav");
-    const gate = document.getElementById("gate");
-    const legal = document.getElementById("kdsWebLegalOverlay");
-
-    try {
-      const response = await fetchWithTimeout(`${API}/auth/me`, {
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: { "Accept": "application/json" }
-      });
-      const data = await response.json().catch(() => ({}));
-
-      if (response.status === 401 || data.authenticated !== true || !data.user) {
-        showGate("Чтобы открыть KADZI STORE, сначала подтверди вход через Telegram.");
-        return null;
-      }
-      if (!response.ok) {
-        throw new Error(data.error || `HTTP ${response.status}`);
-      }
-
-      window.__kdsWebUser = data.user;
-      window.__kdsWebAuthenticated = true;
-      window.__kdsWebIsAdmin = data.is_admin === true;
-      window.__kdsWebLegalAccepted = data.legal_accepted === true;
-      try { localStorage.setItem(WEB_USER_KEY, JSON.stringify(data.user)); } catch (_) {}
-
-      if (gate) { gate.hidden = true; gate.style.display = "none"; }
-      document.documentElement.classList.remove("kds-web-pending");
-
-      if (!window.__kdsWebLegalAccepted && !legal) {
-        showGate("Сессия найдена, но экран подтверждения документов не загрузился. Войди через Telegram ещё раз.");
-        return null;
-      }
-
-      if (window.__kdsWebLegalAccepted) {
-        if (app) app.style.display = "block";
-        if (nav) nav.style.display = "";
-        if (legal) { legal.hidden = true; legal.style.display = "none"; }
-      } else {
-        if (app) app.style.display = "none";
-        if (nav) nav.style.display = "none";
-        if (legal) { legal.hidden = false; legal.style.display = "grid"; }
-        await dismissBoot();
-      }
-
-      const profile = document.getElementById("profile");
-      if (profile && !document.getElementById("kdsWebLogoutButton")) {
-        const button = document.createElement("button");
-        button.id = "kdsWebLogoutButton";
-        button.type = "button";
-        button.className = "btn ghost";
-        button.textContent = "Выйти из аккаунта";
-        button.style.margin = "14px 0 4px";
-        button.addEventListener("click", async () => {
-          button.disabled = true;
-          try {
-            await fetchWithTimeout(`${API}/auth/logout`, {
-              method: "POST",
-              credentials: "same-origin",
-              headers: { "Content-Type": "application/json" }
-            }, 15000);
-          } finally {
-            location.reload();
-          }
-        });
-        profile.appendChild(button);
-      }
-
-      return data.user;
-    } catch (error) {
-      const timedOut = error?.name === "AbortError";
-      showGate(timedOut
-        ? "Проверка входа заняла слишком много времени. Попробуй войти через Telegram ещё раз."
-        : "Не удалось проверить вход. Проверь соединение и попробуй ещё раз.");
+  async function fetchProfile() {
+    const { data, error } = await client.rpc('kds_auth_get_profile');
+    if (error) throw new Error(error.message || 'Не удалось загрузить профиль KADZI.');
+    return data;
+  }
+  async function saveLegalAcceptance() {
+    if (!session?.access_token) throw new Error('Сессия не найдена. Войди снова.');
+    const response = await nativeFetch(`${KDS_WEB_URL}/auth/accept-legal-auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${session.access_token}`
+      },
+      body: JSON.stringify({ accepted: true, privacy_policy_version: PRIVACY_VERSION, user_agreement_version: AGREEMENT_VERSION })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.success !== true) throw new Error(data.error || 'Не удалось сохранить согласие.');
+    return data;
+  }
+  async function completeAuthenticatedState(currentSession) {
+    session = currentSession;
+    if (!session?.access_token) { showGate(); return null; }
+    window.__kdsAuthSession = session;
+    let result;
+    try { result = await fetchProfile(); }
+    catch (error) {
+      showGate(error.message || 'Не удалось загрузить профиль.');
+      showStatus(error.message || 'Не удалось загрузить профиль.', true);
       return null;
     }
-  })();
-
-  const setLoginStatus = (message) => {
-    ["kdsWebLoginMessage", "kdsWebGateLoginStatus"].forEach(id => {
-      const node = document.getElementById(id);
-      if (node) node.textContent = message;
-    });
-  };
-
-  const startLogin = async () => {
-    const buttons = [
-      document.getElementById("kdsWebLoginButton"),
-      document.getElementById("kdsWebGateLoginButton")
-    ].filter(Boolean);
-    buttons.forEach(button => { button.disabled = true; });
-    setLoginStatus("Подготавливаем защищённый вход…");
-
-    try {
-      const response = await fetchWithTimeout(`${API}/auth/start`, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" }
-      }, 15000);
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.auth_url) {
-        throw new Error(data.error || `Не удалось начать вход (HTTP ${response.status})`);
-      }
-      location.href = data.auth_url;
-    } catch (error) {
-      buttons.forEach(button => { button.disabled = false; });
-      setLoginStatus(error?.name === "AbortError"
-        ? "Сервер входа не ответил вовремя. Попробуй ещё раз."
-        : (error.message === "WEB_AUTH_NOT_CONFIGURED"
-          ? "Вход через Telegram ещё не настроен. Проверь OIDC в BotFather и Supabase."
-          : (error.message || "Ошибка входа. Попробуй ещё раз.")));
+    profile = result;
+    window.__kdsAuthProfile = profile;
+    try { if (localStorage.getItem('kds_signup_legal_pending') === '1') { await saveLegalAcceptance(); localStorage.removeItem('kds_signup_legal_pending'); profile = await fetchProfile(); window.__kdsAuthProfile = profile; } } catch (acceptError) { showStatus(acceptError.message || 'Не удалось сохранить подтверждение документов.', true); }
+    webAppShim.initDataUnsafe.user = {
+      id: Number(profile.telegram_user_id) || 0,
+      first_name: profile.platform_username || 'KADZI User',
+      username: profile.platform_username || undefined
+    };
+    if (!profile.platform_username) {
+      showGate('Для завершения регистрации придумай уникальный никнейм KADZI.');
+      if (form) form.hidden = true;
+      if (googleButton) googleButton.hidden = true;
+      if (switchButton) switchButton.hidden = true;
+      if (usernameStep) usernameStep.hidden = false;
+      return null;
     }
-  };
-
-  window.kdsStartWebLogin = startLogin;
-
-  const bindControls = () => {
-    ["kdsWebLoginButton", "kdsWebGateLoginButton"].forEach(id => {
-      const button = document.getElementById(id);
-      if (button && !button.dataset.kdsBound) {
-        button.dataset.kdsBound = "1";
-        button.addEventListener("click", startLogin);
-      }
+    if (form) form.hidden = false;
+    if (googleButton) googleButton.hidden = false;
+    if (switchButton) switchButton.hidden = false;
+    if (profile.legal_accepted !== true) {
+      showApp();
+      if (app) app.style.display = 'none';
+      const nav = document.querySelector('.nav');
+    if (nav) nav.style.display = 'none';
+      const legalOverlay = getLegalOverlay();
+      if (legalOverlay) { legalOverlay.hidden = false; legalOverlay.style.display = 'grid'; }
+      hideBoot();
+      document.documentElement.classList.remove('kds-web-pending');
+      return null;
+    }
+    window.__kdsWebAuthenticated = true;
+    window.__kdsWebLegalAccepted = true;
+    showApp();
+    addLogoutButton();
+    return profile;
+  }
+  function addLogoutButton() {
+    const profilePage = document.getElementById('profile');
+    if (!profilePage || document.getElementById('kdsWebLogoutButton')) return;
+    const button = document.createElement('button');
+    button.id = 'kdsWebLogoutButton';
+    button.type = 'button';
+    button.className = 'btn ghost';
+    button.textContent = 'Выйти из аккаунта';
+    button.style.margin = '14px 0 4px';
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try { await client.auth.signOut(); }
+      finally { session = null; profile = null; window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false; location.reload(); }
     });
+    profilePage.appendChild(button);
+  }
 
-    const accept = document.getElementById("kdsWebAcceptLegal");
-    const agree = document.getElementById("kdsWebLegalCheckbox");
-    const message = document.getElementById("kdsWebLegalMessage");
-    if (accept && !accept.dataset.kdsBound) {
-      accept.dataset.kdsBound = "1";
-      accept.addEventListener("click", async () => {
-        if (!agree?.checked) {
-          if (message) message.textContent = "Подтверди ознакомление с документами KADZI STORE.";
-          return;
-        }
-        accept.disabled = true;
-        if (message) message.textContent = "Сохраняем согласие…";
-        try {
-          const response = await fetchWithTimeout(`${API}/auth/accept-legal`, {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
-            body: JSON.stringify({ accepted: true })
-          }, 15000);
-          const data = await response.json().catch(() => ({}));
-          if (!response.ok || data.success !== true) {
-            throw new Error(data.error || "Не удалось сохранить согласие.");
-          }
-          window.__kdsWebLegalAccepted = true;
-          if (message) message.textContent = "Согласие сохранено. Открываем магазин…";
-          location.reload();
-        } catch (error) {
-          if (message) message.textContent = error?.name === "AbortError"
-            ? "Сервер не ответил вовремя. Попробуй ещё раз."
-            : (error.message || "Не удалось сохранить согласие.");
-          accept.disabled = false;
-        }
+  // Inject the Supabase access token into the existing store and marketplace API requests.
+  // The API already validates this token against auth.users and resolves kds_users.auth_user_id.
+  window.fetch = async (input, init = {}) => {
+    const rawUrl = typeof input === 'string' ? input : (input?.url || '');
+    const isKdsFunction = /vpuaihznkswrpsqxgcvm\.supabase\.co\/functions\/v1\//i.test(rawUrl);
+    if (!isKdsFunction) return nativeFetch(input, init);
+    const isPublicStats = /\/functions\/v1\/kds-public-stats(?:[/?#]|$)/i.test(rawUrl);
+    await window.__kdsAuthReady;
+    if (!isPublicStats && (!window.__kdsWebAuthenticated || !window.__kdsWebLegalAccepted)) {
+      return new Response(JSON.stringify({ error: window.__kdsAuthSession ? 'LEGAL_ACCEPTANCE_REQUIRED' : 'AUTH_REQUIRED' }), {
+        status: window.__kdsAuthSession ? 428 : 401,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
       });
     }
+    const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+    headers.delete('X-Telegram-Init-Data');
+    if (session?.access_token) headers.set('Authorization', `Bearer ${session.access_token}`);
+    return nativeFetch(input, { ...init, headers });
   };
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bindControls, { once: true });
-  } else {
-    bindControls();
-  }
+  if (switchButton) switchButton.addEventListener('click', () => setMode(mode === 'login' ? 'register' : 'login'));
+  if (form) form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit) submit.disabled = true;
+    const email = document.getElementById('kdsAuthEmail')?.value.trim() || '';
+    const password = document.getElementById('kdsAuthPassword')?.value || '';
+    const username = document.getElementById('kdsAuthUsername')?.value.trim() || '';
+    try {
+      if (mode === 'register') {
+        if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) throw new Error('Никнейм: 3–24 символа, латинские буквы, цифры или _.');
+        if (!document.getElementById('kdsAuthLegal')?.checked) throw new Error('Прими политику конфиденциальности и пользовательское соглашение.');
+        if (password.length < 8) throw new Error('Пароль должен содержать минимум 8 символов.');
+        showStatus('Создаём аккаунт…');
+        try { localStorage.setItem('kds_signup_legal_pending', '1'); } catch (_) {}
+        const { data, error } = await client.auth.signUp({
+          email, password,
+          options: {
+            emailRedirectTo: `${location.origin}/`,
+            data: {
+              platform_username: username,
+              kds_privacy_version: PRIVACY_VERSION,
+              kds_agreement_version: AGREEMENT_VERSION
+            }
+          }
+        });
+        if (error) { try { localStorage.removeItem('kds_signup_legal_pending'); } catch (_) {} throw error; }
+        if (data.session) {
+          session = data.session;
+          const readyProfile = await completeAuthenticatedState(session);
+          if (readyProfile) location.reload();
+        } else {
+          setMode('login');
+          showStatus('Аккаунт создан. Проверь почту и подтверди адрес, затем войди с этим email и паролем.');
+        }
+      } else {
+        showStatus('Выполняем вход…');
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        const readyProfile = await completeAuthenticatedState(data.session);
+        if (readyProfile) location.reload();
+      }
+    } catch (error) { showStatus(error.message || 'Ошибка авторизации.', true); }
+    finally { if (submit) submit.disabled = false; }
+  });
+  if (googleButton) googleButton.addEventListener('click', async () => {
+    googleButton.disabled = true;
+    showStatus('Переходим к Google…');
+    try {
+      const { error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${location.origin}/`, queryParams: { prompt: 'select_account' } }
+      });
+      if (error) throw error;
+    } catch (error) {
+      showStatus(error.message || 'Не удалось войти через Google. Проверь настройки Google Provider в Supabase.', true);
+      googleButton.disabled = false;
+    }
+  });
+  const usernameForm = document.getElementById('kdsUsernameForm');
+  if (usernameForm) usernameForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const username = document.getElementById('kdsUsernameValue')?.value.trim() || '';
+    const button = usernameForm.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
+    try {
+      const { data, error } = await client.rpc('kds_auth_set_platform_username', { p_username: username });
+      if (error) throw error;
+      profile = await fetchProfile();
+      window.__kdsAuthProfile = profile;
+      if (!profile.platform_username) throw new Error('Никнейм не сохранился.');
+      if (usernameStep) usernameStep.hidden = true;
+      if (form) form.hidden = false;
+      if (googleButton) googleButton.hidden = false;
+      if (switchButton) switchButton.hidden = false;
+      if (profile.legal_accepted !== true) {
+        showApp(); if (app) app.style.display = 'none'; const nav = document.querySelector('.nav'); if (nav) nav.style.display = 'none';
+        const legalOverlay = getLegalOverlay(); if (legalOverlay) { legalOverlay.hidden = false; legalOverlay.style.display = 'grid'; }
+      } else {
+        window.__kdsWebAuthenticated = true; window.__kdsWebLegalAccepted = true; showApp(); addLogoutButton(); location.reload();
+      }
+    } catch (error) { showStatus(error.message || 'Не удалось сохранить никнейм.', true); }
+    finally { if (button) button.disabled = false; }
+  });
+
+  document.addEventListener('click', async event => {
+    const acceptLegal = event.target?.closest?.('#kdsWebAcceptLegal');
+    if (!acceptLegal) return;
+    if (!document.getElementById('kdsWebLegalCheckbox')?.checked) {
+      const message = document.getElementById('kdsWebLegalMessage');
+      if (message) message.textContent = 'Поставь отметку, чтобы продолжить.';
+      return;
+    }
+    acceptLegal.disabled = true;
+    const message = document.getElementById('kdsWebLegalMessage');
+    if (message) message.textContent = 'Сохраняем согласие…';
+    try {
+      await saveLegalAcceptance();
+      profile = await fetchProfile();
+      window.__kdsAuthProfile = profile;
+      if (profile.legal_accepted !== true) throw new Error('Сервер не подтвердил согласие.');
+      window.__kdsWebAuthenticated = true;
+      window.__kdsWebLegalAccepted = true;
+      showApp(); addLogoutButton(); location.reload();
+    } catch (error) {
+      if (message) message.textContent = error.message || 'Не удалось сохранить согласие.';
+      acceptLegal.disabled = false;
+    }
+  });
+
+  // Header login button, if present in an older site source, opens the same website auth gate.
+  const headerLogin = document.getElementById('kdsWebLoginButton');
+  if (headerLogin) headerLogin.addEventListener('click', () => showGate());
+
+  setMode('login');
+  window.__kdsAuthReady = (async () => {
+    try {
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+      session = data.session;
+      if (!session) { showGate(); return null; }
+      const result = await completeAuthenticatedState(session);
+      return result;
+    } catch (error) {
+      showGate('Не удалось проверить сессию. Попробуй войти ещё раз.');
+      showStatus(error.message || 'Ошибка проверки сессии.', true);
+      return null;
+    } finally { /* auth state promise resolves after session restoration and profile check */ }
+  })();
+  client.auth.onAuthStateChange((event, nextSession) => {
+    if (event === 'SIGNED_OUT') {
+      session = null; profile = null;
+      window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false;
+      showGate('Ты вышел из аккаунта. Войди снова, чтобы продолжить.');
+    }
+  });
 })();
