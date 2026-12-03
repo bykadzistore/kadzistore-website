@@ -15,10 +15,21 @@
   const usernameWrap = document.getElementById('kdsAuthUsernameWrap');
   const legalWrap = document.getElementById('kdsAuthLegalWrap');
   const googleButton = document.getElementById('kdsAuthGoogle');
-  const switchButton = document.getElementById('kdsAuthSwitch');
+  let switchButton = document.getElementById('kdsAuthSwitch');
   const title = document.getElementById('kdsAuthTitle');
   const gateMessage = document.getElementById('kdsWebGateMessage');
   const usernameStep = document.getElementById('kdsUsernameStep');
+  // Keep the registration entry available even if an older cached index.html lacks the button.
+  if (!switchButton && gate) {
+    switchButton = document.createElement('button');
+    switchButton.id = 'kdsAuthSwitch';
+    switchButton.type = 'button';
+    switchButton.textContent = 'Нет аккаунта? Зарегистрироваться';
+    switchButton.style.cssText = 'display:block;width:100%;margin:12px auto 0;background:none;border:0;color:#ff8798;font-weight:750';
+    const authForm = document.getElementById('kdsAuthForm');
+    if (authForm) authForm.insertAdjacentElement('afterend', switchButton);
+    else gate.querySelector('.gatebox')?.appendChild(switchButton);
+  }
   const nativeFetch = window.fetch.bind(window);
   let mode = 'login';
   let session = null;
@@ -57,6 +68,10 @@
     const legalOverlay = getLegalOverlay();
     if (legalOverlay) { legalOverlay.hidden = true; legalOverlay.style.display = 'none'; }
     if (gate) { gate.hidden = false; gate.style.display = 'flex'; }
+    if (form) form.hidden = false;
+    if (googleButton) googleButton.hidden = false;
+    if (switchButton) { switchButton.hidden = false; switchButton.style.display = 'block'; }
+    if (usernameStep) usernameStep.hidden = true;
     if (gateMessage) gateMessage.textContent = message;
     document.documentElement.classList.remove('kds-web-pending');
     hideBoot();
@@ -79,7 +94,12 @@
     if (legalWrap) legalWrap.hidden = mode !== 'register';
     const pass = document.getElementById('kdsAuthPassword');
     if (pass) pass.autocomplete = mode === 'register' ? 'new-password' : 'current-password';
-    if (switchButton) switchButton.textContent = mode === 'register' ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
+    if (switchButton) {
+      switchButton.hidden = false;
+      switchButton.style.display = 'block';
+      switchButton.disabled = false;
+      switchButton.textContent = mode === 'register' ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
+    }
     if (googleButton) googleButton.hidden = false;
     if (usernameStep) usernameStep.hidden = true;
     showStatus('');
