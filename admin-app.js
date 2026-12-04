@@ -600,6 +600,36 @@ async function refreshAdminActiveSection(){
  finally{button.disabled=false;button.textContent=original||"↻ Обновить";button.removeAttribute("aria-busy");}
 }
 document.getElementById("reload").onclick=refreshAdminActiveSection;
+// V39: background admin warm-up is sequential, resumable and yielded to the browser between sections.
+(function scheduleAdminWorkspaceWarmup(){
+ const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+ if(connection?.saveData||/^(slow-)?2g$/.test(connection?.effectiveType||''))return;
+ const jobs=[
+  ['products',()=>loadProducts()],
+  ['inventory',()=>loadInventory()],
+  ['games and categories',()=>Promise.all([loadGames(),loadCategories()])],
+  ['announcements',()=>Promise.all([loadAnnouncements(),loadBroadcastHistory()])],
+  ['marketplace',()=>loadMarketplaceAdmin()],
+  ['media',()=>loadMediaAdmin()],
+  ['analytics',()=>loadAnalytics()],
+  ['audit',()=>loadAudit()],
+  ['supplier KDSbot',()=>loadKDSbot()],
+  ['supplier KDSoxide',()=>loadKDSoxide()]
+ ];
+ let index=0,running=false,completed=new Set();
+ const next=()=>{
+  if(running||index>=jobs.length||document.visibilityState!=='visible')return;
+  running=true;const [name,job]=jobs[index++];const started=performance.now();
+  Promise.resolve().then(job).catch(error=>console.warn('KADZI admin '+name+' preload:',error?.message||error)).finally(()=>{
+   completed.add(name);running=false;
+   window.kdsPerfMark?.('admin-preload-'+name,performance.now()-started);
+   if(index<jobs.length){if('requestIdleCallback'in window)window.requestIdleCallback(next,{timeout:2400});else window.setTimeout(next,1100);}
+  });
+ };
+ const begin=()=>{if(document.visibilityState==='visible'&&!running&&index<jobs.length){if('requestIdleCallback'in window)window.requestIdleCallback(next,{timeout:2600});else window.setTimeout(next,1800);}};
+ if(document.readyState==='complete')begin();else window.addEventListener('load',begin,{once:true});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')begin();});
+})();
 document.getElementById("filters").onclick=e=>{const b=e.target.closest("button[data-filter]");if(!b)return;filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("primary",x===b));render();};
 document.getElementById("orders").onclick=async e=>{
  const b=e.target.closest("button[data-act]");if(!b)return;const id=b.dataset.id,act=b.dataset.act;

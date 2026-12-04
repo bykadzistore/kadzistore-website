@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="/kds-performance.js?v=20261204-v39" defer></script>
 <title>KADZI STORE Admin · Unified</title>
 
 <style>
@@ -43,10 +44,12 @@ input,textarea,select{background:#0c0911!important;border:1px solid #ffffff2b!im
 
 /* KADZI STORE ADMIN PERFORMANCE: preserve glass panels, reduce expensive blur on phones/tablets. */
 @media (pointer:coarse) and (max-width:900px){
+ /* V39: retain the glass appearance with gradients/borders, but avoid per-frame backdrop sampling on touch devices. */
  header,.tabs,.panel,.order,.product,.stat,.glass-dropdown .dropdown-menu{
-  -webkit-backdrop-filter:blur(12px) saturate(135%) !important;
-  backdrop-filter:blur(12px) saturate(135%) !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
  }
+ .panel,.order,.product,.stat{box-shadow:0 5px 16px #0005,inset 0 1px #ffffff12!important}
 }
 
 .market-admin-card{border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0;background:#141821}
@@ -499,7 +502,7 @@ window.__kdsWebReady.then(async user=>{
    gate.style.display='none';
    if(!window.__kdsAdminAppLoaded){
     window.__kdsAdminAppLoaded=true;
-    const app=document.createElement('script');app.src='/admin-app.js?v=20261204-v20-product-guides';
+    const app=document.createElement('script');app.src='/admin-app.js?v=20261204-v22-perf';
     app.onload=()=>{const ui=document.createElement('script');ui.src='/admin-ui.js?v=20261204-v19-admin-mfa';document.body.appendChild(ui);};
     app.onerror=()=>{window.__kdsAdminAppLoaded=false;document.body.classList.add('kds-admin-locked');gate.style.display='grid';mfaBox.hidden=false;mfaStatus.textContent='Не удалось загрузить интерфейс. Обнови страницу.';};
     document.body.appendChild(app);
