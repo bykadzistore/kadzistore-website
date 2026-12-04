@@ -314,7 +314,8 @@
         PASSWORD_CODE_REQUIRED: 'Сначала подтверди шестизначный код.',
         PASSWORD_CODE_DELIVERY_FAILED: 'Не удалось отправить код. Попробуй другой способ или обратись в поддержку.',
         PASSWORD_UPDATE_FAILED: 'Не удалось сохранить пароль. Запроси новый код и повтори попытку.',
-        EMAIL_DELIVERY_NOT_CONFIGURED: 'Отправка кода на почту временно не настроена. Используй Telegram.'
+        EMAIL_DELIVERY_NOT_CONFIGURED: 'Отправка кода на почту временно не настроена. Используй Telegram.',
+        MFA_REQUIRED: 'Этот аккаунт защищён Google Authenticator. Подтверди вход шестизначным кодом, затем повтори действие смены пароля.'
       };
       const failure = new Error(messages[data.error] || data.error || 'Не удалось выполнить операцию.');
       failure.code = data.error || 'NOTIFICATION_REQUEST_FAILED';
@@ -382,7 +383,7 @@
       const factors = await listVerifiedTotpFactors();
       if (factors.length) {
         mfaEnrollment = { factorId: factors[0].id, verified: true };
-        if (status) status.textContent = 'Двухэтапная защита включена. Код из приложения потребуется при новом входе.';
+        if (status) status.textContent = 'Двухэтапная защита включена. Код из приложения потребуется при входе и подтверждении смены пароля.';
         if (start) { start.hidden = false; start.textContent = 'Отключить Authenticator'; }
         if (setup) setup.hidden = true;
         if (disable) disable.hidden = true;
