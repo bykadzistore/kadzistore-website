@@ -189,6 +189,7 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
   <div class="field"><label>Раздел каталога</label><div class="dropdown glass-dropdown"><input id="pSection" type="text" readonly placeholder="Выбери раздел"><div class="dropdown-menu"></div></div></div><div class="field"><label>Подраздел</label><div class="dropdown glass-dropdown"><input id="pSubcategory" type="text" readonly placeholder="Выбери подраздел"><div class="dropdown-menu"></div></div></div>
   <div class="field"><label>Платформа</label><select id="pPlatform"><option value="Android">Android</option><option value="iOS">iOS</option><option value="PC">PC</option></select></div>
   <div class="field"><label>Ссылка на изображение (HTTPS)</label><input id="pImage" type="url" placeholder="https://..."></div>
+  <div class="field"><label>Инструкция к выдаче (Google Drive, необязательно)</label><input id="pDeliveryInstruction" type="url" placeholder="https://drive.google.com/file/d/.../view"><div class="muted">Ссылка будет показана покупателю в заказе после выдачи ключа или товара. В Google Drive включи доступ «Все, у кого есть ссылка».</div></div>
   <div class="field"><label>Порядок сортировки</label><input id="pSort" type="text" inputmode="numeric" value="0"></div>
   <div class="field"><label>Тарифы и обычные цены (Название | дни | цена ₽ | on/off)</label><input id="pPlans" type="text" placeholder="1 день | 1 | 255 | on; 7 дней | 7 | 1440 | on"></div>
   <div class="field"><label>Скидочные цены ₽ (в том же порядке через ;)</label><input id="pDiscounts" type="text" inputmode="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="233; ; "><div class="muted">Оставь поле пустым, чтобы скидок не было. Для отдельных тарифов используй пустые позиции, например: 233; ; 1200. В магазине старая цена будет зачёркнута, рядом появится новая цена и процент скидки. Скидка не активируется, если новая цена не ниже обычной.</div></div>
@@ -498,7 +499,7 @@ window.__kdsWebReady.then(async user=>{
    gate.style.display='none';
    if(!window.__kdsAdminAppLoaded){
     window.__kdsAdminAppLoaded=true;
-    const app=document.createElement('script');app.src='/admin-app.js?v=20261204-v19-admin-mfa';
+    const app=document.createElement('script');app.src='/admin-app.js?v=20261204-v20-product-guides';
     app.onload=()=>{const ui=document.createElement('script');ui.src='/admin-ui.js?v=20261204-v19-admin-mfa';document.body.appendChild(ui);};
     app.onerror=()=>{window.__kdsAdminAppLoaded=false;document.body.classList.add('kds-admin-locked');gate.style.display='grid';mfaBox.hidden=false;mfaStatus.textContent='Не удалось загрузить интерфейс. Обнови страницу.';};
     document.body.appendChild(app);
