@@ -1916,12 +1916,11 @@ async function loadPublicStats(force=false){
  }finally{if(timeout)clearTimeout(timeout);kdsPublicStatsBusy=false;}
 }
 window.kdsLoadPublicStats=loadPublicStats;
-loadPublicStats(true);
 function kdsIsStatsHomeActive(){return $("home")?.classList.contains("active")===true||($("market")?.classList.contains("active")===true&&$("kdsMarketHome")?.classList.contains("active")===true);}
-// Refresh platform statistics on the public home and marketplace home.
+// Platform statistics are intentionally deferred until the store menu is ready.
+// The startup warm-up below loads them once; navigation/visibility refreshes stay intact.
 setInterval(()=>{if(kdsIsStatsHomeActive()&&!document.hidden)loadPublicStats();},2*60*1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&kdsIsStatsHomeActive())loadPublicStats();});
-window.addEventListener("load",()=>{requestAnimationFrame(()=>loadPublicStats(true));},{once:true});
 async function refreshPublicStoreSnapshot(){
  try{
   const d=await api("GET",null,null,null,{skipWebReady:true,cache:"no-store"});
@@ -2141,9 +2140,10 @@ async function finishKdsBoot(){
   const bootMessage=$("kdsBootMessage");
   if(bootMessage)bootMessage.innerHTML="Проверяем профиль <span>загружаем защищённые данные аккаунта</span>";
 
-  // Public catalogue can load in parallel, but it cannot release the menu for
-  // an authenticated visitor before the private profile payload is ready.
-  const earlyPublicPromise=window.__kdsWebMode===true?refreshPublicStoreSnapshot():null;
+  // Resolve website session, MFA/profile and legal state before starting any
+  // store catalogue request. Authenticated visitors load the private bootstrap
+  // only; guests load the public snapshot. This avoids downloading the same
+  // catalogue twice during startup and keeps the menu behind the profile gate.
   if(window.__kdsWebReady){
     try{await window.__kdsWebReady;}catch(error){console.warn("KADZI web session warm-up:",error?.message||error);}
   }
@@ -2157,7 +2157,7 @@ async function finishKdsBoot(){
     ?"Подготавливаем меню <span>обновляем профиль, баланс и данные аккаунта</span>"
     :"Подготавливаем витрину <span>загружаем публичный каталог</span>";
 
-  const storePromise=authenticated?refresh():(earlyPublicPromise?earlyPublicPromise.then(ok=>ok===true?true:refresh()):refresh());
+  const storePromise=authenticated?refresh():refreshPublicStoreSnapshot().then(ok=>ok===true?true:refresh());
   let storeReady=false;
   try{storeReady=await storePromise===true;}catch(error){console.warn("KADZI store bootstrap failed:",error?.message||error);}
   // Currency conversion is optional display data. It must never hold the profile/menu gate.
@@ -2192,12 +2192,13 @@ async function finishKdsBoot(){
 $("kdsBootRetry").onclick=async()=>{
   const retry=$("kdsBootRetry");retry.disabled=true;retry.textContent="Загружаем...";
   hasCachedCatalog=hydrateStoreCatalogCache();
-  const marketRetry=typeof window.__kdsMarketplaceReloadStartup==="function"?window.__kdsMarketplaceReloadStartup():window.__kdsMarketplaceStartupPromise||Promise.resolve();
-  const earlyPublic=window.__kdsWebMode===true?refreshPublicStoreSnapshot():null;
   if(window.__kdsWebReady){try{await window.__kdsWebReady;}catch(_){}}
   const authReady=window.__kdsWebMode!==true||(window.__kdsWebAuthenticated===true&&window.__kdsWebLegalAccepted===true);
+  // Preserve marketplace retry initialization, but do not start it before the
+  // website session/profile gate has resolved.
+  const marketRetry=typeof window.__kdsMarketplaceReloadStartup==="function"?window.__kdsMarketplaceReloadStartup():window.__kdsMarketplaceStartupPromise||Promise.resolve();
   let storeReady=false;
-  try{storeReady=await (authReady?refresh():(earlyPublic?earlyPublic.then(ok=>ok===true?true:refresh()):refresh()))===true;}catch(error){console.warn("KADZI retry bootstrap failed:",error?.message||error);}
+  try{storeReady=await (authReady?refresh():refreshPublicStoreSnapshot().then(ok=>ok===true?true:refresh()))===true;}catch(error){console.warn("KADZI retry bootstrap failed:",error?.message||error);}
   Promise.resolve().then(prepareCurrency).catch(error=>console.warn("KADZI currency warm-up:",error?.message||error));
   const ok=storeReady;
   const privacyPending=window.kdsDevicePrivacyPending===true;
