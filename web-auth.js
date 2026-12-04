@@ -235,9 +235,14 @@
   window.kdsSupabase = client;
 
   async function fetchProfile() {
-    const { data, error } = await client.rpc('kds_auth_get_profile');
-    if (error) throw new Error(error.message || 'Не удалось загрузить профиль KADZI.');
-    return data;
+    const started = performance.now();
+    try {
+      const { data, error } = await client.rpc('kds_auth_get_profile');
+      if (error) throw new Error(error.message || 'Не удалось загрузить профиль KADZI.');
+      return data;
+    } finally {
+      window.kdsPerfMark?.('auth-profile-rpc', performance.now() - started);
+    }
   }
   async function refreshWebAdminStatus() {
     window.__kdsWebIsAdmin = false;

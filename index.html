@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- KADZI STORE V45: guest marketplace idle-prefetch, precise startup metrics and backend catalog cache -->
 <!-- KADZI STORE V40: profile-gated menu startup and verified account readiness -->
 <!-- KADZI STORE V35: private section warm-up, cached order navigation and non-blocking public stats -->
 <!-- KADZI STORE V33: chat warm-cache, faster detail reuse and prioritized image delivery -->
@@ -41,7 +42,7 @@
 <meta name="twitter:title" content="Kadzi Store">
 <meta name="twitter:description" content="Kadzi Store — официальный игровой магазин и P2P-маркетплейс. Валюта, донат, аккаунты и игровые ценности напрямую от продавцов и площадки.">
 <meta name="twitter:image" content="https://kadzistore.com/og-image.jpg?v=20261202">
-<script src="/kds-performance.js?v=20261204-v42" defer></script>
+<script src="/kds-performance.js?v=20261205-v45" defer></script>
 <script>document.documentElement.classList.add("kds-web-pending");window.__kdsBootStartedAt=performance.now();window.__kdsStartupHoldBoot=true;</script>
 <style id="kds-web-preauth-style">html.kds-web-pending #kdsBoot{display:grid!important}html.kds-web-pending #gate{display:none!important}html.kds-web-pending body{overflow:hidden}
 /* V20 marketplace listing styles are appended after all legacy styles at the end of this document. */
@@ -1650,7 +1651,7 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
 @media(min-width:700px){#support{max-width:760px;margin:0 auto}.kds-support-home{grid-template-columns:repeat(2,minmax(0,1fr))}.kds-support-thread{max-height:520px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/web-auth.js?v=20261204-v42"></script>
+<script src="/web-auth.js?v=20261205-v45"></script>
 <script>
 (()=>{
 const tg=window.Telegram?.WebApp;
@@ -1923,7 +1924,9 @@ setInterval(()=>{if(kdsIsStatsHomeActive()&&!document.hidden)loadPublicStats();}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&kdsIsStatsHomeActive())loadPublicStats();});
 async function refreshPublicStoreSnapshot(){
  try{
+  const publicStoreApiStarted=performance.now();
   const d=await api("GET",null,null,null,{skipWebReady:true,cache:"no-store"});
+  window.kdsPerfMark?.("store-api",performance.now()-publicStoreApiStarted);
   if(Array.isArray(d.products)){state.products=d.products;rebuildStoreProductIndex();}
   if(Array.isArray(d.games))state.games=d.games;
   if(Array.isArray(d.categories))state.categories=d.categories;
@@ -2183,9 +2186,16 @@ async function finishKdsBoot(){
   await keepBootVisibleForMinimum();
   hideKdsBoot();
   scheduleKdsPublicStatsWarmup();
-  if(window.__kdsWebMode===true&&authenticated){
-    const warm=()=>window.kdsWarmMarketplaceForVisit?.();
-    if("requestIdleCallback"in window)window.requestIdleCallback(warm,{timeout:2200});else setTimeout(warm,1400);
+  if(window.__kdsWebMode===true){
+    if(authenticated){
+      const warm=()=>window.kdsWarmMarketplaceForVisit?.();
+      if("requestIdleCallback"in window)window.requestIdleCallback(warm,{timeout:2200});else setTimeout(warm,1400);
+    }else{
+      // Guests can fetch only the public marketplace catalogue. Warm it after
+      // the store is ready so opening Marketplace does not wait for its first API call.
+      const warmPublic=()=>window.kdsWarmPublicMarketplaceForVisit?.();
+      if("requestIdleCallback"in window)window.requestIdleCallback(warmPublic,{timeout:2400});else setTimeout(warmPublic,1600);
+    }
   }
   return true;
 }
@@ -2253,6 +2263,7 @@ async function preloadPublicMarketplaceBootstrap(){
  publicMarketplacePreloadPromise=(async()=>{const started=performance.now();try{const d=await api('GET',null,'bootstrap',{}, {skipWebReady:true,cache:'no-store'});window.kdsPerfMark?.('market-bootstrap',performance.now()-started);m.games=d.games||m.games;m.categories=d.categories||m.categories;m.top=d.top_game_ids||m.top;savePublicMarketplaceCache(d);if($('kdsMarketGameList')){fillSelects();renderAlphabet();renderGames();prefetchTopMarketGames();}return d;}catch(error){console.warn('KADZI early marketplace catalogue:',error?.message||error);return null;}})();
  return publicMarketplacePreloadPromise;
 }
+window.kdsWarmPublicMarketplaceForVisit=preloadPublicMarketplaceBootstrap;
 hydratePublicMarketplaceCache();
 
 function marketPerfSave(kind,ms,source){try{const data=JSON.parse(localStorage.getItem("kds_market_perf")||"{}");data[kind]={ms:Math.round(ms),at:Date.now(),source:source||"Supabase"};localStorage.setItem("kds_market_perf",JSON.stringify(data));const perf=document.getElementById("marketPerfInfo");if(perf)perf.textContent=marketPerfSummary();}catch(_){}}
@@ -3103,7 +3114,7 @@ function renderNicknameSettings(){
  if(badge)badge.textContent="Неизменяемый";
  const profileName=$("profileName");if(profileName&&current)profileName.textContent=current;
 }
-async function bootstrap(){if(m.loaded)return;if(m.bootstrapPromise)return m.bootstrapPromise;m.loading=true;const run=(async()=>{try{const guest=window.__kdsWebMode===true&&(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted);const d=guest&&m.publicBootstrapData?m.publicBootstrapData:await api('GET',null,'bootstrap');if(guest){m.user=null;m.profile=null;m.isAdmin=false;m.games=d.games||[];m.categories=d.categories||[];m.top=d.top_game_ids||[];m.loaded=true;fillSelects();renderAlphabet();renderGames();prefetchTopMarketGames();return d;}m.user=d.user;m.isAdmin=d.is_admin===true;notifyStoreBalance();m.profile=d.profile;renderNicknameSettings();m.games=d.games||[];m.categories=d.categories||[];m.top=d.top_game_ids||[];savePublicMarketplaceCache(d);$('kdsSellSellerNicknameWrap').hidden=!!m.profile;if(!m.profile){const autoNick=defaultMarketplaceNickname();const field=$('kdsSellSellerNickname');if(field&&autoNick)field.value=autoNick;if(!autoNick){throw new Error('Сначала выбери никнейм KADZI при регистрации.');}try{const saved=await api('POST',{action:'save_profile',seller_nickname:autoNick},'');m.profile=saved.profile;renderNicknameSettings();$('kdsSellSellerNicknameWrap').hidden=true;}catch(profileError){console.warn('KADZI profile initialization:',profileError);toast(profileError.message||'Не удалось создать профиль. Повтори попытку.');throw profileError;}}$('kdsSellSellerNicknameWrap').hidden=!!m.profile;m.loaded=true;startPresence();fillSelects();renderAlphabet();renderGames();prefetchTopMarketGames();scheduleMarketplaceSectionWarmup();const w=$('kdsMarketWallet');if(w)w.innerHTML='<div class="kds-market-wallet-main"><small>Общий баланс</small><b>'+rub(Number(m.user.balance_rub||0)+Number(m.user.frozen_balance_rub||0))+'</b></div><div class="kds-market-wallet-breakdown"><span>Доступно <b>'+rub(m.user.balance_rub)+'</b></span><span>Пополнения <b>'+rub(m.user.topup_balance_rub)+'</b></span><span>Заработок <b>'+rub(m.user.earnings_balance_rub)+'</b></span><span>На удержании <b>'+rub(m.user.frozen_balance_rub)+'</b></span></div>';const fw=$('kdsMarketFinanceBalance');if(fw)renderFinance();}catch(e){toast(e.message);throw e;}finally{m.loading=false;}})();m.bootstrapPromise=run;try{return await run;}finally{if(m.bootstrapPromise===run)m.bootstrapPromise=null;}}
+async function bootstrap(){if(m.loaded)return;if(m.bootstrapPromise)return m.bootstrapPromise;m.loading=true;const run=(async()=>{try{const guest=window.__kdsWebMode===true&&(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted);const cachedGuestData=guest?m.publicBootstrapData:null;const pendingGuestData=guest&&!cachedGuestData&&publicMarketplacePreloadPromise?await publicMarketplacePreloadPromise:null;const d=cachedGuestData||pendingGuestData||await api('GET',null,'bootstrap');if(guest){m.user=null;m.profile=null;m.isAdmin=false;m.games=d.games||[];m.categories=d.categories||[];m.top=d.top_game_ids||[];m.loaded=true;fillSelects();renderAlphabet();renderGames();prefetchTopMarketGames();return d;}m.user=d.user;m.isAdmin=d.is_admin===true;notifyStoreBalance();m.profile=d.profile;renderNicknameSettings();m.games=d.games||[];m.categories=d.categories||[];m.top=d.top_game_ids||[];savePublicMarketplaceCache(d);$('kdsSellSellerNicknameWrap').hidden=!!m.profile;if(!m.profile){const autoNick=defaultMarketplaceNickname();const field=$('kdsSellSellerNickname');if(field&&autoNick)field.value=autoNick;if(!autoNick){throw new Error('Сначала выбери никнейм KADZI при регистрации.');}try{const saved=await api('POST',{action:'save_profile',seller_nickname:autoNick},'');m.profile=saved.profile;renderNicknameSettings();$('kdsSellSellerNicknameWrap').hidden=true;}catch(profileError){console.warn('KADZI profile initialization:',profileError);toast(profileError.message||'Не удалось создать профиль. Повтори попытку.');throw profileError;}}$('kdsSellSellerNicknameWrap').hidden=!!m.profile;m.loaded=true;startPresence();fillSelects();renderAlphabet();renderGames();prefetchTopMarketGames();scheduleMarketplaceSectionWarmup();const w=$('kdsMarketWallet');if(w)w.innerHTML='<div class="kds-market-wallet-main"><small>Общий баланс</small><b>'+rub(Number(m.user.balance_rub||0)+Number(m.user.frozen_balance_rub||0))+'</b></div><div class="kds-market-wallet-breakdown"><span>Доступно <b>'+rub(m.user.balance_rub)+'</b></span><span>Пополнения <b>'+rub(m.user.topup_balance_rub)+'</b></span><span>Заработок <b>'+rub(m.user.earnings_balance_rub)+'</b></span><span>На удержании <b>'+rub(m.user.frozen_balance_rub)+'</b></span></div>';const fw=$('kdsMarketFinanceBalance');if(fw)renderFinance();}catch(e){toast(e.message);throw e;}finally{m.loading=false;}})();m.bootstrapPromise=run;try{return await run;}finally{if(m.bootstrapPromise===run)m.bootstrapPromise=null;}}
 function refreshGlassFilter(id){const select=$(id),wrap=select?.parentElement?.querySelector('.kds-filter-glass');if(!select||!wrap)return;const trigger=wrap.querySelector('.kds-glass-select-trigger'),popover=wrap.querySelector('.kds-glass-select-popover'),chosen=select.options[select.selectedIndex];trigger.querySelector('span').textContent=chosen?.textContent||'Выбрать';popover.innerHTML=Array.from(select.options).map(o=>`<button type="button" class="kds-glass-option${o.value===select.value?' active':''}" data-filter-value="${esc(o.value)}">${esc(o.textContent)}</button>`).join('');}
 function setupGlassFilter(id){const select=$(id);if(!select||select.parentElement?.querySelector('.kds-filter-glass'))return;const wrap=document.createElement('div');wrap.className='kds-glass-select kds-filter-glass';const trigger=document.createElement('button');trigger.type='button';trigger.className='kds-glass-select-trigger';trigger.innerHTML='<span></span><b>⌄</b>';const pop=document.createElement('div');pop.className='kds-glass-select-popover';pop.hidden=true;wrap.append(trigger,pop);select.insertAdjacentElement('afterend',wrap);select.style.display='none';trigger.addEventListener('click',()=>{if(window.kdsOpenFullscreenSelect)window.kdsOpenFullscreenSelect(select,select.closest('label')?.querySelector('span')?.textContent||select.id);});pop.addEventListener('click',e=>{const option=e.target.closest('[data-filter-value]');if(!option)return;select.value=option.dataset.filterValue;select.dispatchEvent(new Event('change',{bubbles:true}));pop.hidden=true;trigger.setAttribute('aria-expanded','false');refreshGlassFilter(id);});document.addEventListener('click',e=>{if(!wrap.contains(e.target)){pop.hidden=true;trigger.setAttribute('aria-expanded','false');}});refreshGlassFilter(id);}
 async function openProfileCatalog(gameId,categoryId){const game=m.games.find(g=>g.id===gameId);if(!game)return toast('Категория не найдена в каталоге.');m.gameId=gameId;m.categoryId=categoryId||'';updateStandoffBuyerFilters();bindMetaDropdowns($('kdsStandoffBuyerFilters'));goPage('market');showView('game');renderBanner(game);renderCategories();await loadListings();}
