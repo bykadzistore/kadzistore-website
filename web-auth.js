@@ -47,6 +47,8 @@
   window.__kdsWebAuthenticated = false;
   window.__kdsWebLegalAccepted = false;
   window.__kdsWebIsAdmin = false;
+  window.__kdsWebAdminReady = Promise.resolve(false);
+  window.__kdsMfaSettingsReady = Promise.resolve();
 
   // The store UI still uses a small Telegram WebApp compatibility surface for links/layout only.
   // No Telegram identity or initData is used for website registration, login, or API access.
@@ -69,8 +71,11 @@
     statusNode.textContent = message || '';
     statusNode.style.color = error ? '#ff8798' : '#aab2c1';
   };
-  const hideBoot = () => { if (boot) boot.hidden = true; };
+  const hideBoot = () => { if (window.__kdsStartupHoldBoot === true) return; if (boot) boot.hidden = true; };
   const showGate = (message = 'Войди или создай аккаунт KADZI STORE.') => {
+    // Auth/profile could not be completed: release the startup cover and show
+    // the login/recovery gate instead of leaving the visitor on a spinner.
+    window.__kdsStartupHoldBoot = false;
     if (!session?.access_token) { window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false; }
     const legalOverlay = getLegalOverlay();
     if (legalOverlay) { legalOverlay.hidden = true; legalOverlay.style.display = 'none'; }
@@ -81,6 +86,7 @@
     hideBoot();
   };
   const hideGate = () => {
+    window.__kdsStartupHoldBoot = false;
     if (gate) { gate.hidden = true; gate.style.display = 'none'; }
     document.body.classList.remove('kds-auth-dialog-open');
     if (app) app.style.display = 'block';
@@ -575,10 +581,25 @@
     }
     window.__kdsWebAuthenticated = true;
     window.__kdsWebLegalAccepted = true;
-    await refreshWebAdminStatus();
     if (accountPasswordCard) accountPasswordCard.hidden = false;
     refreshPasswordMethods();
-    await refreshMfaSettings();
+
+    // Keep only security-critical checks (session assurance, profile and legal state)
+    // on the menu path. Admin discovery and the settings card are not prerequisites
+    // for browsing the store and used to add another slow auth/me round trip.
+    window.__kdsWebAdminReady = new Promise(resolve => {
+      const run = () => refreshWebAdminStatus().then(value => {
+        window.dispatchEvent(new CustomEvent('kds:web-admin-ready', { detail: { isAdmin: value === true } }));
+        resolve(value === true);
+      }).catch(() => resolve(false));
+      if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 1800 });
+      else window.setTimeout(run, 900);
+    });
+    window.__kdsMfaSettingsReady = new Promise(resolve => {
+      const run = () => Promise.resolve(refreshMfaSettings()).catch(() => {}).finally(resolve);
+      if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 2400 });
+      else window.setTimeout(run, 1400);
+    });
     showApp();
     addLogoutButton();
     return profile;
@@ -998,7 +1019,7 @@
     if (event === 'SIGNED_OUT') {
       session = null; profile = null;
       window.__kdsAuthSession = null; window.__kdsAuthProfile = null;
-      window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false; window.__kdsWebIsAdmin = false;
+      window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false; window.__kdsWebIsAdmin = false; window.__kdsWebAdminReady = Promise.resolve(false);
       if (accountPasswordCard) accountPasswordCard.hidden = true;
       const mfaCard = document.getElementById('kdsAccountMfaCard'); if (mfaCard) mfaCard.hidden = true;
       const mfaStep = document.getElementById('kdsMfaLoginStep'); if (mfaStep) mfaStep.hidden = true;
