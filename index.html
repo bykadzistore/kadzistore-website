@@ -1761,7 +1761,21 @@ const STORE_CATALOG_CACHE_KEY="kds_store_catalog_cache_v3";
 function hydrateStoreCatalogCache(){try{const cached=JSON.parse(localStorage.getItem(STORE_CATALOG_CACHE_KEY)||"null");if(!cached||!cached.at||Date.now()-cached.at>15*60*1000)return false;state.products=asArray(cached.products);state.games=asArray(cached.games);state.categories=asArray(cached.categories);state.announcements=asArray(cached.announcements);renderProducts();renderAnnouncements();return state.products.length>0||state.games.length>0;}catch(e){return false}}
 function saveStoreCatalogCache(){try{localStorage.setItem(STORE_CATALOG_CACHE_KEY,JSON.stringify({at:Date.now(),products:state.products,games:state.games,categories:state.categories,announcements:state.announcements}));}catch(e){console.warn("KADZI catalog cache unavailable:",e?.message||e)}}
 let kdsPublicStatsBusy=false;
-async function loadPublicStats(){const box=$("kdsPublicStats");if(kdsPublicStatsBusy)return;if(box)box.hidden=false;kdsPublicStatsBusy=true;try{const r=await fetch("https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-public-stats",{method:"GET",headers:{apikey:"sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P",Accept:"application/json"},cache:"no-store"});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.error||"HTTP_"+r.status);const stats=d.stats||d;if(box&&["users","sales","products","withdrawals"].every(k=>Number.isFinite(Number(stats[k])))){const fmt=n=>Math.max(0,Number(n)).toLocaleString("ru-RU");$("kdsStatUsers").textContent=fmt(stats.users);$("kdsStatSales").textContent=fmt(stats.sales);$("kdsStatProducts").textContent=fmt(stats.products);$("kdsStatWithdrawals").textContent=fmt(stats.withdrawals);box.hidden=false;}const rubFmt=n=>Number(n||0).toLocaleString("ru-RU",{minimumFractionDigits:0,maximumFractionDigits:2})+" ₽";if($("kdsHomeMediaPaid"))$("kdsHomeMediaPaid").textContent=rubFmt(stats.media_paid);}catch(e){console.warn("KADZI public stats unavailable:",e.message);}finally{kdsPublicStatsBusy=false;}}
+async function loadPublicStats(){
+ const box=$("kdsPublicStats");if(kdsPublicStatsBusy)return;if(box)box.hidden=false;kdsPublicStatsBusy=true;
+ try{
+  const r=await fetch("https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-public-stats",{method:"GET",headers:{apikey:"sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P",Accept:"application/json"},cache:"no-store",credentials:"omit"});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"HTTP_"+r.status);
+  const stats=d?.stats&&typeof d.stats==="object"?d.stats:d;
+  const pick=(...keys)=>{for(const k of keys){const v=stats?.[k];if(v!==undefined&&v!==null&&v!==""&&Number.isFinite(Number(v)))return Number(v);}return null;};
+  const fields=[["kdsStatUsers",pick("users","users_count","total_users")],["kdsStatSales",pick("sales","sales_count","completed_sales")],["kdsStatProducts",pick("products","products_count","active_products")],["kdsStatWithdrawals",pick("withdrawals","withdrawals_count","withdrawal_count")]];
+  let updated=0;for(const [id,value] of fields){const el=$(id);if(el&&value!==null){el.textContent=Math.max(0,value).toLocaleString("ru-RU");updated++;}}
+  if(box){box.hidden=false;box.dataset.statsState=updated===4?"loaded":updated?"partial":"empty";}
+  const mediaPaid=pick("media_paid","mediaPaid");if($("kdsHomeMediaPaid")&&mediaPaid!==null)$("kdsHomeMediaPaid").textContent=mediaPaid.toLocaleString("ru-RU",{minimumFractionDigits:0,maximumFractionDigits:2})+" ₽";
+ }catch(e){console.warn("KADZI public stats unavailable:",e?.message||e);if(box){box.hidden=false;box.dataset.statsState="error";}}
+ finally{kdsPublicStatsBusy=false;}
+}
+loadPublicStats();
 function kdsIsStatsHomeActive(){return $("home")?.classList.contains("active")===true||($("market")?.classList.contains("active")===true&&$("kdsMarketHome")?.classList.contains("active")===true);}
 // Refresh platform statistics on the public home and marketplace home.
 setInterval(()=>{if(kdsIsStatsHomeActive()&&!document.hidden)loadPublicStats();},2*60*1000);
