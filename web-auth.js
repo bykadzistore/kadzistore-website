@@ -650,7 +650,7 @@
     const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
     if (!headers.has('apikey')) headers.set('apikey', SUPABASE_KEY);
     headers.delete('X-Telegram-Init-Data');
-    if (authenticated) headers.set('Authorization', `Bearer ${session.access_token}`);
+    if (authenticated && !isPublicStats) headers.set('Authorization', `Bearer ${session.access_token}`);
     else headers.delete('Authorization');
     let response = await nativeFetch(input, { ...init, headers });
     if (!authenticated) return response;
