@@ -1615,7 +1615,7 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
 @media(min-width:700px){#support{max-width:760px;margin:0 auto}.kds-support-home{grid-template-columns:repeat(2,minmax(0,1fr))}.kds-support-thread{max-height:520px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/web-auth.js?v=20261203-v12-mfa-button-feedback"></script>
+<script src="/web-auth.js?v=20261204-v26-tma-site-auth-patch1"></script>
 <script>
 (()=>{
 const tg=window.Telegram?.WebApp;
@@ -1761,7 +1761,7 @@ const STORE_CATALOG_CACHE_KEY="kds_store_catalog_cache_v3";
 function hydrateStoreCatalogCache(){try{const cached=JSON.parse(localStorage.getItem(STORE_CATALOG_CACHE_KEY)||"null");if(!cached||!cached.at||Date.now()-cached.at>15*60*1000)return false;state.products=asArray(cached.products);state.games=asArray(cached.games);state.categories=asArray(cached.categories);state.announcements=asArray(cached.announcements);renderProducts();renderAnnouncements();return state.products.length>0||state.games.length>0;}catch(e){return false}}
 function saveStoreCatalogCache(){try{localStorage.setItem(STORE_CATALOG_CACHE_KEY,JSON.stringify({at:Date.now(),products:state.products,games:state.games,categories:state.categories,announcements:state.announcements}));}catch(e){console.warn("KADZI catalog cache unavailable:",e?.message||e)}}
 let kdsPublicStatsBusy=false;
-async function loadPublicStats(){const box=$("kdsPublicStats");if(kdsPublicStatsBusy)return;if(box)box.hidden=false;kdsPublicStatsBusy=true;try{const r=await fetch("/api/public/stats",{method:"GET",headers:{apikey:"sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P",Accept:"application/json"},cache:"no-store"});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.error||"HTTP_"+r.status);const stats=d.stats||d;if(box&&["users","sales","products","withdrawals"].every(k=>Number.isFinite(Number(stats[k])))){const fmt=n=>Math.max(0,Number(n)).toLocaleString("ru-RU");$("kdsStatUsers").textContent=fmt(stats.users);$("kdsStatSales").textContent=fmt(stats.sales);$("kdsStatProducts").textContent=fmt(stats.products);$("kdsStatWithdrawals").textContent=fmt(stats.withdrawals);box.hidden=false;}const rubFmt=n=>Number(n||0).toLocaleString("ru-RU",{minimumFractionDigits:0,maximumFractionDigits:2})+" ₽";if($("kdsHomeMediaPaid"))$("kdsHomeMediaPaid").textContent=rubFmt(stats.media_paid);}catch(e){console.warn("KADZI public stats unavailable:",e.message);}finally{kdsPublicStatsBusy=false;}}
+async function loadPublicStats(){const box=$("kdsPublicStats");if(kdsPublicStatsBusy)return;if(box)box.hidden=false;kdsPublicStatsBusy=true;try{const r=await fetch("https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-public-stats",{method:"GET",headers:{apikey:"sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P",Accept:"application/json"},cache:"no-store"});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.error||"HTTP_"+r.status);const stats=d.stats||d;if(box&&["users","sales","products","withdrawals"].every(k=>Number.isFinite(Number(stats[k])))){const fmt=n=>Math.max(0,Number(n)).toLocaleString("ru-RU");$("kdsStatUsers").textContent=fmt(stats.users);$("kdsStatSales").textContent=fmt(stats.sales);$("kdsStatProducts").textContent=fmt(stats.products);$("kdsStatWithdrawals").textContent=fmt(stats.withdrawals);box.hidden=false;}const rubFmt=n=>Number(n||0).toLocaleString("ru-RU",{minimumFractionDigits:0,maximumFractionDigits:2})+" ₽";if($("kdsHomeMediaPaid"))$("kdsHomeMediaPaid").textContent=rubFmt(stats.media_paid);}catch(e){console.warn("KADZI public stats unavailable:",e.message);}finally{kdsPublicStatsBusy=false;}}
 function kdsIsStatsHomeActive(){return $("home")?.classList.contains("active")===true||($("market")?.classList.contains("active")===true&&$("kdsMarketHome")?.classList.contains("active")===true);}
 // Refresh platform statistics on the public home and marketplace home.
 setInterval(()=>{if(kdsIsStatsHomeActive()&&!document.hidden)loadPublicStats();},2*60*1000);
@@ -2110,32 +2110,6 @@ function lotCard(l){
   </div>
  </article>`;
 }
-function hydrateMarketplaceCardImages(pageRows){
- const boxes=()=>Array.from(document.querySelectorAll('#kdsMarketLots [data-listing-media]'));
- const mains=()=>Array.from(document.querySelectorAll('#kdsMarketLots [data-listing-main]'));
- for(const listing of pageRows){
-  const box=boxes().find(node=>node.dataset.listingMedia===String(listing.id));
-  const main=mains().find(node=>node.dataset.listingMain===String(listing.id));
-  if(!main||main.dataset.imageRequested==='1')continue;
-  if(box?.querySelector('img'))continue;
-  main.dataset.imageRequested='1';
-  fetchListingDetailCached(listing.id).then(detail=>{
-   const image=(detail.images||[]).find(item=>typeof item?.image_url==='string'&&/^https?:\/\//i.test(item.image_url));
-   if(!image)return;
-   const currentMain=mains().find(node=>node.dataset.listingMain===String(listing.id));
-   if(!currentMain)return;
-   let target=boxes().find(node=>node.dataset.listingMedia===String(listing.id));
-   if(!target){
-    target=document.createElement('div');target.className='kds-market-lot-v20-media';target.dataset.listingMedia=String(listing.id);
-    currentMain.classList.add('has-media');currentMain.prepend(target);
-   }
-   if(target.querySelector('img'))return;
-   const img=document.createElement('img');img.src=image.image_url;img.alt=String(listing.title||'Фото товара');img.loading='lazy';img.decoding='async';
-   img.onerror=()=>{target.remove();currentMain.classList.remove('has-media');};target.replaceChildren(img);
-  }).catch(error=>console.warn('KADZI marketplace preview image:',error?.message||error));
- }
-}
-
 const BLACK_RUSSIA_SERVERS=["№01 Red", "№02 Green", "№03 Blue", "№04 Yellow", "№05 Orange", "№06 Purple", "№07 Lime", "№08 Pink", "№09 Cherry", "№10 Black", "№11 Indigo", "№12 White", "№13 Magenta", "№14 Crimson", "№15 Gold", "№16 Azure", "№17 Platinum", "№18 Aqua", "№19 Gray", "№20 Ice", "№21 Chilli", "№22 Choco", "№23 Moscow", "№24 SPB", "№25 UFA", "№26 Sochi", "№27 Kazan", "№28 Samara", "№29 Rostov", "№30 Anapa", "№31 EKB", "№32 Krasnodar", "№33 Arzamas", "№34 Novosibirsk", "№35 Grozny", "№36 Saratov", "№37 Omsk", "№38 Irkutsk", "№39 Volgograd", "№40 Voronezh", "№41 Belgorod", "№42 Makhachkala", "№43 Vladikavkaz", "№44 Vladivostok", "№45 Kaliningrad", "№46 Chelyabinsk", "№47 Krasnoyarsk", "№48 Cheboksary", "№49 Khabarovsk", "№50 Perm", "№51 Tula", "№52 Ryazan", "№53 Murmansk", "№54 Penza", "№55 Kursk", "№56 Arkhangelsk", "№57 Orenburg", "№58 Kirov", "№59 Kemerovo", "№60 Tyumen", "№61 Tolyatti", "№62 Ivanovo", "№63 Stavropol", "№64 Smolensk", "№65 Pskov", "№66 Bryansk", "№67 Orel", "№68 Yaroslavl", "№69 Barnaul", "№70 Lipetsk", "№71 Ulyanovsk", "№72 Yakutsk", "№73 Tambov", "№74 Bratsk", "№75 Astrakhan", "№76 Chita", "№77 Kostroma", "№78 Vladimir", "№79 Kaluga", "№80 N.Novgorod", "№81 Taganrog", "№82 Vologda", "№83 Tver", "№84 Tomsk", "№85 Izhevsk", "№86 Surgut", "№87 Podolsk", "№88 Magadan", "№89 Cherepovets", "№90 Norilsk", "№91 Astana", "№92 Tashkent", "№x Rio"];
 const BLACK_RUSSIA_META={
  br_virts:{filterOnline:true,filterAuto:false,search:false,fields:[['br_server','Сервер',BLACK_RUSSIA_SERVERS]]},
@@ -2432,7 +2406,7 @@ function renderLots(){
  m.listingsPage=Math.min(Math.max(1,Number(m.listingsPage)||1),totalPages);
  const start=(m.listingsPage-1)*pageSize,pageRows=rows.slice(start,start+pageSize);
  $('kdsMarketLots').innerHTML=pageRows.length?pageRows.map(lotCard).join(''):'<div class="empty">По выбранным фильтрам лоты не найдены</div>';
- if(pageRows.length)hydrateMarketplaceCardImages(pageRows);
+
  const pager=$('kdsMarketPagination');
  if(pager){
   if(totalPages<=1){pager.hidden=true;pager.innerHTML='';}

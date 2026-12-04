@@ -976,9 +976,15 @@
       location.replace(safeNext);
       return;
     }
-    if (!session?.access_token && params.get('kdsAuth') === 'login') {
-      setMode('login');
-      showGate('Войди в аккаунт KADZI STORE через Google или email.');
+    if (!session?.access_token) {
+      const requestedAuth = params.get('kdsAuth');
+      if (requestedAuth === 'login') {
+        setMode('login');
+        showGate('Войди в аккаунт KADZI STORE через Google или email.');
+      } else if (requestedAuth === 'register') {
+        setMode('register');
+        showGate('Создай аккаунт KADZI STORE на сайте.');
+      }
     }
   });
   client.auth.onAuthStateChange((event, nextSession) => {
