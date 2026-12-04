@@ -1760,26 +1760,44 @@ async function loadNotificationPage(offset=0,reset=false){if(notificationLoading
 const STORE_CATALOG_CACHE_KEY="kds_store_catalog_cache_v3";
 function hydrateStoreCatalogCache(){try{const cached=JSON.parse(localStorage.getItem(STORE_CATALOG_CACHE_KEY)||"null");if(!cached||!cached.at||Date.now()-cached.at>15*60*1000)return false;state.products=asArray(cached.products);state.games=asArray(cached.games);state.categories=asArray(cached.categories);state.announcements=asArray(cached.announcements);renderProducts();renderAnnouncements();return state.products.length>0||state.games.length>0;}catch(e){return false}}
 function saveStoreCatalogCache(){try{localStorage.setItem(STORE_CATALOG_CACHE_KEY,JSON.stringify({at:Date.now(),products:state.products,games:state.games,categories:state.categories,announcements:state.announcements}));}catch(e){console.warn("KADZI catalog cache unavailable:",e?.message||e)}}
-let kdsPublicStatsBusy=false;
-async function loadPublicStats(){
- const box=$("kdsPublicStats");if(kdsPublicStatsBusy)return;if(box)box.hidden=false;kdsPublicStatsBusy=true;
+let kdsPublicStatsBusy=false,kdsPublicStatsRetryTimer=0,kdsPublicStatsLastSuccess=0;
+async function loadPublicStats(force=false){
+ const box=$("kdsPublicStats");
+ if(kdsPublicStatsBusy)return false;
+ if(!force&&kdsPublicStatsLastSuccess&&Date.now()-kdsPublicStatsLastSuccess<30000)return true;
+ if(box)box.hidden=false;
+ kdsPublicStatsBusy=true;
+ const controller=typeof AbortController==='function'?new AbortController():null;
+ const timeout=controller?setTimeout(()=>controller.abort(),12000):0;
  try{
-  const r=await fetch("https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-public-stats",{method:"GET",headers:{apikey:"sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P",Accept:"application/json"},cache:"no-store",credentials:"omit"});
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"HTTP_"+r.status);
+  const r=await fetch("https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-public-stats",{method:"GET",headers:{apikey:"sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P",Accept:"application/json"},cache:"no-store",credentials:"omit",signal:controller?.signal});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||"HTTP_"+r.status);
   const stats=d?.stats&&typeof d.stats==="object"?d.stats:d;
   const pick=(...keys)=>{for(const k of keys){const v=stats?.[k];if(v!==undefined&&v!==null&&v!==""&&Number.isFinite(Number(v)))return Number(v);}return null;};
   const fields=[["kdsStatUsers",pick("users","users_count","total_users")],["kdsStatSales",pick("sales","sales_count","completed_sales")],["kdsStatProducts",pick("products","products_count","active_products")],["kdsStatWithdrawals",pick("withdrawals","withdrawals_count","withdrawal_count")]];
-  let updated=0;for(const [id,value] of fields){const el=$(id);if(el&&value!==null){el.textContent=Math.max(0,value).toLocaleString("ru-RU");updated++;}}
-  if(box){box.hidden=false;box.dataset.statsState=updated===4?"loaded":updated?"partial":"empty";}
-  const mediaPaid=pick("media_paid","mediaPaid");if($("kdsHomeMediaPaid")&&mediaPaid!==null)$("kdsHomeMediaPaid").textContent=mediaPaid.toLocaleString("ru-RU",{minimumFractionDigits:0,maximumFractionDigits:2})+" ₽";
- }catch(e){console.warn("KADZI public stats unavailable:",e?.message||e);if(box){box.hidden=false;box.dataset.statsState="error";}}
- finally{kdsPublicStatsBusy=false;}
+  let updated=0;
+  for(const [id,value] of fields){const el=$(id);if(el&&value!==null){el.textContent=Math.max(0,value).toLocaleString("ru-RU");updated++;}}
+  if(box){box.hidden=false;box.dataset.statsState=updated===4?"loaded":updated?"partial":"unavailable";}
+  const mediaPaid=pick("media_paid","mediaPaid");
+  if($("kdsHomeMediaPaid")&&mediaPaid!==null)$("kdsHomeMediaPaid").textContent=mediaPaid.toLocaleString("ru-RU",{minimumFractionDigits:0,maximumFractionDigits:2})+" ₽";
+  if(updated>0)kdsPublicStatsLastSuccess=Date.now();
+  if(updated<4)throw new Error("STATS_FIELDS_MISSING");
+  return true;
+ }catch(e){
+  console.warn("KADZI public stats unavailable:",e?.message||e);
+  if(box){box.hidden=false;box.dataset.statsState="error";}
+  if(!kdsPublicStatsRetryTimer)kdsPublicStatsRetryTimer=setTimeout(()=>{kdsPublicStatsRetryTimer=0;loadPublicStats(true);},5000);
+  return false;
+ }finally{if(timeout)clearTimeout(timeout);kdsPublicStatsBusy=false;}
 }
-loadPublicStats();
+window.kdsLoadPublicStats=loadPublicStats;
+loadPublicStats(true);
 function kdsIsStatsHomeActive(){return $("home")?.classList.contains("active")===true||($("market")?.classList.contains("active")===true&&$("kdsMarketHome")?.classList.contains("active")===true);}
 // Refresh platform statistics on the public home and marketplace home.
 setInterval(()=>{if(kdsIsStatsHomeActive()&&!document.hidden)loadPublicStats();},2*60*1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&kdsIsStatsHomeActive())loadPublicStats();});
+window.addEventListener("load",()=>{requestAnimationFrame(()=>loadPublicStats(true));},{once:true});
 async function refresh(){try{const d=await api("GET");if(d.privacy_update_required){window.kdsDevicePrivacyPending=true;window.kdsShowDevicePrivacyNotice?.();return false;}state.user=d.user&&typeof d.user==="object"?d.user:null;state.products=asArray(d.products);state.orders=asArray(d.orders);state.favorites=asArray(d.favorites);state.announcements=asArray(d.announcements);state.games=asArray(d.games);state.categories=asArray(d.categories);state.notifications=asArray(d.notifications);state.unread_count=Number(d.unread_count??state.notifications.filter(n=>!n.read_at).length);state.notification_settings=d.notification_settings&&typeof d.notification_settings==="object"?d.notification_settings:{};saveStoreCatalogCache();renderUser();renderProducts();renderFavorites();renderOrders();renderAnnouncements();renderNotifications();return true}catch(e){console.error("KADZI STORE startup error:",e);toast(e.message||"Не удалось загрузить магазин");return false}}
 window.kdsRefreshAfterDevicePrivacy=async()=>{const ok=await refresh();if(ok){await keepBootVisibleForMinimum();hideKdsBoot();}return ok;};
 let buyInFlight=false;
