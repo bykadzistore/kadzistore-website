@@ -1,7 +1,8 @@
 (()=>{
  const groups=[
   {id:'orders',label:'Заказы',items:[['ordersSection','Заказы']]},
-  {id:'shop',label:'Магазин',items:[['productsSection','Товары'],['gamesSection','Игры и категории'],['announcementsSection','Объявления'],['supplierSection','KDSbot'],['KDSoxideSection','KDSoxide']]},
+  {id:'shop',label:'Магазин',items:[['productsSection','Товары'],['gamesSection','Игры и категории'],['supplierSection','KDSbot'],['KDSoxideSection','KDSoxide']]},
+  {id:'news',label:'Новости',items:[['announcementsSection','Объявления на главной']]},
   {id:'market',label:'Маркет',items:[['marketplaceSection','Маркетплейс'],['mediaPartnersSection','Медиа-партнёры']]},
   {id:'support',label:'Поддержка',items:[['supportSection','Обращения пользователей']]},
   {id:'users',label:'Пользователи',items:[['sanctionsSection','Связанные аккаунты и модерация']]},
