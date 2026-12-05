@@ -1,4 +1,4 @@
-/* KADZI STORE V45 - bounded, screen-aware diagnostics with separated API and total startup timings.
+/* KADZI STORE V46 - bounded, screen-aware diagnostics with separated API and total startup timings.
  * Enable with ?kdsPerf=1. JS heap is not total tab memory.
  */
 (()=>{
@@ -86,6 +86,7 @@
   const bootstrapServer=data.custom['bootstrap-server'];
   const bootstrapPhases=Object.entries(data.custom).filter(([key])=>key.startsWith('bootstrap-phase-')).map(([key,value])=>key.replace('bootstrap-phase-','')+' '+ms(value)).join(' · ')||'—';
   const active=currentScreen();
+  const preloadMarks=Object.entries(data.custom).filter(([key])=>key.startsWith('preload-')).map(([key,value])=>key.replace('preload-','')+' '+ms(value)).join(' · ')||'Ожидание фоновой загрузки';
   const warnings=[];
   if(storeApi!=null&&storeApi>2000)warnings.push('Store API > 2 000 мс');
   if(active&&active.count>10)warnings.push('Более 10 API-запросов на экран');
@@ -100,7 +101,7 @@
    profileReady:ms(data.custom['profile-ready']??data.custom['auth-ready']),
    authProfileRpc:ms(data.custom['auth-profile-rpc']),
    menuReady:ms(data.custom['menu-unlock']),marketData:ms(data.custom['market-bootstrap']),
-   adminData:adminMarks,long:`${data.longTasks} · max ${ms(round(data.longTaskMax))}`,
+   adminData:adminMarks,preloads:preloadMarks,long:`${data.longTasks} · max ${ms(round(data.longTaskMax))}`,
    memory:heapMB==null?'Браузер не раскрывает':mb(heapMB),memoryLevel,
    tabMemory:tabMB==null?(data.tabMemoryChecked?'Недоступно в этом браузере':'Ожидание замера'):mb(tabMB),tabMemoryLevel,
    api:`${data.apiCount} запросов · сумма ${ms(round(data.apiMs))} · ${kb(data.apiBytes)}`,
@@ -170,7 +171,7 @@
   const close=document.createElement('button');close.type='button';close.textContent='Скрыть';
   close.onclick=()=>{open=false;panel.hidden=true;stopLiveSampling();};
   head.append(title,close);panel.appendChild(head);
-  [['FCP','fcp'],['LCP','lcp'],['DOM ready','dom'],['Load event','load'],['Store data','storeData'],['Store ready total','storeReadyTotal'],['Store API','storeApi'],['Bootstrap server','bootstrapServer'],['Bootstrap phases','bootstrapPhases'],['Profile / auth ready','profileReady'],['Auth profile RPC','authProfileRpc'],['Menu unlocked','menuReady'],['Market bootstrap','marketData'],['Admin preloads','adminData'],['Long tasks','long'],['JS Heap memory','memory'],['Tab memory (if supported)','tabMemory'],['API, all screens','api'],['API requests, current screen','screenCount'],['Warnings','warnings'],['Resources','resources'],['Animation FPS','fps'],['Last section switch','transition'],['Network','connection'],['Device hint','device']].forEach(([label,key])=>addMetric(panel,label,key));
+  [['FCP','fcp'],['LCP','lcp'],['DOM ready','dom'],['Load event','load'],['Store data','storeData'],['Store ready total','storeReadyTotal'],['Store API','storeApi'],['Bootstrap server','bootstrapServer'],['Bootstrap phases','bootstrapPhases'],['Profile / auth ready','profileReady'],['Auth profile RPC','authProfileRpc'],['Menu unlocked','menuReady'],['Market bootstrap','marketData'],['Admin preloads','adminData'],['Background preloads','preloads'],['Long tasks','long'],['JS Heap memory','memory'],['Tab memory (if supported)','tabMemory'],['API, all screens','api'],['API requests, current screen','screenCount'],['Warnings','warnings'],['Resources','resources'],['Animation FPS','fps'],['Last section switch','transition'],['Network','connection'],['Device hint','device']].forEach(([label,key])=>addMetric(panel,label,key));
   const foot=document.createElement('div');foot.className='kds-perf-foot';
   foot.textContent='JS Heap: зелёный < 20 МБ · жёлтый 20-45 МБ · красный > 45 МБ. Память вкладки измеряется только в поддерживаемых браузерах: зелёный < 120 МБ · жёлтый 120-150 МБ · красный > 150 МБ. Сумма API-времени включает параллельные запросы.';
   panel.appendChild(foot);

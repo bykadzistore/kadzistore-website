@@ -42,7 +42,7 @@
 <meta name="twitter:title" content="Kadzi Store">
 <meta name="twitter:description" content="Kadzi Store — официальный игровой магазин и P2P-маркетплейс. Валюта, донат, аккаунты и игровые ценности напрямую от продавцов и площадки.">
 <meta name="twitter:image" content="https://kadzistore.com/og-image.jpg?v=20261202">
-<script src="/kds-performance.js?v=20261205-v45" defer></script>
+<script src="/kds-performance.js?v=20261205-v46" defer></script>
 <script>document.documentElement.classList.add("kds-web-pending");window.__kdsBootStartedAt=performance.now();window.__kdsStartupHoldBoot=true;</script>
 <style id="kds-web-preauth-style">html.kds-web-pending #kdsBoot{display:grid!important}html.kds-web-pending #gate{display:none!important}html.kds-web-pending body{overflow:hidden}
 /* V20 marketplace listing styles are appended after all legacy styles at the end of this document. */
@@ -2188,7 +2188,16 @@ async function finishKdsBoot(){
   scheduleKdsPublicStatsWarmup();
   if(window.__kdsWebMode===true){
     if(authenticated){
-      const warm=()=>window.kdsWarmMarketplaceForVisit?.();
+      const warm=async()=>{
+        try{await window.kdsWarmMarketplaceForVisit?.();}catch(error){console.warn("KADZI marketplace warm-up:",error?.message||error);}
+        const warmStoreOrders=()=>{
+          const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+          if(document.visibilityState!=="visible"||connection?.saveData||/^(slow-)?(2g|3g)$/.test(connection?.effectiveType||"")||Number(navigator.deviceMemory||4)<=2)return;
+          const started=performance.now();
+          loadStoreOrders().then(()=>window.kdsPerfMark?.("preload-store-orders",performance.now()-started)).catch(error=>console.warn("KADZI store orders prefetch:",error?.message||error));
+        };
+        if("requestIdleCallback"in window)window.requestIdleCallback(warmStoreOrders,{timeout:5200});else setTimeout(warmStoreOrders,2600);
+      };
       if("requestIdleCallback"in window)window.requestIdleCallback(warm,{timeout:2200});else setTimeout(warm,1400);
     }else{
       // Guests can fetch only the public marketplace catalogue. Warm it after
@@ -2843,18 +2852,20 @@ function scheduleMarketplaceSectionWarmup(options={}){
  if(marketplaceWarmupScheduled||!m.user||!m.profile)return;
  if(!marketplaceWarmupAllowHidden&&!$('market')?.classList.contains('active'))return;
  const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
- if(connection?.saveData||/^(slow-)?(2g|3g)$/.test(connection?.effectiveType||''))return;
+ if(connection?.saveData||/^(slow-)?(2g|3g)$/.test(connection?.effectiveType||'')||Number(navigator.deviceMemory||4)<=2)return;
  marketplaceWarmupScheduled=true;
  const jobs=[
-  ['orders and chat list',()=>loadOrders()],
-  ['recent chat previews',()=>warmRecentChatPreviews()],
-  ['my listings',()=>loadMine()]
+  ['market-orders','orders and chat list',()=>loadOrders()],
+  ['market-chat-previews','recent chat previews',()=>warmRecentChatPreviews()],
+  ['market-own-listings','my listings',()=>loadMine()]
  ];
  const runNext=()=>{
   if(document.visibilityState!=='visible'||!m.loaded||!m.user||(!marketplaceWarmupAllowHidden&&!$('market')?.classList.contains('active'))){marketplaceWarmupScheduled=false;return;}
   if(marketplaceWarmupIndex>=jobs.length){marketplaceWarmupScheduled=false;return;}
-  const [name,job]=jobs[marketplaceWarmupIndex++];
+  const [metric,name,job]=jobs[marketplaceWarmupIndex++];
+  const started=performance.now();
   Promise.resolve().then(job).catch(error=>console.warn('KADZI '+name+' warm-up:',error?.message||error)).finally(()=>{
+   window.kdsPerfMark?.('preload-'+metric,performance.now()-started);
    if(marketplaceWarmupIndex<jobs.length){if('requestIdleCallback'in window)window.requestIdleCallback(runNext,{timeout:1800});else window.setTimeout(runNext,800);}
    else marketplaceWarmupScheduled=false;
   });
@@ -2864,7 +2875,7 @@ function scheduleMarketplaceSectionWarmup(options={}){
 }
 window.kdsWarmMarketplaceForVisit=async function(){
  if(!window.__kdsWebMode||window.__kdsWebAuthenticated!==true||window.__kdsWebLegalAccepted!==true)return false;
- try{if(!m.loaded)await bootstrap();if(m.user&&m.profile&&$('market')?.classList.contains('active'))scheduleMarketplaceSectionWarmup();return true;}catch(error){console.warn('KADZI marketplace background bootstrap:',error?.message||error);return false;}
+ try{if(!m.loaded)await bootstrap();if(m.user&&m.profile)scheduleMarketplaceSectionWarmup({allowHidden:true});return true;}catch(error){console.warn('KADZI marketplace background bootstrap:',error?.message||error);return false;}
 };
 // Retry a paused queue when the browser tab becomes visible again.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&marketplaceWarmupAllowHidden&&!marketplaceWarmupScheduled&&marketplaceWarmupIndex<3&&m.user&&m.profile)scheduleMarketplaceSectionWarmup({allowHidden:true});});
