@@ -25,6 +25,7 @@ input:not([type="checkbox"]):not([type="hidden"]){width:100%;min-width:0;min-hei
 input::placeholder{color:#777b86}input:focus{border-color:#d93668;box-shadow:0 0 0 3px #d9366825,0 0 18px #d9366818}
 input[type="checkbox"]{accent-color:#d93668}
 .dropdown{position:relative}.dropdown-menu{display:none;position:absolute;z-index:8;top:calc(100% + 6px);left:0;right:0;padding:5px;background:#17171c;border:1px solid rgba(255,255,255,.12);border-radius:12px;box-shadow:0 14px 35px #000b;max-height:220px;overflow:auto}.dropdown.open .dropdown-menu{display:block}.dropdown-option{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:10px;color:#eee}.dropdown-option:hover,.dropdown-option.active{background:#d9366822;color:#ff8aa9}.product{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px;margin:9px 0}
+.product[hidden]{display:none!important}
 .product-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.muted{color:var(--muted);font-size:12px;line-height:1.5}
 .planline{padding:7px 0;border-top:1px solid var(--line);font-size:12px}
 @media(max-width:480px){.stats{grid-template-columns:repeat(3,1fr)}.stat{padding:10px}.stat strong{font-size:17px}.order{padding:11px}}
@@ -253,7 +254,16 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
   <div class="actions"><button class="primary" id="addCategory">＋ Добавить элемент</button><button id="cancelCategoryEdit" class="hide">Отмена редактирования</button><button id="reloadCategories">↻ Обновить</button></div>
   <div id="categoryList" class="muted">Загрузка категорий…</div><div id="categoryMsg" class="muted"></div>
  </div>
- <div class="panel" id="bulkTools"><div class="number">Массовое управление</div><div class="muted">Выбери товары, чтобы одновременно установить или снять уведомление.</div><div class="actions"><button id="selectAllProducts">Выбрать все</button><button id="clearProductSelection">Снять выбор</button></div><div class="field"><label>Статус уведомления</label><div class="dropdown glass-dropdown"><input id="bulkNoticeStatus" type="text" readonly placeholder="Без уведомления"><div class="dropdown-menu"></div></div></div><div class="field"><label>Текст для покупателей</label><textarea id="bulkNoticeText" rows="3" maxlength="500" placeholder="Игра обновилась. Ключ доступен к покупке и начнёт работать после выхода обновления."></textarea></div><div class="actions"><button class="primary" id="applyBulkNotice">Применить статус</button></div><div class="field"><label>Массовая скидка на все тарифы выбранных товаров (%)</label><input id="bulkDiscountPercent" type="number" min="1" max="90" step="1" placeholder="Например, 15"></div><div class="actions"><button id="applyBulkDiscount">Установить скидку</button><button class="warn" id="clearBulkDiscount">Снять скидки</button></div><div id="bulkMsg" class="muted"></div></div><div id="productsList"><div class="notice">Загрузка товаров…</div></div>
+ <div class="panel" id="bulkTools"><div class="number">Массовое управление</div><div class="muted">Выбери товары, чтобы одновременно установить или снять уведомление.</div><div class="actions"><button id="selectAllProducts">Выбрать все</button><button id="clearProductSelection">Снять выбор</button></div><div class="field"><label>Статус уведомления</label><div class="dropdown glass-dropdown"><input id="bulkNoticeStatus" type="text" readonly placeholder="Без уведомления"><div class="dropdown-menu"></div></div></div><div class="field"><label>Текст для покупателей</label><textarea id="bulkNoticeText" rows="3" maxlength="500" placeholder="Игра обновилась. Ключ доступен к покупке и начнёт работать после выхода обновления."></textarea></div><div class="actions"><button class="primary" id="applyBulkNotice">Применить статус</button></div><div class="field"><label>Массовая скидка на все тарифы выбранных товаров (%)</label><input id="bulkDiscountPercent" type="number" min="1" max="90" step="1" placeholder="Например, 15"></div><div class="actions"><button id="applyBulkDiscount">Установить скидку</button><button class="warn" id="clearBulkDiscount">Снять скидки</button></div><div id="bulkMsg" class="muted"></div></div>
+ <div class="panel" id="productListSearchPanel">
+  <div class="number">Поиск по каталогу товаров</div>
+  <div class="field" style="margin-top:10px">
+   <label for="productListSearch">Найти товар по названию</label>
+   <input id="productListSearch" type="search" autocomplete="off" placeholder="Начни вводить название товара…">
+  </div>
+  <div class="muted" id="productListSearchCount">Показываются все товары</div>
+ </div>
+ <div id="productsList"><div class="notice">Загрузка товаров…</div></div>
 </section>
 <section id="inventorySection" class="hide">
  <div class="panel">
