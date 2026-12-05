@@ -4334,4 +4334,72 @@ body.kds-fs-open{overflow:hidden!important}
  #market .kds-profile-category-heading strong{font-size:13px!important}
 }
 </style>
+
+
+<style id="kds-v59-rounded-shells">
+/* V59: rounded premium shells for the store header, marketplace header and bottom navigation. */
+#app>header{
+  position:sticky!important;
+  top:8px!important;
+  z-index:80!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  height:68px!important;
+  margin:10px 0 16px!important;
+  padding:0 14px!important;
+  box-sizing:border-box!important;
+  border:1px solid rgba(255,255,255,.15)!important;
+  border-bottom-color:rgba(255,255,255,.15)!important;
+  border-radius:23px!important;
+  background:linear-gradient(115deg,rgba(25,21,31,.98),rgba(15,17,25,.98) 62%,rgba(55,17,31,.96))!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(255,255,255,.025)!important;
+}
+#app>header .brand,
+#app>header .header-actions{min-width:0!important;}
+#market .kds-market-topbar{
+  position:relative!important;
+  top:auto!important;
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  margin:10px 0 16px!important;
+  padding:13px 14px!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  border-radius:23px!important;
+  background:linear-gradient(115deg,rgba(27,23,33,.99),rgba(15,18,27,.99) 62%,rgba(65,19,36,.97))!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.11),inset 0 -1px 0 rgba(255,255,255,.025)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#market .kds-market-topbrand,
+#market .kds-market-top-actions{min-width:0!important;}
+.nav{
+  left:10px!important;
+  right:10px!important;
+  bottom:calc(8px + env(safe-area-inset-bottom))!important;
+  width:auto!important;
+  box-sizing:border-box!important;
+  padding:8px 8px!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  border-radius:24px!important;
+  background:linear-gradient(145deg,rgba(25,24,34,.99),rgba(12,13,20,.99) 68%,rgba(43,16,28,.98))!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.12)!important;
+}
+.navin{width:100%!important;}
+.nav button{border-radius:16px!important;}
+body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important;}
+@media(max-width:430px){
+  #app>header{height:64px!important;padding-right:11px!important;padding-left:11px!important;border-radius:21px!important;}
+  #market .kds-market-topbar{padding:12px 11px!important;border-radius:21px!important;}
+  .nav{left:8px!important;right:8px!important;border-radius:22px!important;padding:7px 6px!important;}
+  .nav button{border-radius:15px!important;}
+}
+@media(max-width:360px){
+  #app>header{padding-right:9px!important;padding-left:9px!important;}
+  #market .kds-market-topbar{gap:7px!important;padding-right:9px!important;padding-left:9px!important;}
+  .nav{left:7px!important;right:7px!important;}
+}
+</style>
+
 </body></html>
