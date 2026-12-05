@@ -535,6 +535,19 @@
     } catch (error) { if (status) status.textContent = error.message || 'Не удалось отключить Authenticator.'; }
     finally { setMfaButtonLoading(button, false); }
   });
+  const mfaLoginCodeInput = document.getElementById('kdsMfaLoginCode');
+  if (mfaLoginCodeInput) {
+    mfaLoginCodeInput.addEventListener('input', () => {
+      const digits = String(mfaLoginCodeInput.value || '').replace(/\D/g, '').slice(0, 6);
+      if (mfaLoginCodeInput.value !== digits) mfaLoginCodeInput.value = digits;
+    });
+    mfaLoginCodeInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        document.getElementById('kdsMfaLoginVerify')?.click();
+      }
+    });
+  }
   document.getElementById('kdsMfaLoginVerify')?.addEventListener('click', async () => {
     if (mfaLoginBusy) return;
     const code = String(document.getElementById('kdsMfaLoginCode')?.value || '').trim();
