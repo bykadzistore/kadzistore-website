@@ -1,0 +1,19 @@
+/* Consistent sizing prevents full-width document cards from overflowing after padding. */
+*,*::before,*::after { box-sizing: border-box; }
+/* KADZI STORE V60 - legal and informational pages. */
+html, body { width: 100%; max-width: 100%; min-width: 0; overflow-x: hidden; }
+body { padding: clamp(14px,3vw,42px) clamp(12px,3vw,36px) 52px !important; }
+body > .wrap, main.wrap {
+  width: min(100%, 960px) !important;
+  max-width: 960px !important;
+  margin: 0 auto !important;
+  padding: clamp(20px,4vw,46px) !important;
+  border-radius: clamp(16px,2vw,24px) !important;
+  overflow-wrap: anywhere;
+}
+h1 { font-size: clamp(28px,4vw,42px) !important; }
+h2 { font-size: clamp(18px,2vw,21px) !important; }
+p, li { font-size: clamp(14px,1.25vw,16px) !important; line-height: 1.75 !important; }
+@media (min-width: 651px) and (max-width: 900px) {
+  body > .wrap, main.wrap { width: 100% !important; }
+}

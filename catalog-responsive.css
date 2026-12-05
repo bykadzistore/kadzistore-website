@@ -1,0 +1,33 @@
+/* KADZI STORE V60 - public catalogue responsive layout. */
+@media (min-width: 650px) {
+  html, body { width: 100%; max-width: 100%; min-width: 0; overflow-x: hidden; }
+  .wrap { width: min(calc(100% - 48px),1320px) !important; max-width: 1320px !important; }
+  main.wrap { padding-top: 26px !important; padding-bottom: 40px !important; }
+  header .head { min-height: 72px !important; height: auto !important; gap: 18px !important; }
+  .hero { padding: 48px 42px 40px !important; border-radius: 26px !important; }
+  .hero p { max-width: 760px !important; font-size: 15px !important; }
+  .stats { grid-template-columns: repeat(4,minmax(0,1fr)) !important; gap: 14px !important; }
+  .stat { padding: 18px 20px !important; }
+  .top { align-items: end !important; flex-direction: row !important; }
+  .top input { width: min(440px,46%) !important; }
+  .filters { flex-wrap: wrap !important; overflow: visible !important; }
+  .grid { grid-template-columns: repeat(3,minmax(0,1fr)) !important; gap: 16px !important; }
+  .pic { height: 175px !important; }
+  .body { padding: 16px !important; }
+  .card .btn { min-height: 42px !important; font-size: 13px !important; }
+  .modal { padding: 28px !important; }
+  .dialog { width: min(680px,100%) !important; max-height: 88vh !important; }
+}
+@media (min-width: 650px) and (max-width: 1000px) {
+  .wrap { width: min(calc(100% - 36px),940px) !important; }
+  .stats { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .pic { height: 145px !important; }
+}
+@media (min-width: 1001px) {
+  .grid { grid-template-columns: repeat(4,minmax(0,1fr)) !important; }
+}
+@media (min-width: 1500px) {
+  .wrap { width: min(calc(100% - 80px),1440px) !important; max-width: 1440px !important; }
+  .grid { grid-template-columns: repeat(5,minmax(0,1fr)) !important; }
+}

@@ -1,0 +1,55 @@
+/* KADZI STORE V60 - responsive administration workspace. */
+@media (min-width: 650px) {
+  html, body { width: 100%; max-width: 100%; min-width: 0; overflow-x: hidden; }
+  body { padding-bottom: 32px !important; }
+  main { width: min(calc(100% - 48px),1440px) !important; max-width: 1440px !important; margin: 0 auto !important; padding: 24px 0 50px !important; }
+  body > header { padding: 16px max(24px,calc((100vw - 1440px)/2)) !important; min-height: 72px; gap: 20px; }
+  #adminMainNav, #adminSectionNav { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; margin: 12px 0 !important; min-width: 0 !important; }
+  #adminMainNav > *, #adminSectionNav > * { max-width: 100%; min-width: 0; }
+  #legacyAdminTabs { display: grid !important; grid-template-columns: repeat(5,minmax(0,1fr)) !important; gap: 8px !important; margin: 12px 0 18px !important; }
+  #legacyAdminTabs button { min-height: 46px !important; padding: 10px 12px !important; white-space: normal !important; line-height: 1.25 !important; }
+  .stats { grid-template-columns: repeat(4,minmax(0,1fr)) !important; gap: 12px !important; }
+  .stat { min-width: 0 !important; padding: 16px !important; }
+  .stat strong { font-size: 24px !important; }
+  .panel, .order, .product { min-width: 0 !important; padding: 18px !important; }
+  .actions { align-items: center !important; flex-wrap: wrap !important; }
+  .actions > input, .actions > select, .actions > textarea { flex: 1 1 260px !important; min-width: 0 !important; }
+  input, select, textarea { max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }
+  .filters { flex-wrap: wrap !important; overflow: visible !important; }
+  .orders, #orders, #productsList, #announcementsList, #gamesList, #marketplaceListings, #marketplaceOrders, #withdrawalsList, #mediaAdminPartners, #supportAdminList { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 12px !important; align-items: start !important; }
+  #orders > *, #productsList > *, #announcementsList > *, #gamesList > *, #marketplaceListings > *, #marketplaceOrders > *, #withdrawalsList > *, #mediaAdminPartners > *, #supportAdminList > * { min-width: 0 !important; margin: 0 !important; }
+  #ordersSection > .stats, #ordersSection > #orderSearchPanel, #ordersSection > #orders, #ordersSection > .filters, #ordersSection > .refresh { grid-column: 1 / -1 !important; }
+  #productsSection > .panel, #announcementsSection > .panel, #mediaPartnersSection > .panel, #marketplaceSection > .panel { grid-column: 1 / -1 !important; }
+  #productEditor, #productQuickPickerPanel, #categoryManager, #bulkTools, #productListSearchPanel { max-width: 100% !important; }
+  #analyticsSection { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+  #analyticsSection > * { min-width: 0 !important; }
+  #analyticsSection > .number, #analyticsSection > h2 { grid-column: 1 / -1; }
+  #marketplaceSection { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+  #marketplaceSection > .filters, #marketplaceSection > #marketplaceDisputes, #marketplaceSection > #marketplaceListings, #marketplaceSection > #marketplaceOrders { grid-column: 1 / -1; }
+  #supportSection .kds-support-thread { max-height: min(68vh,780px) !important; }
+  #marketAdminChatOverlay { padding: 22px !important; }
+  #marketAdminChatOverlay .market-chat-msg { max-width: min(76%,760px) !important; }
+  .market-chat-compose textarea { min-height: 52px !important; }
+  .modal-card { width: min(720px,100%) !important; max-height: 88vh !important; padding: 22px !important; }
+  button { min-height: 40px; }
+}
+
+@media (min-width: 650px) and (max-width: 1100px) {
+  main { width: min(calc(100% - 36px),1000px) !important; }
+  body > header { padding-left: 18px !important; padding-right: 18px !important; }
+  #legacyAdminTabs { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+  .stats { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+  #orders, #productsList, #announcementsList, #gamesList, #marketplaceListings, #marketplaceOrders, #withdrawalsList, #mediaAdminPartners, #supportAdminList { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+}
+
+@media (min-width: 650px) and (max-width: 760px) {
+  main { width: calc(100% - 28px) !important; }
+  #legacyAdminTabs { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .stats { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  #orders, #productsList, #announcementsList, #gamesList, #marketplaceListings, #marketplaceOrders, #withdrawalsList, #mediaAdminPartners, #supportAdminList { grid-template-columns: minmax(0,1fr) !important; }
+}
+
+@media (min-width: 1101px) {
+  #legacyAdminTabs { grid-template-columns: repeat(5,minmax(0,1fr)) !important; }
+  #productsList, #gamesList, #announcementsList { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+}
