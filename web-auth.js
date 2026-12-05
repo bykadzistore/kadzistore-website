@@ -5,6 +5,13 @@
   const PRIVACY_VERSION = '2026-12-02-2';
   const AGREEMENT_VERSION = '2026-12-02-1';
   const KDS_WEB_URL = `${SUPABASE_URL}/functions/v1/kds-web`;
+  const KDS_MEDIA_REFERRAL_KEY = 'kds_pending_media_referral';
+  try {
+    const params = new URLSearchParams(location.search);
+    const incomingReferral = params.get('ref') || '';
+    if (/^[A-Za-z0-9_-]{12,64}$/.test(incomingReferral)) sessionStorage.setItem(KDS_MEDIA_REFERRAL_KEY, incomingReferral);
+    if (params.has('ref')) { params.delete('ref'); const cleanQuery = params.toString(); history.replaceState(history.state, '', location.pathname + (cleanQuery ? '?' + cleanQuery : '') + location.hash); }
+  } catch (_) {}
   const app = document.getElementById('app');
   const gate = document.getElementById('gate');
   const boot = document.getElementById('kdsBoot');
@@ -233,6 +240,24 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
   });
   window.kdsSupabase = client;
+
+  async function attachPendingMediaReferral() {
+    let code = '';
+    try { code = sessionStorage.getItem(KDS_MEDIA_REFERRAL_KEY) || ''; } catch (_) { return; }
+    if (!code || !session?.access_token) return;
+    try {
+      const { data, error } = await client.functions.invoke('kds-marketplace', {
+        body: { action: 'media_partner_attach_referral', referral_code: code }
+      });
+      if (error) throw error;
+      if (data?.success === true || ['already_attributed','not_eligible','partner_not_found','partner_not_active','self_referral','existing_buyer','invalid_code'].includes(data?.reason)) {
+        sessionStorage.removeItem(KDS_MEDIA_REFERRAL_KEY);
+      }
+      if (data?.success === true) window.dispatchEvent(new CustomEvent('kds:media-referral-attached'));
+    } catch (error) {
+      console.warn('KADZI partner referral attribution:', error?.message || error);
+    }
+  }
 
   async function fetchProfile() {
     const started = performance.now();
@@ -586,6 +611,7 @@
     }
     window.__kdsWebAuthenticated = true;
     window.__kdsWebLegalAccepted = true;
+    attachPendingMediaReferral().catch(() => {});
     if (accountPasswordCard) accountPasswordCard.hidden = false;
     refreshPasswordMethods();
 

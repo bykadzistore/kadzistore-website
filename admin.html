@@ -143,7 +143,7 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
 <header><div><div class="logo"><b>KD</b>S ADMIN</div><div class="tag">Панель управления магазином</div></div><div class="actions" style="margin:0"><button id="backToStore">← В магазин</button><button id="reload">↻ Обновить</button></div></header>
 <main>
 <nav id="adminMainNav" aria-label="Основные разделы"></nav><nav id="adminSectionNav" aria-label="Подразделы"></nav>
-<div class="tabs" id="legacyAdminTabs"><button id="ordersTab" class="primary">Заказы</button><button id="productsTab">Товары</button><button id="inventoryTab">Склад</button><button id="announcementsTab">Объявления</button><button id="gamesTab">Игры</button><button id="analyticsTab">Аналитика</button><button id="auditTab">Журнал</button><button id="marketplaceTab">Маркетплейс</button><button id="supportTab">Поддержка</button><button id="mediaPartnersTab">Медиа-партнёрство</button><button id="amlTab">AML</button><button id="withdrawalsTab">Выводы</button><button id="sanctionsTab">Наказания</button><button id="supplierTab">KDSbot</button><button id="KDSoxideTab">KDSoxide</button></div>
+<div class="tabs" id="legacyAdminTabs"><button id="ordersTab" class="primary">Заказы</button><button id="productsTab">Товары</button><button id="inventoryTab">Склад</button><button id="announcementsTab">Объявления</button><button id="gamesTab">Игры</button><button id="analyticsTab">Аналитика</button><button id="auditTab">Журнал</button><button id="marketplaceTab">Маркетплейс</button><button id="supportTab">Поддержка</button><button id="mediaPartnersTab">Партнёрская программа</button><button id="amlTab">AML</button><button id="withdrawalsTab">Выводы</button><button id="sanctionsTab">Наказания</button><button id="supplierTab">KDSbot</button><button id="KDSoxideTab">KDSoxide</button></div>
 <section id="ordersSection">
 <div class="stats"><div class="stat"><small>Новые</small><strong id="sNew">—</strong></div><div class="stat"><small>В работе</small><strong id="sWork">—</strong></div><div class="stat"><small>Выполнено</small><strong id="sDone">—</strong></div></div>
 <section class="panel" id="orderSearchPanel"><div class="number">Поиск заказов</div><div class="muted">Номер заказа, ник KADZI, KADZI ID, Telegram ID / username или товар.</div><div class="actions" style="align-items:center"><input id="orderSearch" placeholder="Номер, ник KADZI, KDS-…, Telegram ID или @username" style="flex:1;min-width:180px"><button class="primary" id="orderSearchBtn">Найти</button><button id="orderSearchClear">Сбросить</button></div><div id="orderSearchResult" class="muted"></div></section>
@@ -172,20 +172,20 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
 <div class="refresh" id="updated">Загрузка заказов…</div><div id="orders"></div>
 </section>
 <section id="mediaPartnersSection" class="hide">
- <div class="panel"><div class="number">Медиа-партнёрство</div><div class="muted">Управление партнёрами, охватами, уровнями и комиссионными. Вывод средств партнёры оформляют самостоятельно через Финансы.</div>
+ <div class="panel"><div class="number">Партнёрская программа</div><div class="muted">Ручное управление партнёрами. START: 0-999 подписчиков, 1%. PRO: 1 000-9 999, 2%. VIP: 10 000+, 3%. Уровень и число подписчиков подтверждаются администратором вручную. Автоматического понижения нет. Просмотры необязательны.</div>
   <div id="mediaAdminStats" class="stats" style="margin-top:12px"><div class="stat"><small>Партнёры</small><strong>—</strong></div><div class="stat"><small>Начислено партнёрам</small><strong>—</strong></div><div class="stat"><small>Заморожено · 48 ч.</small><strong>—</strong></div></div>
   <div class="actions"><button class="primary" id="mediaAdminReload">↻ Обновить</button><button id="mediaAdminExport">Экспорт CSV</button></div>
   <div class="panel" style="margin-top:12px"><div class="number">Полная информация пользователя</div><div class="actions"><input id="mediaAdminLookupId" inputmode="text" autocomplete="off" placeholder="KADZI ник, KDS-…, Telegram ID или @username" style="flex:1;min-width:170px"><button class="primary" id="mediaAdminLookup">Найти</button></div><div id="mediaAdminLookupResult" class="muted" style="margin-top:10px"></div></div>
  </div>
  <div class="panel"><div class="number" id="mediaAdminFormTitle">Добавить партнёра</div><div class="muted">Можно указать ник KADZI, KADZI ID, Telegram ID или @username. Данные отображаются только в админке.</div>
   <div class="field"><label>Пользователь (любой идентификатор)</label><input id="mediaAdminUser" placeholder="KADZI ник, KDS-…, Telegram ID или @username"></div>
-  <div class="muted" style="margin:8px 0">Вознаграждение партнёра: 1% / 2% / 3% от полной суммы подтверждённой сделки, а не от комиссии площадки.</div><div class="actions"><select id="mediaAdminTier"><option value="START">START · 1% от сделки</option><option value="PRO">PRO · 2% от сделки</option><option value="VIP">VIP · 3% от сделки</option></select><input id="mediaAdminViews" type="number" min="0" placeholder="Просмотры / 30 дней (START без порога)"></div>
+  <div class="muted" style="margin:8px 0">Ставка начисляется от полной суммы успешно завершённой сделки Маркетплейса. Покупки основного магазина не учитываются.</div><div class="actions"><select id="mediaAdminTier"><option value="START">START · 1% · 0-999</option><option value="PRO">PRO · 2% · 1 000-9 999</option><option value="VIP">VIP · 3% · 10 000+</option></select><input id="mediaAdminSubscribers" type="number" min="0" placeholder="Подписчики (проверено вручную)"><input id="mediaAdminViews" type="number" min="0" placeholder="Просмотры / 30 дней (необязательно)"></div>
   <div class="field"><label>Ссылка на канал / медиа-аккаунт</label><input id="mediaAdminAccount" placeholder="https://t.me/... или ссылка на канал"></div>
   <div class="field"><label>Заметка администратора (необязательно)</label><input id="mediaAdminNote" placeholder="Комментарий / детали проверки"></div>
   <div class="actions"><button class="primary" id="mediaAdminAdd">Добавить партнёра</button><button id="mediaAdminCancelEdit" class="hide">Отмена редактирования</button></div><div id="mediaAdminMsg" class="muted" style="margin-top:8px"></div><input id="mediaAdminEditId" type="hidden">
  </div>
  <div class="panel"><div class="number">Партнёры</div><div class="actions"><input id="mediaAdminSearch" placeholder="Поиск по нику KADZI, KDS ID, @username, Telegram ID или каналу" style="flex:1;min-width:180px"><select id="mediaAdminTierFilter"><option value="all">Все уровни</option><option value="START">START</option><option value="PRO">PRO</option><option value="VIP">VIP</option></select><select id="mediaAdminFilter"><option value="all">Все статусы</option><option value="active">Активные</option><option value="paused">Приостановлены</option><option value="review">На проверке</option><option value="disabled">Отключены</option></select></div><div class="actions"><label style="display:flex;align-items:center;gap:6px"><input id="mediaAdminSelectAll" type="checkbox"> Выбрать видимых</label><select id="mediaAdminBulkStatus"><option value="">Массовое действие</option><option value="active">Активировать</option><option value="paused">Приостановить</option><option value="review">На проверку</option><option value="disabled">Отключить</option></select><button id="mediaAdminBulkApply">Применить к выбранным</button></div><div id="mediaAdminPartners" style="margin-top:12px"><div class="notice">Загружаю…</div></div></div>
- <div class="panel"><div class="number">Заявки на проверку охватов</div><div class="muted">Проверяй ссылку и заявленные просмотры. Подтверждение обновит уровень партнёра согласно порогам.</div><div id="mediaAdminChecks" style="margin-top:10px"><div class="notice">Загрузка…</div></div></div>
+ <div class="panel"><div class="number">История необязательных проверок просмотров</div><div class="muted">Просмотры можно сохранять только как дополнительную статистику. Они не назначают и не меняют уровень партнёра.</div><div id="mediaAdminChecks" style="margin-top:10px"><div class="notice">Загрузка…</div></div></div>
  
 </section>
 <section id="productsSection" class="hide">
@@ -494,7 +494,7 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/web-auth.js?v=20261204-v42"></script>
+<script src="/web-auth.js?v=20261205-v51"></script>
 <script>
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 window.__kdsWebReady.then(async user=>{
@@ -548,7 +548,7 @@ window.__kdsWebReady.then(async user=>{
    gate.style.display='none';
    if(!window.__kdsAdminAppLoaded){
     window.__kdsAdminAppLoaded=true;
-    const app=document.createElement('script');app.src='/admin-app.js?v=20261205-v47';
+    const app=document.createElement('script');app.src='/admin-app.js?v=20261205-v51';
     app.onload=()=>{const ui=document.createElement('script');ui.src='/admin-ui.js?v=20261204-v19-admin-mfa';document.body.appendChild(ui);};
     app.onerror=()=>{window.__kdsAdminAppLoaded=false;document.body.classList.add('kds-admin-locked');gate.style.display='grid';mfaBox.hidden=false;mfaStatus.textContent='Не удалось загрузить интерфейс. Обнови страницу.';};
     document.body.appendChild(app);
