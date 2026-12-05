@@ -1260,6 +1260,143 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
 @media(prefers-reduced-motion:reduce){#gate:before,#gate:after{animation:none!important}#gate #kdsAuthSubmit,#gate #kdsAuthGoogle{transition:none!important}}
 </style>
 
+
+<style id="kds-v58-profile-search-centered-and-static-auth">
+/* Center the hint and the entered query in the complete search field, not only the space left between its icon and action label. */
+#market .kds-profile-lot-search{position:relative!important;justify-content:center!important;}
+#market .kds-profile-lot-search>svg{position:absolute!important;left:13px!important;top:50%!important;transform:translateY(-50%)!important;z-index:1!important;}
+#market .kds-profile-lot-search>input{display:block!important;flex:1 1 100%!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:0 54px 0 34px!important;text-align:center!important;text-align-last:center!important;}
+#market .kds-profile-lot-search>span{position:absolute!important;right:13px!important;top:50%!important;transform:translateY(-50%)!important;z-index:1!important;}
+
+/* Auth gate owns the viewport. The document behind it cannot scroll, and the dialog itself never becomes a scroll container. */
+html.kds-auth-dialog-open,body.kds-auth-dialog-open{width:100%!important;height:100%!important;overflow:hidden!important;overscroll-behavior:none!important;}
+body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
+#gate.gate{position:fixed!important;inset:0!important;z-index:100010!important;display:flex;align-items:center!important;justify-content:center!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;box-sizing:border-box!important;padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom))!important;overflow:hidden!important;overscroll-behavior:none!important;touch-action:pan-x!important;}
+#gate.gate[hidden]{display:none!important;}
+#gate .gatebox.kds-preentry{position:relative!important;flex:0 1 auto!important;width:min(100%,430px)!important;max-width:430px!important;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)!important;box-sizing:border-box!important;overflow:hidden!important;overscroll-behavior:none!important;margin:auto!important;padding:18px 20px 14px!important;border-radius:25px!important;}
+#gate .kds-auth-emblem{width:48px!important;height:48px!important;margin:0 auto 6px!important;border-radius:15px!important;font-size:16px!important;}
+#gate .kds-auth-emblem b{font-size:19px!important;}
+#gate .kds-auth-kicker{margin:0 auto 4px!important;font-size:8px!important;letter-spacing:1.8px!important;line-height:1.25!important;}
+#gate .kds-preentry-brand{padding:0!important;margin:0 0 6px!important;font-size:15px!important;line-height:1.2!important;letter-spacing:1.5px!important;}
+#gate #kdsAuthTitle{margin:0 0 5px!important;font-size:23px!important;line-height:1.12!important;}
+#gate #kdsWebGateMessage{max-width:340px!important;margin:0 auto 11px!important;font-size:10.5px!important;line-height:1.4!important;}
+#gate .kds-preentry label:not(#kdsAuthLegalWrap){margin:7px 0 4px!important;font-size:10px!important;line-height:1.25!important;}
+#gate .kds-preentry input:not([type=checkbox]){min-height:41px!important;height:41px!important;padding:9px 12px!important;border-radius:12px!important;font-size:12px!important;line-height:1.2!important;}
+#gate #kdsAuthUsernameWrap small{display:block;margin-top:3px!important;font-size:9px!important;line-height:1.2!important;}
+#gate #kdsAuthLegalWrap{display:flex;align-items:flex-start;gap:7px!important;margin:8px 0 2px!important;font-size:9px!important;line-height:1.3!important;}
+#gate #kdsAuthLegalWrap[hidden]{display:none!important;}
+#gate #kdsAuthSubmit{min-height:43px!important;height:43px!important;margin-top:10px!important;border-radius:12px!important;font-size:11.5px!important;}
+#gate #kdsAuthReset{margin:6px auto 0!important;font-size:9.5px!important;line-height:1.25!important;}
+#gate #kdsAuthGoogle{min-height:40px!important;height:40px!important;margin-top:7px!important;border-radius:12px!important;font-size:10.5px!important;}
+#gate #kdsAuthSwitch{margin:9px auto 0!important;font-size:10px!important;line-height:1.25!important;}
+#gate #kdsAuthStatus{min-height:13px!important;margin:7px 0 0!important;font-size:9.5px!important;line-height:1.25!important;}
+#gate .kds-preentry-docs{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin-top:8px!important;}
+#gate .kds-preentry-docs a{padding:7px 6px!important;border-radius:9px!important;font-size:8px!important;line-height:1.25!important;}
+#gate .kds-auth-close{top:8px!important;right:8px!important;width:29px!important;height:29px!important;font-size:18px!important;}
+
+/* MFA replaces the credential form with a focused, independently fitted confirmation panel. */
+#gate.kds-auth-mfa-active .kds-preentry-brand{display:none!important;}
+#gate.kds-auth-mfa-active #kdsAuthTitle,#gate.kds-auth-mfa-active #kdsWebGateMessage{display:none!important;}
+#gate.kds-auth-mfa-active .kds-auth-emblem{width:42px!important;height:42px!important;margin:0 auto 5px!important;border-radius:13px!important;font-size:14px!important;}
+#gate.kds-auth-mfa-active .kds-auth-emblem b{font-size:17px!important;}
+#gate.kds-auth-mfa-active .kds-preentry-docs{display:none!important;}
+#gate .kds-auth-mfa-panel[hidden]{display:none!important;}
+#gate .kds-auth-mfa-panel{display:grid!important;gap:8px!important;margin:0!important;padding:15px 15px 12px!important;border-radius:19px!important;}
+#gate .kds-auth-mfa-icon{width:48px!important;height:48px!important;margin:0 auto!important;border-radius:15px!important;}
+#gate .kds-auth-mfa-icon svg{width:27px!important;height:27px!important;}
+#gate .kds-auth-mfa-title{font-size:20px!important;line-height:1.15!important;}
+#gate .kds-auth-mfa-panel p{max-width:300px!important;font-size:10px!important;line-height:1.4!important;}
+#gate .kds-auth-code-label{margin:2px 0 0!important;font-size:8px!important;letter-spacing:1.3px!important;}
+#gate #kdsMfaLoginCode{min-height:54px!important;height:54px!important;padding:8px!important;border-radius:13px!important;font-size:24px!important;letter-spacing:9px!important;text-indent:9px!important;}
+#gate #kdsMfaLoginVerify{min-height:43px!important;height:43px!important;margin:0!important;padding:9px 12px!important;border-radius:12px!important;font-size:11px!important;}
+#gate .kds-auth-mfa-foot{margin-top:1px!important;font-size:8px!important;}
+
+/* Height-based compression is intentional: especially for phones with browser chrome or an open software keyboard. */
+@media(max-height:760px){
+ #gate .gatebox.kds-preentry{padding:13px 17px 11px!important;border-radius:22px!important;}
+ #gate .kds-auth-emblem{width:42px!important;height:42px!important;margin-bottom:4px!important;border-radius:13px!important;}
+ #gate .kds-auth-emblem b{font-size:17px!important;}
+ #gate .kds-auth-kicker{margin-bottom:3px!important;font-size:7.5px!important;}
+ #gate .kds-preentry-brand{font-size:14px!important;margin-bottom:4px!important;}
+ #gate #kdsAuthTitle{font-size:21px!important;margin-bottom:3px!important;}
+ #gate #kdsWebGateMessage{margin-bottom:7px!important;font-size:9.5px!important;}
+ #gate .kds-preentry label:not(#kdsAuthLegalWrap){margin:5px 0 3px!important;font-size:9.5px!important;}
+ #gate .kds-preentry input:not([type=checkbox]){min-height:37px!important;height:37px!important;padding:7px 10px!important;}
+ #gate #kdsAuthSubmit{min-height:39px!important;height:39px!important;margin-top:7px!important;}
+ #gate #kdsAuthGoogle{min-height:37px!important;height:37px!important;margin-top:5px!important;}
+ #gate #kdsAuthSwitch{margin-top:6px!important;}
+ #gate #kdsAuthStatus{margin-top:4px!important;}
+ #gate .kds-preentry-docs{margin-top:5px!important;}
+ #gate .kds-preentry-docs a{padding:5px!important;font-size:7.5px!important;}
+}
+@media(max-height:650px){
+ #gate .gatebox.kds-preentry{padding:10px 15px 9px!important;border-radius:19px!important;}
+ #gate .kds-auth-emblem,#gate .kds-auth-kicker{display:none!important;}
+ #gate .kds-preentry-brand{font-size:13px!important;margin-bottom:3px!important;}
+ #gate #kdsAuthTitle{font-size:19px!important;margin-bottom:2px!important;}
+ #gate #kdsWebGateMessage{display:none!important;}
+ #gate .kds-preentry label:not(#kdsAuthLegalWrap){margin:4px 0 2px!important;font-size:9px!important;}
+ #gate .kds-preentry input:not([type=checkbox]){min-height:35px!important;height:35px!important;padding:6px 9px!important;font-size:11px!important;}
+ #gate #kdsAuthUsernameWrap small{font-size:8px!important;}
+ #gate #kdsAuthLegalWrap{margin:5px 0 1px!important;font-size:8px!important;}
+ #gate #kdsAuthSubmit{min-height:37px!important;height:37px!important;margin-top:5px!important;}
+ #gate #kdsAuthReset{margin-top:4px!important;font-size:9px!important;}
+ #gate #kdsAuthGoogle{min-height:35px!important;height:35px!important;margin-top:4px!important;}
+ #gate #kdsAuthSwitch{margin-top:5px!important;font-size:9px!important;}
+ #gate #kdsAuthStatus{display:none!important;}
+ #gate .kds-preentry-docs{display:none!important;}
+ #gate.kds-auth-mfa-active .kds-auth-emblem{display:none!important;}
+ #gate.kds-auth-mfa-active .kds-auth-kicker{display:none!important;}
+ #gate .kds-auth-mfa-panel{gap:6px!important;padding:12px 12px 10px!important;}
+ #gate .kds-auth-mfa-icon{width:42px!important;height:42px!important;border-radius:13px!important;}
+ #gate .kds-auth-mfa-icon svg{width:23px!important;height:23px!important;}
+ #gate .kds-auth-mfa-title{font-size:18px!important;}
+ #gate .kds-auth-mfa-panel p{font-size:9px!important;}
+ #gate #kdsMfaLoginCode{height:48px!important;min-height:48px!important;font-size:22px!important;}
+ #gate #kdsMfaLoginVerify{height:39px!important;min-height:39px!important;}
+}
+@media(max-height:560px){
+ #gate .gatebox.kds-preentry{padding:8px 12px!important;border-radius:16px!important;}
+ #gate .kds-preentry-brand{display:none!important;}
+ #gate #kdsAuthTitle{font-size:17px!important;margin-bottom:3px!important;}
+ #gate .kds-preentry label:not(#kdsAuthLegalWrap){margin:3px 0 2px!important;font-size:8.5px!important;}
+ #gate .kds-preentry input:not([type=checkbox]){height:32px!important;min-height:32px!important;padding:5px 8px!important;font-size:10px!important;}
+ #gate #kdsAuthSubmit{height:34px!important;min-height:34px!important;margin-top:4px!important;}
+ #gate #kdsAuthGoogle{height:32px!important;min-height:32px!important;margin-top:3px!important;}
+ #gate #kdsAuthSwitch{margin-top:3px!important;font-size:8.5px!important;}
+ #gate #kdsAuthReset{margin-top:2px!important;font-size:8.5px!important;}
+ #gate #kdsAuthLegalWrap{font-size:7.5px!important;line-height:1.2!important;}
+ #gate .kds-auth-mfa-panel{gap:5px!important;padding:9px!important;}
+ #gate .kds-auth-mfa-icon{width:35px!important;height:35px!important;}
+ #gate .kds-auth-mfa-title{font-size:16px!important;}
+ #gate .kds-auth-mfa-panel p{font-size:8.5px!important;}
+ #gate #kdsMfaLoginCode{height:42px!important;min-height:42px!important;font-size:20px!important;}
+ #gate #kdsMfaLoginVerify{height:35px!important;min-height:35px!important;}
+}
+@media(max-height:430px){
+ #gate .gatebox.kds-preentry{padding:4px 10px!important;border-radius:14px!important;}
+ #gate #kdsAuthTitle{font-size:16px!important;line-height:1.1!important;margin:0 0 2px!important;}
+ #gate .kds-preentry label:not(#kdsAuthLegalWrap){margin:2px 0 1px!important;font-size:8px!important;}
+ #gate .kds-preentry input:not([type=checkbox]){height:30px!important;min-height:30px!important;padding:4px 7px!important;font-size:10px!important;}
+ #gate #kdsAuthUsernameWrap small{display:none!important;}
+ #gate #kdsAuthLegalWrap{margin:3px 0 0!important;font-size:7.5px!important;line-height:1.15!important;}
+ #gate #kdsAuthSubmit{height:32px!important;min-height:32px!important;margin-top:3px!important;font-size:10px!important;}
+ #gate #kdsAuthReset{margin-top:2px!important;font-size:8px!important;}
+ #gate #kdsAuthGoogle{height:29px!important;min-height:29px!important;margin-top:2px!important;font-size:9px!important;}
+ #gate #kdsAuthSwitch{margin-top:2px!important;font-size:8px!important;}
+ #gate #kdsAuthStatus{display:none!important;}
+ #gate .kds-auth-mfa-panel{gap:4px!important;padding:7px!important;}
+ #gate .kds-auth-mfa-icon{width:31px!important;height:31px!important;}
+ #gate .kds-auth-mfa-title{font-size:15px!important;}
+ #gate .kds-auth-mfa-panel p{font-size:8px!important;line-height:1.25!important;}
+ #gate #kdsMfaLoginCode{height:38px!important;min-height:38px!important;padding:5px!important;font-size:18px!important;}
+ #gate #kdsMfaLoginVerify{height:32px!important;min-height:32px!important;font-size:9px!important;}
+ #gate .kds-auth-mfa-foot{font-size:7px!important;}
+}
+#gate [hidden]{display:none!important;}
+@media(prefers-reduced-motion:reduce){#gate:before,#gate:after{animation:none!important;}}
+</style>
+
 </head>
 <body>
 <div id="kdsBoot" role="status" aria-live="polite">
@@ -1721,7 +1858,7 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
 @media(min-width:700px){#support{max-width:760px;margin:0 auto}.kds-support-home{grid-template-columns:repeat(2,minmax(0,1fr))}.kds-support-thread{max-height:520px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/web-auth.js?v=20261205-v52-premium-auth"></script>
+<script src="/web-auth.js?v=20261205-v58-static-auth"></script>
 <script>
 (()=>{
 const tg=window.Telegram?.WebApp;

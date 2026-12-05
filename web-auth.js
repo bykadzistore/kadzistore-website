@@ -88,6 +88,7 @@
     if (legalOverlay) { legalOverlay.hidden = true; legalOverlay.style.display = 'none'; }
     if (gate) { gate.hidden = false; gate.style.display = 'flex'; }
     document.body.classList.add('kds-auth-dialog-open');
+    document.documentElement.classList.add('kds-auth-dialog-open');
     if (gateMessage) gateMessage.textContent = message;
     document.documentElement.classList.remove('kds-web-pending');
     hideBoot();
@@ -96,6 +97,7 @@
     window.__kdsStartupHoldBoot = false;
     if (gate) { gate.hidden = true; gate.style.display = 'none'; }
     document.body.classList.remove('kds-auth-dialog-open');
+    document.documentElement.classList.remove('kds-auth-dialog-open');
     if (app) app.style.display = 'block';
     const nav = document.querySelector('.nav');
     if (nav) nav.style.display = '';
@@ -154,6 +156,7 @@
   const showApp = () => {
     if (gate) { gate.hidden = true; gate.style.display = 'none'; }
     document.body.classList.remove('kds-auth-dialog-open');
+    document.documentElement.classList.remove('kds-auth-dialog-open');
     const legalOverlay = getLegalOverlay();
     if (legalOverlay) { legalOverlay.hidden = true; legalOverlay.style.display = 'none'; }
     if (app) app.style.display = 'block';
@@ -380,6 +383,8 @@
     return Array.isArray(data?.totp) ? data.totp.filter(f => f.status === 'verified') : [];
   }
   function setMfaLoginUi(show, message) {
+    const authGate = document.getElementById('gate');
+    if (authGate) authGate.classList.toggle('kds-auth-mfa-active', !!show);
     const step = document.getElementById('kdsMfaLoginStep');
     if (step) step.hidden = !show;
     if (form) form.hidden = show;
