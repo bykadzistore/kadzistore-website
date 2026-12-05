@@ -64,18 +64,6 @@
         {
           "key": "Accept-CH",
           "value": "Sec-CH-UA-Model"
-        },
-        {
-          "key": "Strict-Transport-Security",
-          "value": "max-age=31536000; includeSubDomains"
-        },
-        {
-          "key": "X-Permitted-Cross-Domain-Policies",
-          "value": "none"
-        },
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; media-src 'self' data: blob: https:; worker-src 'self' blob:; frame-src 'self' https://web.telegram.org https://*.telegram.org https://accounts.google.com; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org; form-action 'self' https://accounts.google.com https://oauth.telegram.org; upgrade-insecure-requests"
         }
       ]
     }

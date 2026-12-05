@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="/kds-performance.js?v=20261204-v39" defer></script>
+<script src="/kds-performance.js?v=20261205-v46" defer></script>
 <title>KADZI STORE Admin · Unified</title>
 
 <style>
@@ -110,6 +110,19 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
  .modal-card{max-height:94dvh!important;padding:13px!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 
+
+
+/* Searchable product picker: local-only filtering, no extra API requests. */
+.kds-product-picker{position:relative;width:100%}
+#productQuickSearch{width:100%;box-sizing:border-box;min-height:48px;padding:12px 14px;border-radius:13px;border:1px solid var(--border,#ffffff26);background:var(--input,#100d15);color:var(--text,#fff);font:inherit;font-size:14px;outline:none}
+#productQuickSearch:focus{border-color:#ff365d;box-shadow:0 0 0 2px #ff365d22}
+.kds-product-picker-options{display:none;position:absolute;z-index:60;top:calc(100% + 6px);left:0;right:0;max-height:300px;overflow:auto;background:#17131d;border:1px solid #ffffff24;border-radius:13px;box-shadow:0 14px 35px #0009;padding:5px}
+.kds-product-picker.open .kds-product-picker-options{display:block}
+.kds-product-option{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-radius:9px;background:transparent;color:#f7f4fa;font:inherit;font-size:13px;line-height:1.4;cursor:pointer}
+.kds-product-option:hover,.kds-product-option:focus{background:#ffffff12;outline:none}
+.kds-product-option small{display:block;color:#aaa1b1;font-size:11px;margin-top:3px}
+.kds-product-empty{padding:14px 12px;color:#aaa1b1;font-size:13px}
+
 </style><style>#inventoryTab,#inventorySection,[data-admin-section='inventorySection']{display:none!important}</style>
 <style id="kds-support-admin-styles-v9">
 #supportSection .kds-support-thread{display:grid;gap:9px;max-height:58vh;overflow:auto;padding:12px;border:1px solid #ffffff1c;border-radius:15px;background:#0d1118}
@@ -180,6 +193,18 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
   <div class="muted">Добавляй и редактируй товары, тарифы, цены и видимость в магазине.</div>
   <div class="actions"><button class="primary" id="newProduct">＋ Добавить товар</button><button id="reloadProducts">↻ Обновить список</button></div>
  </div>
+ <div class="panel" id="productQuickPickerPanel">
+  <div class="number">Быстрый выбор товара</div>
+  <div class="muted">Начни вводить название, slug, игру или платформу. Выбери товар из списка, чтобы сразу открыть его редактирование.</div>
+  <div class="field" style="margin-top:10px">
+   <label for="productQuickSearch">Поиск товара</label>
+   <div class="kds-product-picker" id="productQuickPicker">
+    <input id="productQuickSearch" type="search" autocomplete="off" placeholder="Например: iOS Certificate, PUBG, oxide...">
+    <div id="productQuickOptions" class="kds-product-picker-options" role="listbox"></div>
+   </div>
+  </div>
+  <div class="muted" id="productQuickHint">Загружаю список товаров…</div>
+ </div>
  <div id="productEditor" class="panel hide">
   <div class="number" id="editorTitle">Новый товар</div>
   <input type="hidden" id="pId">
@@ -192,7 +217,17 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
   <div class="field"><label>Раздел каталога</label><div class="dropdown glass-dropdown"><input id="pSection" type="text" readonly placeholder="Выбери раздел"><div class="dropdown-menu"></div></div></div><div class="field"><label>Подраздел</label><div class="dropdown glass-dropdown"><input id="pSubcategory" type="text" readonly placeholder="Выбери подраздел"><div class="dropdown-menu"></div></div></div>
   <div class="field"><label>Платформа</label><select id="pPlatform"><option value="Android">Android</option><option value="iOS">iOS</option><option value="PC">PC</option></select></div>
   <div class="field"><label>Ссылка на изображение (HTTPS)</label><input id="pImage" type="url" placeholder="https://..."></div>
-  <div class="field"><label>Инструкция к выдаче (Google Drive, необязательно)</label><input id="pDeliveryInstruction" type="url" placeholder="https://drive.google.com/file/d/.../view"><div class="muted">Ссылка будет показана покупателю в заказе после выдачи ключа или товара. В Google Drive включи доступ «Все, у кого есть ссылка».</div></div>
+  <div class="field"><label id="pDeliveryInstructionLabel">Инструкция к выдаче (Google Drive, необязательно)</label><input id="pDeliveryInstruction" type="url" placeholder="https://drive.google.com/file/d/.../view"><div class="muted" id="pDeliveryInstructionHint">Ссылка будет показана покупателю в заказе. В Google Drive включи доступ «Все, у кого есть ссылка».</div></div>
+  <div class="field hide" id="pCertificateInstructionFileWrap">
+   <label>Общий файл инструкции для всех iOS-игр</label>
+   <input id="pDeliveryInstructionFilePath" type="hidden">
+   <input id="pDeliveryInstructionFile" class="file-pick" type="file" accept=".pdf,.txt,application/pdf,text/plain">
+   <div class="muted" id="pCertificateInstructionFileCurrent">Файл ещё не прикреплён.</div>
+   <div class="actions"><button type="button" id="uploadCertificateInstructionFile">Загрузить файл инструкции</button></div>
+   <div class="muted">Один файл будет прикрепляться к заказу общего iOS-сертификата независимо от игры. PDF или TXT, до 8 МБ.</div>
+   <div class="muted" id="pCertificateInstructionFileMsg"></div>
+  </div>
+
   <div class="field"><label>Порядок сортировки</label><input id="pSort" type="text" inputmode="numeric" value="0"></div>
   <div class="field"><label>Тарифы и обычные цены (Название | дни | цена ₽ | on/off)</label><input id="pPlans" type="text" placeholder="1 день | 1 | 255 | on; 7 дней | 7 | 1440 | on"></div>
   <div class="field"><label>Скидочные цены ₽ (в том же порядке через ;)</label><input id="pDiscounts" type="text" inputmode="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="233; ; "><div class="muted">Оставь поле пустым, чтобы скидок не было. Для отдельных тарифов используй пустые позиции, например: 233; ; 1200. В магазине старая цена будет зачёркнута, рядом появится новая цена и процент скидки. Скидка не активируется, если новая цена не ниже обычной.</div></div>
@@ -503,7 +538,7 @@ window.__kdsWebReady.then(async user=>{
    gate.style.display='none';
    if(!window.__kdsAdminAppLoaded){
     window.__kdsAdminAppLoaded=true;
-    const app=document.createElement('script');app.src='/admin-app.js?v=20261204-v42';
+    const app=document.createElement('script');app.src='/admin-app.js?v=20261205-v47';
     app.onload=()=>{const ui=document.createElement('script');ui.src='/admin-ui.js?v=20261204-v19-admin-mfa';document.body.appendChild(ui);};
     app.onerror=()=>{window.__kdsAdminAppLoaded=false;document.body.classList.add('kds-admin-locked');gate.style.display='grid';mfaBox.hidden=false;mfaStatus.textContent='Не удалось загрузить интерфейс. Обнови страницу.';};
     document.body.appendChild(app);

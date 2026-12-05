@@ -210,14 +210,40 @@ async function loadCategories(){const d=await api("GET",null,"categories");categ
 function syncProductSections(preferred){const game=document.getElementById("pGame").value,rows=categoriesForGame(game).filter(c=>c.node_type==="section"&&c.is_active),current=preferred??document.getElementById("pSection").dataset.value??"",opts=rows.map(c=>({value:c.category_value,label:c.display_name})),chosen=opts.some(x=>x.value===current)?current:(opts.find(x=>x.value==="Донат")?.value||opts[0]?.value||"");setDropdown("pSection",opts,chosen);syncProductSubcategories();}
 function syncProductSubcategories(preferred){const game=document.getElementById("pGame").value,section=document.getElementById("pSection").dataset.value||"",parent=categoriesForGame(game).find(c=>c.node_type==="section"&&c.category_value===section),rows=categoriesForGame(game).filter(c=>c.node_type==="subcategory"&&c.parent_id===parent?.id&&c.is_active),current=preferred??document.getElementById("pSubcategory").dataset.value??"";const opts=[{value:section,label:"Без подраздела"},...rows.map(c=>({value:c.category_value,label:c.display_name}))],chosen=opts.some(x=>x.value===current)?current:(opts[0]?.value||"");setDropdown("pSubcategory",opts,chosen);}
 function syncProductPlatforms(preferred){const game=document.getElementById("pGame").value,filters=categoriesForGame(game).filter(c=>c.node_type==="filter"&&c.is_active),select=document.getElementById("pPlatform"),current=preferred??select.value;const choices=filters.length?filters:[{category_value:"Android",display_name:"ANDROID"},{category_value:"iOS",display_name:"iOS"},{category_value:"PC",display_name:"PC"}];select.innerHTML=choices.map(c=>'<option value="'+esc(c.category_value)+'">'+esc(c.display_name)+'</option>').join("");if(choices.some(c=>c.category_value===current))select.value=current;else if(choices.length)select.value=choices[0].category_value;}
+function renderProductQuickPicker(query){
+ const picker=document.getElementById("productQuickPicker"),input=document.getElementById("productQuickSearch"),list=document.getElementById("productQuickOptions"),hint=document.getElementById("productQuickHint");
+ if(!picker||!input||!list||!hint)return;
+ const q=String(query??input.value??"").trim().toLocaleLowerCase("ru");
+ const matches=(allProducts||[]).filter(p=>{
+  const hay=[p.name,p.slug,p.game_category,p.platform,p.catalog_section,p.subcategory,p.description].filter(Boolean).join(" ").toLocaleLowerCase("ru");
+  return !q||hay.includes(q);
+ }).slice(0,60);
+ list.innerHTML=matches.length?matches.map(p=>'<button type="button" class="kds-product-option" role="option" data-quick-edit-product="'+esc(p.id)+'"><b>'+esc(p.name||"Без названия")+'</b><small>'+esc([p.game_category,p.platform,p.catalog_section||p.subcategory,p.slug].filter(Boolean).join(" · "))+'</small></button>').join(""):'<div class="kds-product-empty">Ничего не найдено. Измени запрос.</div>';
+ hint.textContent=allProducts.length?("Товаров в каталоге: "+allProducts.length+". Показано: "+matches.length):"Товары не найдены.";
+ if(q||document.activeElement===input)picker.classList.add("open");
+}
+const productQuickSearch=document.getElementById("productQuickSearch");
+if(productQuickSearch){
+ productQuickSearch.addEventListener("focus",()=>renderProductQuickPicker());
+ productQuickSearch.addEventListener("input",()=>renderProductQuickPicker());
+ productQuickSearch.addEventListener("keydown",e=>{if(e.key==="Escape"){document.getElementById("productQuickPicker")?.classList.remove("open");productQuickSearch.blur();}});
+ document.getElementById("productQuickOptions").addEventListener("click",e=>{
+  const option=e.target.closest("[data-quick-edit-product]");if(!option)return;
+  const product=allProducts.find(p=>String(p.id)===String(option.dataset.quickEditProduct));if(!product)return;
+  productQuickSearch.value=product.name||"";
+  document.getElementById("productQuickPicker").classList.remove("open");
+  openEditor(product);
+ });
+ document.addEventListener("click",e=>{const picker=document.getElementById("productQuickPicker");if(picker&&!picker.contains(e.target))picker.classList.remove("open");});
+}
 async function loadProducts(){
  const el=document.getElementById("productsList");el.innerHTML='<div class="notice">Загружаю товары…</div>';
  try{
-  const d=await api("GET",null,"products");allProducts=d.products||[];const gd=await api("GET",null,"games");allGames=gd.games||[];const gameSelect=document.getElementById("pGame"),currentGame=gameSelect.value;gameSelect.innerHTML=allGames.map(g=>`<option>${esc(g.name)}</option>`).join("");if(allGames.some(g=>g.name===currentGame))gameSelect.value=currentGame;await loadCategories();setDropdown("categoryGame",allGames.map(g=>({value:g.id,label:g.name})),document.getElementById("categoryGame").dataset.value||allGames[0]?.id||"");renderCategoryList();syncCategoryParent();
+  const d=await api("GET",null,"products");allProducts=d.products||[];renderProductQuickPicker();const gd=await api("GET",null,"games");allGames=gd.games||[];const gameSelect=document.getElementById("pGame"),currentGame=gameSelect.value;gameSelect.innerHTML=allGames.map(g=>`<option>${esc(g.name)}</option>`).join("");if(allGames.some(g=>g.name===currentGame))gameSelect.value=currentGame;await loadCategories();setDropdown("categoryGame",allGames.map(g=>({value:g.id,label:g.name})),document.getElementById("categoryGame").dataset.value||allGames[0]?.id||"");renderCategoryList();syncCategoryParent();
   if(!allProducts.length){el.innerHTML='<div class="empty">Товаров пока нет</div>';return;}
   el.innerHTML=allProducts.map(p=>{
    const plans=p.kds_product_plans||p.plans||[];
-   return '<article class="product"><div class="product-head"><div><b>'+esc(p.name)+'</b><div class="muted">'+esc(p.description||"")+'</div><div class="muted">Игра: '+esc(p.game_category||"—")+' · Раздел: '+esc((p.catalog_section||p.subcategory||"—")+(p.subcategory&&p.subcategory!==(p.catalog_section||"")?" / "+p.subcategory:""))+' · Платформа: '+esc(p.platform||"—")+' · Сортировка: '+esc(p.sort_order??0)+'</div><div class="muted">Инструкция: '+(p.delivery_instruction_url?'<a href="'+esc(p.delivery_instruction_url)+'" target="_blank" rel="noopener">Настроена ↗</a>':'Не добавлена')+'</div></div><span class="status">'+(p.is_active?'Активен':'Скрыт')+'</span></div>'+
+   return '<article class="product"><div class="product-head"><div><b>'+esc(p.name)+'</b><div class="muted">'+esc(p.description||"")+'</div><div class="muted">Игра: '+esc(p.game_category||"—")+' · Раздел: '+esc((p.catalog_section||p.subcategory||"—")+(p.subcategory&&p.subcategory!==(p.catalog_section||"")?" / "+p.subcategory:""))+' · Платформа: '+esc(p.platform||"—")+' · Сортировка: '+esc(p.sort_order??0)+'</div><div class="muted">Инструкция: '+(p.delivery_instruction_url?'<a href="'+esc(p.delivery_instruction_url)+'" target="_blank" rel="noopener">Ссылка настроена ↗</a>':'Ссылка не добавлена')+'</div><div class="muted">Файл инструкции: '+(p.delivery_instruction_file_path?'Прикреплён':'Не добавлен')+'</div></div><span class="status">'+(p.is_active?'Активен':'Скрыт')+'</span></div>'+
    plans.map(x=>'<div class="planline">'+esc(x.duration_label||x.name||x.title||"Тариф")+' · '+esc(x.duration_days)+' дн. · '+(x.discount_price_rub!=null?'<s style="color:#a99eaa">'+money(x.price_rub??x.price??0)+'</s> <b style="color:#68e9ae">'+money(x.discount_price_rub)+'</b> <span class="notice-pill">СКИДКА</span>':'<b>'+money(x.price_rub??x.price??0)+'</b>')+' · '+(x.is_active?'Активен':'Выключен')+'</div>').join("")+
    '<div class="actions"><button class="primary" data-edit="'+esc(p.id)+'">Полное редактирование</button><button data-quick-product="'+esc(p.id)+'">Быстрые настройки</button><button class="warn" data-toggle="'+esc(p.id)+'" data-active="'+(p.is_active?'true':'false')+'">'+(p.is_active?'Скрыть':'Активировать')+'</button></div></article>';
   }).join("");
@@ -231,6 +257,15 @@ function openEditor(p){
  document.getElementById("pSubtitle").value=p.subtitle||"";document.getElementById("pDescription").value=p.description||"";document.getElementById("pGame").value=p.game_category||"Oxide Survival Island";syncProductSections(p.catalog_section||(p.subcategory==="Софт"?"Ключи":p.subcategory)||"Донат");syncProductSubcategories(p.subcategory==="Софт"?"Ключи":(p.subcategory||p.catalog_section||""));syncProductPlatforms(p.platform==="Android NROOT"?"Android":(p.platform||"Android"));document.getElementById("pImage").value=p.image_url||"";
  document.getElementById("pFeatures").value=Array.isArray(p.features)?p.features.join("; "):(p.features||"");
  document.getElementById("pSort").value=p.sort_order??0;document.getElementById("pDeliveryInstruction").value=p.delivery_instruction_url||"";
+ document.getElementById("pDeliveryInstructionFilePath").value=p.delivery_instruction_file_path||"";
+ const certFileWrap=document.getElementById("pCertificateInstructionFileWrap"),certFileInput=document.getElementById("pDeliveryInstructionFile"),certFileCurrent=document.getElementById("pCertificateInstructionFileCurrent"),certFileMsg=document.getElementById("pCertificateInstructionFileMsg"),certFileButton=document.getElementById("uploadCertificateInstructionFile");
+ const isSharedCertificate=p.slug==="ios-certificates"&&p.platform==="iOS";
+ document.getElementById("pDeliveryInstructionLabel").textContent=isSharedCertificate?"Общая инструкция для всех iOS-игр (HTTPS)":"Инструкция к выдаче (Google Drive, необязательно)";
+ document.getElementById("pDeliveryInstructionHint").textContent=isSharedCertificate?"Одна ссылка будет показываться в заказе общего iOS-сертификата из любого игрового раздела.":"Ссылка будет показана покупателю в заказе после выдачи товара.";
+ certFileWrap.classList.toggle("hide",!isSharedCertificate);
+ certFileInput.value="";certFileMsg.textContent="";
+ certFileCurrent.textContent=p.delivery_instruction_file_path?("Прикреплён: "+p.delivery_instruction_file_path.split("/").pop()):"Файл ещё не прикреплён.";
+ certFileButton.disabled=!p.id;certFileButton.textContent=p.id?"Загрузить файл инструкции":"Сначала сохрани общий товар";
  document.getElementById("pActive").checked=p.is_active!==false;
  const plans=p.kds_product_plans||p.plans||[];
  document.getElementById("pPlans").value=plans.map(x=>(x.duration_label||x.name||x.title||"Тариф")+" | "+(x.duration_days||30)+" | "+(x.price_rub??x.price??0)+" | "+(x.is_active===false?"off":"on")).join("; ");document.getElementById("pCosts").value=plans.map(x=>x.purchase_price_rub??"").join("; ");document.getElementById("pDiscounts").value=plans.map(x=>x.discount_price_rub??"").join("; ");document.getElementById("pNoticeStatus").value=p.notice_status||"";document.getElementById("pNoticeText").value=p.notice_text||"";
@@ -282,9 +317,29 @@ document.getElementById("saveProduct").onclick=async()=>{
  const deliveryInstructionUrl=document.getElementById("pDeliveryInstruction").value.trim();if(deliveryInstructionUrl&&(!/^https:\/\//i.test(deliveryInstructionUrl)||deliveryInstructionUrl.length>2000)){msg.textContent="Укажи корректную HTTPS-ссылку на инструкцию Google Drive.";return;}const noticeStatus=document.getElementById("pNoticeStatus").value;const noticeText=document.getElementById("pNoticeText").value.trim();if(noticeText.length>500){msg.textContent="Пояснение к статусу не должно превышать 500 символов.";return;}
  btn.disabled=true;msg.textContent="Сохраняю…";
  try{
-  const body={action:"save_product",id:document.getElementById("pId").value||undefined,slug:document.getElementById("pSlug").value.trim().toLowerCase(),name:document.getElementById("pName").value.trim(),description:document.getElementById("pDescription").value.trim(),subtitle:document.getElementById("pSubtitle").value.trim(),game_category:document.getElementById("pGame").value,catalog_section:document.getElementById("pSection").dataset.value||"",subcategory:document.getElementById("pSubcategory").dataset.value||document.getElementById("pSection").dataset.value||"",image_url:document.getElementById("pImage").value.trim(),delivery_instruction_url:deliveryInstructionUrl,features:document.getElementById("pFeatures").value.split(";").map(x=>x.trim()).filter(Boolean),platform:document.getElementById("pPlatform").value,sort_order:Number(document.getElementById("pSort").value)||0,is_active:document.getElementById("pActive").checked,notice_status:noticeStatus,notice_text:noticeText,plans};
+  const body={action:"save_product",id:document.getElementById("pId").value||undefined,slug:document.getElementById("pSlug").value.trim().toLowerCase(),name:document.getElementById("pName").value.trim(),description:document.getElementById("pDescription").value.trim(),subtitle:document.getElementById("pSubtitle").value.trim(),game_category:document.getElementById("pGame").value,catalog_section:document.getElementById("pSection").dataset.value||"",subcategory:document.getElementById("pSubcategory").dataset.value||document.getElementById("pSection").dataset.value||"",image_url:document.getElementById("pImage").value.trim(),delivery_instruction_url:deliveryInstructionUrl,delivery_instruction_file_path:document.getElementById("pDeliveryInstructionFilePath").value.trim(),features:document.getElementById("pFeatures").value.split(";").map(x=>x.trim()).filter(Boolean),platform:document.getElementById("pPlatform").value,sort_order:Number(document.getElementById("pSort").value)||0,is_active:document.getElementById("pActive").checked,notice_status:noticeStatus,notice_text:noticeText,plans};
   await api("POST",body);msg.textContent="Сохранено";document.getElementById("productEditor").classList.add("hide");await loadProducts();
  }catch(e){msg.textContent="Ошибка: "+e.message;}finally{btn.disabled=false;}
+};
+document.getElementById("uploadCertificateInstructionFile").onclick=async()=>{
+ const productId=document.getElementById("pId").value,file=document.getElementById("pDeliveryInstructionFile").files[0],msg=document.getElementById("pCertificateInstructionFileMsg"),btn=document.getElementById("uploadCertificateInstructionFile");
+ if(!productId){msg.textContent="Сначала сохрани общий товар iOS Certificate.";return;}
+ if(!file){msg.textContent="Выбери PDF или TXT файл.";return;}
+ const ext=(file.name.split(".").pop()||"").toLowerCase();
+ if(!["pdf","txt"].includes(ext)||file.size<1||file.size>8*1024*1024){msg.textContent="Допускается PDF или TXT размером до 8 МБ.";return;}
+ btn.disabled=true;msg.textContent="Загружаю файл через защищённый сервер…";
+ try{
+  const url="/api/web/admin?api=1&action=upload_certificate_instruction_file&product_id="+encodeURIComponent(productId)+"&file_name="+encodeURIComponent(file.name)+"&file_size="+file.size;
+  const response=await fetch(url,{method:"POST",headers:adminAuthHeaders({"Content-Type":file.type||"application/octet-stream"}),body:file});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||data.message||"Не удалось загрузить файл.");
+  document.getElementById("pDeliveryInstructionFilePath").value=data.storage_path||"";
+  document.getElementById("pCertificateInstructionFileCurrent").textContent="Прикреплён: "+(data.file_name||file.name);
+  msg.textContent="Файл сохранён. Он будет добавлен к новым заказам общего iOS-сертификата.";
+  document.getElementById("pDeliveryInstructionFile").value="";
+  await loadProducts();
+ }catch(error){msg.textContent="Ошибка: "+error.message;}
+ finally{btn.disabled=false;}
 };
 function openQuickProductSettings(p){
  if(!p)return;
@@ -336,7 +391,7 @@ async function showInventoryForProduct(productId){showAdminSection("inventorySec
 let KDSbotState={plans:[],products:[],mappings:[]}; 
 function KDSbotPlanLabel(p){
  const prod=Array.isArray(p.kds_products)?p.kds_products[0]:p.kds_products;
- return {title:[prod?.game_category,prod?.name,p.duration_label].filter(Boolean).join(" · ")||"Тариф",meta:(p.price_rub??"—")+" ₽ · ID "+p.id};
+ return {title:(prod?.slug==="ios-certificates"?"Общий iOS сертификат":[prod?.game_category,prod?.name].filter(Boolean).join(" · "))+" · "+(p.duration_label||"Тариф"),meta:(p.price_rub??"—")+" ₽ · ID "+p.id};
 }
 function KDSbotProductLabel(p){
  const id=p.product_id??p.id,name=[p.category?.name,p.position?.name,p.name].filter(Boolean).join(" / ")||"Товар";
@@ -370,7 +425,7 @@ async function loadKDSbot(){
  status.textContent="Подключаюсь к KDSbot…";msg.textContent="";
  try{
   const d=await api("GET",null,"KDSbot");
-  KDSbotState={plans:(d.plans||[]).filter(p=>{const prod=Array.isArray(p.kds_products)?p.kds_products[0]:p.kds_products;return prod?.game_category==="PUBG Mobile"&&prod?.subcategory==="Ключи";}),products:d.supplier_products||[],mappings:(d.mappings||[]).filter(m=>(d.plans||[]).some(p=>p.id===m.plan_id&&((Array.isArray(p.kds_products)?p.kds_products[0]:p.kds_products)?.game_category==="PUBG Mobile")&&((Array.isArray(p.kds_products)?p.kds_products[0]:p.kds_products)?.subcategory==="Ключи")))};
+  const allowedPlan=p=>{const prod=Array.isArray(p.kds_products)?p.kds_products[0]:p.kds_products;return (prod?.game_category==="PUBG Mobile"&&prod?.subcategory==="Ключи")||(prod?.slug==="ios-certificates"&&prod?.platform==="iOS");};KDSbotState={plans:(d.plans||[]).filter(allowedPlan),products:d.supplier_products||[],mappings:(d.mappings||[]).filter(m=>(d.plans||[]).some(p=>p.id===m.plan_id&&allowedPlan(p)))};
   const bal=d.account?.balance_usd??"—",login=d.account?.login??"—";
   account.classList.remove("hide");
   account.innerHTML='<b>Аккаунт поставщика: '+esc(login)+'</b><p>Баланс: <strong>'+esc(bal)+' USD</strong></p><p>Товаров в каталоге: '+KDSbotState.products.length+'</p>';

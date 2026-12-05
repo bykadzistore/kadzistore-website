@@ -1708,6 +1708,9 @@ function renderCategories(){
  const game=games.find(g=>g.name===selectedGame);
  const rows=(state.categories||[]).filter(c=>c.game_id===game?.id&&c.is_active!==false);
  const sections=rows.filter(c=>c.node_type==="section"&&!c.parent_id);
+ // One shared certificate section is injected for every game with an active iOS product, including Rust Mobile.
+const hasIosProducts=(state.products||[]).some(p=>p.is_active!==false&&p.game_category===selectedGame&&p.platform==="iOS"&&p.slug!=="ios-certificates");
+ if(hasIosProducts&&!sections.some(c=>c.category_value==="Сертификаты"))sections.push({id:"__kds_universal_ios_certificates__",category_value:"Сертификаты",display_name:"Сертификаты"});
  if(!sections.length){
   kdsSetCatalogMarkup($("subcategories"),"empty:"+storeProductIndexVersion+":"+selectedGame,"");
   kdsSetCatalogMarkup($("subsubcategories"),"empty:"+storeProductIndexVersion+":"+selectedGame,"");
@@ -1755,7 +1758,7 @@ function renderProducts(renderCategoryUI=true){
   html=storeCatalogHtmlCache.get(key);
   if(html===undefined){
    const candidates=(storeProductsByGame.get(selectedGame)||[]).slice();
-   const universalGame=["Oxide Survival Island","PUBG Mobile","Counter Flame"].includes(selectedGame)&&selectedSub==="Сертификаты";
+   const universalGame=selectedSub==="Сертификаты"&&(state.products||[]).some(p=>p.is_active!==false&&p.game_category===selectedGame&&p.platform==="iOS"&&p.slug!=="ios-certificates");
    if(universalGame){for(const entry of storeProductsForCert){if(!candidates.some(x=>x.product.id===entry.product.id))candidates.push(entry);}}
    const list=candidates.filter(entry=>{const p=entry.product,section=p.catalog_section||p.subcategory||"",sub=p.subcategory||section,platform=p.platform==="Android NROOT"?"Android":p.platform,universalCertificate=p.slug==="ios-certificates"&&universalGame;return (p.game_category===selectedGame||universalCertificate)&&(selectedSub==="Все"||section===selectedSub)&&(selectedSubcategory==="Все"||sub===selectedSubcategory)&&(selectedSub==="Донат"||selectedPlatform==="Все"||platform===selectedPlatform)&&entry.search.includes(q);});
    html=list.length?list.map((entry,index)=>card(entry.product,index)).join(""):'<div class="empty">Ничего не найдено</div>';
@@ -1787,7 +1790,16 @@ function openProduct(id){
 }
 const labels={awaiting_fulfillment:"Оплачено",processing:"В обработке",in_delivery:"В доставке",delivering:"В доставке",shipping:"В доставке",fulfilled:"Выполнено",cancelled:"Отменено",refunded:"Возврат"};
 function orderProgress(status){const steps=["Оплачено","В обработке","В доставке","Выполнено"];const index={awaiting_fulfillment:0,processing:1,in_delivery:2,delivering:2,shipping:2,fulfilled:3}[status];if(index===undefined)return "";const color=["#f5f6fa","#f3c34f","#80baff","#49e8aa"][index];return `<div class="order-progress" style="--step-color:${color}" aria-label="Этап заказа">${steps.map((label,i)=>`<div class="order-progress-step ${i<index?"done":i===index?"current":""}" style="--step-color:${["#f5f6fa","#f3c34f","#80baff","#49e8aa"][i]}"><span>${i<index?"✓ ":""}${label}</span></div>`).join("")}</div>`}
-function renderOrders(){if(!state.orders.length){$("orders").innerHTML='<div class="empty">Покупок пока нет.</div>';return}$("orders").innerHTML=state.orders.map(o=>{const deliveryRows=o.kds_order_deliveries;const d=Array.isArray(deliveryRows)?deliveryRows[0]:(deliveryRows&&typeof deliveryRows==="object"?deliveryRows:null);return `<article class="order"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Заказ #${esc(o.order_number)}</b><span class="status ${esc(o.status)}">${esc(labels[o.status]||o.status)}</span></div>${orderProgress(o.status)}<p>${esc(o.product_name)} · ${esc(o.duration_label)}</p>${o.game_id?`<div class="muted" style="margin:5px 0;color:#ff8796">Игровой ID: ${esc(o.game_id)}</div>`:""}<div class="muted">${new Date(o.created_at).toLocaleString("ru-RU")} · ${money(o.amount_rub)}</div>${d?`<div class="delivery"><b>Выдача товара</b><p>${esc(d.message||"")}</p>${d.download_url?`<p><a style="color:var(--green)" href="${esc(d.download_url)}" target="_blank" rel="noopener">Открыть ссылку ↗</a></p>`:""}${d.file_url?`<p><a style="color:var(--green)" href="${esc(d.file_url)}" target="_blank" rel="noopener">Скачать файл ↗</a></p>`:""}${d.instruction?`<p><a style="color:var(--green)" href="${esc(d.instruction)}" target="_blank" rel="noopener">Инструкция по установке ↗</a></p>`:""}</div>`:""}</article>`}).join("")}
+function renderOrders(){
+ if(!state.orders.length){$("orders").innerHTML='<div class="empty">Покупок пока нет.</div>';return;}
+ $("orders").innerHTML=state.orders.map(o=>{
+  const deliveryRows=o.kds_order_deliveries;
+  const d=Array.isArray(deliveryRows)?deliveryRows[0]:(deliveryRows&&typeof deliveryRows==="object"?deliveryRows:null);
+  const instructionUrl=d?.instruction||o.instruction_url||"";
+  const instructionFileUrl=d?.instruction_file_url||o.instruction_file_url||"";
+  return `<article class="order"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Заказ #${esc(o.order_number)}</b><span class="status ${esc(o.status)}">${esc(labels[o.status]||o.status)}</span></div>${orderProgress(o.status)}<p>${esc(o.product_name)} · ${esc(o.duration_label)}</p>${o.game_id?`<div class="muted" style="margin:5px 0;color:#ff8796">Игровой ID: ${esc(o.game_id)}</div>`:""}<div class="muted">${new Date(o.created_at).toLocaleString("ru-RU")} · ${money(o.amount_rub)}</div>${d||instructionUrl||instructionFileUrl?`<div class="delivery"><b>Выдача товара</b><p>${esc(d?.message||"")}</p>${d?.download_url?`<p><a style="color:var(--green)" href="${esc(d.download_url)}" target="_blank" rel="noopener">Открыть ссылку ↗</a></p>`:""}${d?.file_url?`<p><a style="color:var(--green)" href="${esc(d.file_url)}" target="_blank" rel="noopener">Скачать файл ↗</a></p>`:""}${instructionFileUrl?`<p><a style="color:var(--green)" href="${esc(instructionFileUrl)}" target="_blank" rel="noopener">Скачать файл инструкции ↗</a></p>`:""}${instructionUrl?`<p><a style="color:var(--green)" href="${esc(instructionUrl)}" target="_blank" rel="noopener">Инструкция по установке ↗</a></p>`:""}</div>`:""}</article>`;
+ }).join("");
+}
 function formatKadziId(userId){const hex=String(userId||'').replace(/-/g,'').toUpperCase();return /^[0-9A-F]{32}$/.test(hex)?'KDS-'+hex.slice(0,12):'—';}
 function renderProfileAvatar(u){const letter=String(window.__kdsAuthProfile?.platform_username||u.platform_username||u.first_name||'K').trim().slice(0,1).toUpperCase()||'K';for(const el of [$('profileAvatar'),$('kdsAvatarPreview')]){if(!el)continue;if(u.avatar_url){el.innerHTML='<img src="'+esc(u.avatar_url)+'" alt="Аватар профиля" loading="lazy" decoding="async">';}else el.textContent=letter;}const remove=$('kdsAvatarRemove');if(remove)remove.hidden=!u.avatar_url;}
 function renderUser(){const u=state.user||{},available=Number(u.balance_rub||0),frozen=Number(u.frozen_balance_rub||0),topup=Number(u.topup_balance_rub||0),earnings=Number(u.seller_earnings_balance_rub||0),otherEarnings=Math.max(0,Number(u.earnings_balance_rub||0)-earnings);$("miniBalance").textContent=money(available);$("walletBalance").textContent=money(available);$("walletTotalBalance").textContent=money(available+frozen);$("walletAvailableBalance").textContent=money(available);$("walletTopupBalance").textContent=money(topup);$("walletEarningsBalance").textContent=money(earnings);$("walletOtherEarningsBalance").textContent=money(otherEarnings);$("walletFrozenBalance").textContent=money(frozen);$("profileName").textContent=window.__kdsAuthProfile?.platform_username||u.platform_username||u.first_name||"Покупатель";$("profileId").textContent=u.telegram_user_id?"Telegram ID: "+u.telegram_user_id:"Telegram не привязан";renderProfileAvatar(u);$("adminLink").hidden=String(u.telegram_user_id)!=="8960651311";const isKdsAdmin=String(u.telegram_user_id)==="8960651311",perfPanel=$("marketPerfAdmin");if(perfPanel)perfPanel.hidden=!isKdsAdmin;const perfInfo=$("marketPerfInfo");if(perfInfo&&isKdsAdmin)perfInfo.textContent=window.kdsMarketPerfSummary?.()||"Измерения появятся после открытия каталога.";}
@@ -1968,7 +1980,7 @@ async function buyPlan(planId,button){
   const details=`${p.name} · ${plan.duration_label}`+
    (certificatePlan?`\nОбщий iOS-сертификат: ${certificatePlan.duration_label}`:"")+ 
    (needsGameId?`\nИгровой ID: ${gameId}`:"");
-  const checkSupplierPlan=async(supplierPlanId,label)=>{
+  const checkSupplierPlan=async(supplierPlanId,label,forceKdsbot=false)=>{
    // Try KDSbot first. KDSoxide-only products are expected to be unlinked here.
    try{
     const quote=await api("POST",{action:"supplier_precheck",plan_id:supplierPlanId});
@@ -1976,7 +1988,9 @@ async function buyPlan(planId,button){
    }catch(err){
     if(!["SUPPLIER_PRODUCT_NOT_LINKED","KDSBOT_KEYS_CERTIFICATES_ONLY"].includes(String(err.code||"")))throw err;
    }
-   // If KDSbot has no mapping, check the KDSoxide mapping and quote.
+   // The shared iOS certificate must always be checked and purchased through KDSbot.
+   if(forceKdsbot)throw new Error("SUPPLIER_PRODUCT_NOT_LINKED");
+   // Other eligible game keys may use their explicitly configured KDSoxide mapping.
    const oxide=await api("POST",{action:"kdsoxide_precheck",plan_id:supplierPlanId});
    if(oxide?.mapped&&oxide?.quote_id){supplierQuoteIds.push(oxide.quote_id);supplierQuotes.push({planId:supplierPlanId,label,provider:"KDSoxide",quoteId:oxide.quote_id,price:Number(oxide.supplier_price_usd),stock:Number(oxide.supplier_stock)});return true;}
    throw new Error("SUPPLIER_PRODUCT_NOT_LINKED");
@@ -1984,8 +1998,8 @@ async function buyPlan(planId,button){
   kdsPurchaseState("loading","Проверяем покупку","Проверяем наличие товара и ваш баланс. Деньги пока не списываются…");
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   if(shouldCheckSupplier){
-   if(isKeyOrCertificate)await checkSupplierPlan(plan.id,p.name);
-   if(needsCertificate&&certificatePlan)await checkSupplierPlan(certificatePlan.id,"Общий iOS-сертификат");
+   if(isKeyOrCertificate)await checkSupplierPlan(plan.id,p.name,p.slug==="ios-certificates");
+   if(needsCertificate&&certificatePlan)await checkSupplierPlan(certificatePlan.id,"Общий iOS-сертификат",true);
   }
   kdsHidePurchaseState();
   if(!confirm(`Подтверди покупку.\n${details}\n\nИтоговая цена KADZI STORE: ${money(retailTotal)}.\nСредства спишутся с баланса только после подтверждения.`))return;

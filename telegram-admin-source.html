@@ -556,7 +556,7 @@ async function showInventoryForProduct(productId){showAdminSection("inventorySec
 let KDSbotState={plans:[],products:[],mappings:[]}; 
 function KDSbotPlanLabel(p){
  const prod=Array.isArray(p.kds_products)?p.kds_products[0]:p.kds_products;
- return {title:[prod?.game_category,prod?.name,p.duration_label].filter(Boolean).join(" · ")||"Тариф",meta:(p.price_rub??"—")+" ₽ · ID "+p.id};
+ return {title:(prod?.slug==="ios-certificates"?"Общий iOS сертификат":[prod?.game_category,prod?.name].filter(Boolean).join(" · "))+" · "+(p.duration_label||"Тариф"),meta:(p.price_rub??"—")+" ₽ · ID "+p.id};
 }
 function KDSbotProductLabel(p){
  const id=p.product_id??p.id,name=[p.category?.name,p.position?.name,p.name].filter(Boolean).join(" / ")||"Товар";
@@ -590,7 +590,7 @@ async function loadKDSbot(){
  status.textContent="Подключаюсь к KDSbot…";msg.textContent="";
  try{
   const d=await api("GET",null,"KDSbot");
-  KDSbotState={plans:(d.plans||[]).filter(p=>{const prod=Array.isArray(p.kds_products)?p.kds_products[0]:p.kds_products;return prod?.game_category==="PUBG Mobile"&&prod?.subcategory==="Ключи";}),products:d.supplier_products||[],mappings:(d.mappings||[]).filter(m=>(d.plans||[]).some(p=>p.id===m.plan_id&&((Array.isArray(p.kds_products)?p.kds_products[0]:p.kds_products)?.game_category==="PUBG Mobile")&&((Array.isArray(p.kds_products)?p.kds_products[0]:p.kds_products)?.subcategory==="Ключи")))};
+  const allowedKDSbotPlan=p=>{const prod=Array.isArray(p.kds_products)?p.kds_products[0]:p.kds_products;return (prod?.game_category==="PUBG Mobile"&&prod?.subcategory==="Ключи")||(prod?.slug==="ios-certificates"&&prod?.platform==="iOS");};KDSbotState={plans:(d.plans||[]).filter(allowedKDSbotPlan),products:d.supplier_products||[],mappings:(d.mappings||[]).filter(m=>(d.plans||[]).some(p=>p.id===m.plan_id&&allowedKDSbotPlan(p)))};
   const bal=d.account?.balance_usd??"—",login=d.account?.login??"—";
   account.classList.remove("hide");
   account.innerHTML='<b>Аккаунт поставщика: '+esc(login)+'</b><p>Баланс: <strong>'+esc(bal)+' USD</strong></p><p>Товаров в каталоге: '+KDSbotState.products.length+'</p>';
