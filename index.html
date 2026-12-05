@@ -2845,13 +2845,13 @@ async function loadMine(force=false){
  if(!m.mine.length){target.innerHTML='<div class="kds-market-my-empty"><span>◇</span><b>Пока нет объявлений</b><small>Опубликуй первый лот, и здесь появится управление им.</small></div>';return;}
  target.innerHTML=`<div class="kds-my-listings-summary"><b>Твои лоты</b><span>${m.mine.length} ${m.mine.length===1?'объявление':m.mine.length<5?'объявления':'объявлений'}</span></div>`+m.mine.map(l=>{
   const gold=l.pricing_mode==='per_g',unit=currencyUnitForListing(l),title=gold?`${Number(l.quantity_available||0).toLocaleString('ru-RU')} ${unit}`:l.title;
-  const image=l.images?.find(x=>x.image_url)?.image_url||'';
+  const images=(Array.isArray(l.images)?l.images:[]).filter(x=>x&&x.image_url).slice(0,6);
+  const showGallery=images.length===6;
+  const gallery=showGallery?`<div class="kds-my-listing-gallery" aria-label="Шесть фотографий лота">${images.map((im,i)=>`<img src="${esc(im.image_url)}" alt="Фото ${i+1} из 6" loading="lazy" decoding="async">`).join('')}</div>`:'';
   const status=l.status==='active'?'Активно':'На паузе';
-  const ownAvatar=m.user?.avatar_url?`<img src="${esc(m.user.avatar_url)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:'';
-  const avatarFallback=esc(String(m.profile?.seller_nickname||m.user?.platform_username||'K').trim().slice(0,1).toUpperCase());
   return `<article class="kds-market-profile-lot kds-my-listing-card kds-my-listing-compact">
    <div class="kds-my-listing-head"><span class="kds-my-listing-category">${esc(l.kds_games?.name||'Категория')} <i>·</i> ${esc(l.kds_marketplace_categories?.category_name||'Подкатегория')}</span><span class="kds-my-listing-status ${l.status==='active'?'is-active':'is-paused'}"><i></i>${status}</span></div>
-   <div class="kds-my-listing-main">${image?`<div class="kds-my-listing-thumb"><img src="${esc(image)}" alt="Фото лота" loading="lazy" decoding="async"></div>`:`<div class="kds-my-listing-thumb is-empty"><span>◇</span></div>`}<div class="kds-my-listing-title"><h4>${esc(title)}</h4><div class="kds-my-listing-owner">${ownAvatar?`<span class="kds-my-listing-avatar">${avatarFallback}${ownAvatar}</span>`:`<span class="kds-my-listing-avatar">${avatarFallback}</span>`}<span>Твоё объявление</span></div></div><div class="kds-my-listing-price"><div><small>Твоя цена</small><b>${gold?rub(l.seller_unit_price_rub)+' / '+unit:rub(l.seller_unit_price_rub)}</b></div><div><small>Цена покупателю</small><b>${gold?rub(l.unit_price_rub)+' / '+unit:rub(l.unit_price_rub)}</b></div></div></div>
+   <div class="kds-my-listing-main ${showGallery?'has-gallery':''}"><div class="kds-my-listing-title"><h4>${esc(title)}</h4></div><div class="kds-my-listing-price"><div><small>Твоя цена</small><b>${gold?rub(l.seller_unit_price_rub)+' / '+unit:rub(l.seller_unit_price_rub)}</b></div><div><small>Цена покупателю</small><b>${gold?rub(l.unit_price_rub)+' / '+unit:rub(l.unit_price_rub)}</b></div></div>${gallery}</div>
    <div class="kds-my-listing-footer"><div class="kds-my-listing-stats"><div><small>В наличии</small><b>${Number(l.quantity_available||0).toLocaleString('ru-RU')} ${gold?unit:'шт.'}</b></div><div><small>Передача</small><b>${l.delivery_method==='automatic'?'Автоматически':'Вручную'}</b></div><div><small>Мин. заказ</small><b>${Number(l.min_quantity||1).toLocaleString('ru-RU')} ${gold?unit:'шт.'}</b></div></div>
    <div class="kds-my-listing-actions">${l.status==='active'?`<button type="button" class="subcat kds-my-listing-secondary" data-copy-lot-link="${l.id}" title="Скопировать ссылку" aria-label="Скопировать ссылку"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>`:''}<button type="button" class="primary kds-my-listing-edit" data-edit-my-lot="${l.id}" title="Редактировать объявление" aria-label="Редактировать объявление"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L19.8 7.7a2 2 0 0 0-2.8-2.8L4 17.9Z"/><path d="m15.5 6.5 2.8 2.8"/></svg></button><button type="button" class="subcat" data-listing-status="${l.status==='active'?'paused':'active'}" data-listing-id="${l.id}" title="${l.status==='active'?'Деактивировать':'Активировать'} объявление" aria-label="${l.status==='active'?'Деактивировать':'Активировать'} объявление">${l.status==='active'?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>'}</button><button type="button" class="subcat danger" data-delete-my-lot="${l.id}" aria-label="Удалить объявление" title="Удалить объявление"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button></div></div>
   </article>`;
@@ -2949,8 +2949,18 @@ function renderPublicProfile(d){
  const pausedCount=listings.filter(l=>l.status==='paused').length;
  const listingHtml=listings.map(l=>{
   const paused=l.status==='paused';
-  const price=l.pricing_mode==='per_g'?`${rub(l.unit_price_rub)} / ${currencyUnitForListing(l)}`:rub(l.unit_price_rub);
-  return `<article class="kds-market-profile-lot"><div class="kds-market-my-lot-head"><h4>${l.pricing_mode==='per_g'?`${Number(l.quantity_available||0).toLocaleString('ru-RU')} ${currencyUnitForListing(l)}`:esc(l.title)}</h4><small class="kds-market-note">${paused?'Деактивировано':'Активно'}</small></div><p><button type="button" class="kds-profile-catalog-link" data-profile-catalog-game="${l.game_id}" data-profile-catalog-category="${l.category_id}">${esc(l.kds_games?.name||'Категория')} · ${esc(l.kds_marketplace_categories?.category_name||'Категория')} →</button></p><p>${l.pricing_mode==='per_g'?'':esc(l.short_description||'')}</p><b>${price}</b>${paused?'<p class="kds-market-note">Продавец временно отключил это объявление</p>':`<button class="subcat" data-open-lot="${l.id}">Подробнее</button><button type="button" class="subcat" data-copy-lot-link="${l.id}">Скопировать ссылку</button>`}</article>`;
+  const gold=l.pricing_mode==='per_g';
+  const unit=currencyUnitForListing(l);
+  const price=gold?`${rub(l.unit_price_rub)} / ${unit}`:rub(l.unit_price_rub);
+  const title=gold?`${Number(l.quantity_available||0).toLocaleString('ru-RU')} ${unit}`:String(l.title||'Объявление');
+  const photos=(Array.isArray(l.images)?l.images:[]).filter(x=>x&&x.image_url).slice(0,6);
+  const showGallery=photos.length===6;
+  const gallery=showGallery?`<div class="kds-public-listing-gallery" aria-label="Шесть фотографий лота">${photos.map((im,i)=>`<img src="${esc(im.image_url)}" alt="Фото ${i+1} из 6" loading="lazy" decoding="async">`).join('')}</div>`:'';
+  return `<article class="kds-market-profile-lot kds-public-listing-v55">
+   <div class="kds-public-listing-head"><button type="button" class="kds-profile-catalog-link" data-profile-catalog-game="${l.game_id}" data-profile-catalog-category="${l.category_id}">${esc(l.kds_games?.name||'Категория')} <i>·</i> ${esc(l.kds_marketplace_categories?.category_name||'Категория')} <span>↗</span></button><small class="kds-my-listing-status ${paused?'is-paused':'is-active'}"><i></i>${paused?'Деактивировано':'Активно'}</small></div>
+   <div class="kds-public-listing-main ${showGallery?'has-gallery':''}"><div class="kds-public-listing-info"><h4>${esc(title)}</h4>${!gold&&l.short_description?`<p>${esc(l.short_description)}</p>`:''}<div class="kds-public-listing-price"><small>Цена покупателю</small><b>${price}</b></div></div>${gallery}</div>
+   ${paused?'<p class="kds-public-listing-paused">Продавец временно отключил это объявление</p>':`<div class="kds-public-listing-actions"><button class="primary" data-open-lot="${l.id}">Подробнее</button><button type="button" class="subcat" data-copy-lot-link="${l.id}" aria-label="Скопировать ссылку" title="Скопировать ссылку"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Скопировать ссылку</span></button></div>`}
+  </article>`;
  }).join('');
  const reviewHtml=(d.reviews||[]).map(r=>{
   const stars=Math.max(0,Math.min(5,Number(r.stars)||0));
@@ -3992,6 +4002,59 @@ body.kds-fs-open{overflow:hidden!important}
  #market .kds-my-listing-compact .kds-my-listing-price b{font-size:8.7px!important}
  #market .kds-my-listing-compact .kds-my-listing-actions{gap:2px!important}
  #market .kds-my-listing-compact .kds-my-listing-actions button{flex-basis:23px!important;width:23px!important;min-width:23px!important;height:23px!important;min-height:23px!important}
+}
+
+</style>
+
+<style id="kds-v55-listing-profile-style">
+/* V55: six-photo-only lot galleries and stronger left-aligned price hierarchy. */
+#market .kds-my-listing-compact .kds-my-listing-main{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-items:center!important;gap:3px 7px!important;min-width:0!important}
+#market .kds-my-listing-compact .kds-my-listing-title{grid-column:1;grid-row:1;min-width:0!important}
+#market .kds-my-listing-compact .kds-my-listing-title h4{font-size:11px!important;line-height:1.15!important;font-weight:850!important;-webkit-line-clamp:1!important;white-space:nowrap!important;text-overflow:ellipsis!important}
+#market .kds-my-listing-compact .kds-my-listing-price{grid-column:1;grid-row:2;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;text-align:left!important;min-width:0!important}
+#market .kds-my-listing-compact .kds-my-listing-price>div{display:grid!important;align-content:start!important;justify-items:start!important;gap:1px!important;min-width:0!important}
+#market .kds-my-listing-compact .kds-my-listing-price small{font-size:8px!important;line-height:1.05!important;color:#aab5c5!important;white-space:nowrap!important}
+#market .kds-my-listing-compact .kds-my-listing-price b{font-size:14px!important;line-height:1.1!important;font-weight:950!important;color:#8ce8b8!important;white-space:nowrap!important;letter-spacing:-.25px!important}
+#market .kds-my-listing-compact .kds-my-listing-price>div:nth-child(2) b{color:#fff!important}
+#market .kds-my-listing-compact .kds-my-listing-main.has-gallery{grid-template-columns:minmax(0,1fr) 75px!important;grid-template-rows:auto auto!important}
+#market .kds-my-listing-compact .kds-my-listing-main.has-gallery .kds-my-listing-gallery{grid-column:2;grid-row:1/3;display:grid!important;grid-template-columns:repeat(3,23px)!important;grid-template-rows:repeat(2,23px)!important;gap:3px!important;align-content:center!important;justify-content:end!important;width:75px!important}
+#market .kds-my-listing-gallery img{display:block!important;width:23px!important;height:23px!important;object-fit:cover!important;border-radius:5px!important;border:1px solid rgba(255,255,255,.14)!important;background:#0c1119!important}
+#market .kds-my-listing-compact .kds-my-listing-footer{grid-template-columns:minmax(0,1fr) auto!important;gap:4px!important}
+#market .kds-my-listing-compact .kds-my-listing-stats{gap:3px!important}
+#market .kds-my-listing-compact .kds-my-listing-stats>div{padding:3px 3px!important}
+#market .kds-my-listing-compact .kds-my-listing-stats small{font-size:6.8px!important}
+#market .kds-my-listing-compact .kds-my-listing-stats b{font-size:8px!important}
+/* Public seller profile cards use the same visual language, not the old plain article layout. */
+#market .kds-public-listing-v55{display:grid!important;gap:8px!important;padding:10px!important;margin:7px 0!important;border-radius:14px!important;background:linear-gradient(145deg,#222936,#171c25 76%,#211a24)!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px rgba(255,255,255,.045)!important}
+#market .kds-public-listing-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:7px!important;min-width:0!important}
+#market .kds-public-listing-head .kds-profile-catalog-link{min-width:0!important;max-width:100%!important;padding:0!important;border:0!important;background:none!important;color:#b8c5d6!important;font-size:9px!important;line-height:1.2!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#market .kds-public-listing-head .kds-profile-catalog-link i{font-style:normal;color:#ff718b}
+#market .kds-public-listing-head .kds-profile-catalog-link span{color:#ff718b}
+#market .kds-public-listing-head .kds-my-listing-status{padding:3px 6px!important;font-size:8px!important;line-height:1!important}
+#market .kds-public-listing-main{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important;align-items:center!important;min-width:0!important}
+#market .kds-public-listing-main.has-gallery{grid-template-columns:minmax(0,1fr) 104px!important}
+#market .kds-public-listing-info{min-width:0!important}
+#market .kds-public-listing-info h4{margin:0!important;color:#fff!important;font-size:13px!important;font-weight:900!important;line-height:1.2!important;overflow-wrap:anywhere!important}
+#market .kds-public-listing-info p{margin:4px 0 0!important;color:#aeb8c8!important;font-size:9px!important;line-height:1.35!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+#market .kds-public-listing-price{display:flex!important;align-items:baseline!important;gap:8px!important;flex-wrap:wrap!important;margin-top:6px!important}
+#market .kds-public-listing-price small{font-size:8px!important;color:#9eabbd!important}
+#market .kds-public-listing-price b{font-size:17px!important;line-height:1.05!important;color:#8ce8b8!important;font-weight:950!important;letter-spacing:-.3px!important}
+#market .kds-public-listing-gallery{display:grid!important;grid-template-columns:repeat(3,31px)!important;grid-template-rows:repeat(2,31px)!important;gap:4px!important;justify-content:end!important;width:104px!important}
+#market .kds-public-listing-gallery img{display:block!important;width:31px!important;height:31px!important;object-fit:cover!important;border-radius:6px!important;border:1px solid rgba(255,255,255,.14)!important;background:#0c1119!important}
+#market .kds-public-listing-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:6px!important;padding-top:7px!important;border-top:1px solid rgba(255,255,255,.08)!important}
+#market .kds-public-listing-actions button{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-width:0!important;min-height:30px!important;padding:6px 7px!important;border-radius:9px!important;font-size:9px!important;font-weight:850!important}
+#market .kds-public-listing-actions button svg{width:13px!important;height:13px!important;flex:0 0 13px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+#market .kds-public-listing-paused{margin:0!important;padding:6px 8px!important;border-radius:8px!important;background:rgba(241,194,123,.08)!important;color:#e8c88f!important;font-size:9px!important}
+@media(max-width:380px){
+ #market .kds-my-listing-compact .kds-my-listing-price b{font-size:13px!important}
+ #market .kds-my-listing-compact .kds-my-listing-main.has-gallery{grid-template-columns:minmax(0,1fr) 72px!important}
+ #market .kds-my-listing-compact .kds-my-listing-main.has-gallery .kds-my-listing-gallery{grid-template-columns:repeat(3,22px)!important;grid-template-rows:repeat(2,22px)!important;width:72px!important}
+ #market .kds-my-listing-gallery img{width:22px!important;height:22px!important}
+ #market .kds-public-listing-main.has-gallery{grid-template-columns:minmax(0,1fr) 94px!important}
+ #market .kds-public-listing-gallery{grid-template-columns:repeat(3,28px)!important;grid-template-rows:repeat(2,28px)!important;width:94px!important}
+ #market .kds-public-listing-gallery img{width:28px!important;height:28px!important}
+ #market .kds-public-listing-price b{font-size:15px!important}
+ #market .kds-public-listing-actions button{font-size:8px!important;padding:6px 4px!important}
 }
 </style>
 
