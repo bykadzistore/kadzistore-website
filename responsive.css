@@ -612,3 +612,102 @@
   #profile .wallet-balance-breakdown span { font-size: 9.5px !important; }
   #profile .wallet-balance-breakdown b { font-size: 15px !important; }
 }
+
+
+/* KADZI STORE V63 - aligned two-column profile dashboard.
+   The identity/security stack and the wallet/content stack begin at the same y-position.
+   Content that used to sit below the whole profile now fills the right-hand column. */
+#profile .kds-profile-columns {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+}
+/* On phones, keep the familiar wallet-first sequence while the wrappers flatten. */
+#profile .kds-profile-left,
+#profile .kds-profile-right { display: contents !important; }
+#profile .wallet-premium { order: 1 !important; margin: 8px 0 10px !important; padding: 14px 15px !important; }
+#profile .kds-profile-withdraw-entry { order: 2 !important; margin: 7px 0 11px !important; padding: 12px 13px !important; min-height: 70px !important; }
+#profile .kds-avatar-settings-card { order: 3 !important; }
+#profile .kds-nickname-card { order: 4 !important; }
+#profile .kds-account-password-card { order: 5 !important; }
+#profile .kds-account-mfa-card { order: 6 !important; }
+#profile .kds-profile-right > .profile-section-title,
+#profile .kds-profile-right > #favoriteProducts,
+#profile .kds-profile-right > .profile-link,
+#profile .kds-profile-right > .order,
+#profile .kds-profile-right > #adminLink,
+#profile .kds-profile-right > #marketPerfAdmin { order: 7 !important; }
+
+@media (min-width: 760px) {
+  #profile.page.active { display: block !important; }
+  #profile > .kds-profile-columns {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    align-items: start !important;
+    gap: 16px 20px !important;
+    width: 100% !important;
+    margin-top: 14px !important;
+  }
+  #profile .kds-profile-left,
+  #profile .kds-profile-right { display: grid !important; }
+  #profile .kds-profile-column {
+    display: grid !important;
+    grid-auto-flow: row !important;
+    align-content: start !important;
+    align-items: start !important;
+    gap: 10px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    order: initial !important;
+  }
+  #profile .kds-profile-column > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    order: initial !important;
+  }
+  #profile .kds-profile-right > .wallet-premium {
+    margin: 0 !important;
+    width: 100% !important;
+  }
+  #profile .kds-profile-right > .kds-profile-withdraw-entry {
+    margin: 0 !important;
+    width: 100% !important;
+  }
+  #profile .kds-profile-right > .profile-section-title {
+    margin: 8px 2px 2px !important;
+  }
+  #profile .kds-profile-right > #favoriteProducts {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  #profile .kds-profile-right > .profile-link,
+  #profile .kds-profile-right > .order,
+  #profile .kds-profile-right > #adminLink,
+  #profile .kds-profile-right > #marketPerfAdmin {
+    width: 100% !important;
+  }
+  #profile .kds-profile-left > .kds-avatar-settings-card,
+  #profile .kds-profile-left > .kds-nickname-card,
+  #profile .kds-profile-left > .kds-account-password-card,
+  #profile .kds-profile-left > .kds-account-mfa-card {
+    margin: 0 !important;
+    width: 100% !important;
+  }
+}
+
+@media (min-width: 1101px) {
+  #profile .kds-profile-right > #favoriteProducts {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Tablet portrait and compact browser windows stay stacked to protect card readability. */
+@media (min-width: 650px) and (max-width: 759px) {
+  #profile > .kds-profile-columns { width: 100% !important; }
+  #profile .kds-profile-column { width: 100% !important; }
+}
