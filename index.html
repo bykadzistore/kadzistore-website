@@ -2612,7 +2612,8 @@ function lotCard(l){
   ?`${marketRatingStars(l.seller?.rating_average)} <span class="kds-market-rating-value">${Number(l.seller?.rating_average||0).toFixed(2)}</span><span class="kds-market-rating-count">· ${sellerReviews} ${reviewWord}</span>`
   :'<span class="kds-market-note">Нет рейтинга · 0 отзывов</span>';
  const gold=l.pricing_mode==='per_g',unit=currencyUnitForListing(l);
- const price=gold?`${rub(l.unit_price_rub)} / ${unit}`:rub(l.unit_price_rub);
+ const minimumPayable=ceilRub(Number(l.min_quantity||1)*Number(l.unit_price_rub||0));
+ const price=rub(minimumPayable);
  const lotTitle=gold?`${Number(l.quantity_available||0).toLocaleString('ru-RU')} ${unit}`:l.title;
  const desc=gold?'':(l.short_description===l.title?'':(l.short_description||''));
  const nominal=Object.entries(l.characteristics||{}).find(([key,value])=>/nominal/i.test(key)&&String(value||'').trim());
@@ -2639,7 +2640,7 @@ function lotCard(l){
     </div>
     <div class="kds-market-lot-v24-pricebox">
      <div class="kds-market-lot-v24-meta"><span class="kds-market-lot-v24-delivery">${delivery}</span>${presenceHtml(l.seller)}</div>
-     <div class="kds-market-lot-v24-price-line"><strong class="kds-market-lot-v24-price">${price}</strong><span class="kds-market-lot-v24-stock">${stockText}</span></div>
+     <div class="kds-market-lot-v24-price-line"><strong class="kds-market-lot-v24-price">К оплате от ${price}</strong><span class="kds-market-lot-v24-stock">${stockText}</span></div>
      <div class="kds-market-lot-v24-actions">
       <button type="button" class="kds-market-lot-v20-open" data-open-lot="${esc(l.id)}">Открыть <span aria-hidden="true">→</span></button>
       <button type="button" class="kds-market-lot-v20-copy" data-copy-lot-link="${esc(l.id)}"><span aria-hidden="true">↗</span> Скопировать ссылку</button>
@@ -2962,7 +2963,7 @@ function renderLots(){
 function charsHtml(obj){if(!obj||typeof obj!=='object'||!Object.keys(obj).length)return '<p>Не указаны</p>';return '<ul>'+Object.entries(obj).map(([k,v])=>`<li><b>${esc(marketCharacteristicLabel(k))}:</b> ${esc(v)}</li>`).join('')+'</ul>';}
 async function openLot(id){const currentView=document.querySelector('#market .kds-market-view.active');m.detailReturnView=currentView?.id==='kdsMarketPublicProfile'?'publicProfile':(currentView?.id==='kdsMarketProfile'?'profile':(currentView?.id==='kdsMarketHome'?'home':'game'));let l=m.listings.find(x=>x.id===id)||m.mine.find(x=>x.id===id)||(m.publicListings||[]).find(x=>x.id===id);let detailLoadPromise=null;if(!l){showView('detail');$('kdsMarketFullDetail').innerHTML=marketSkeleton(1);try{const linkedDetail=await api('GET',null,'listing_detail',{listing_id:id});if(!linkedDetail?.listing?.id)throw new Error('Объявление не найдено.');writeListingDetailCache(id,{listing:linkedDetail.listing,images:linkedDetail.images||[]});l={...linkedDetail.listing,images:linkedDetail.images||[]};}catch(linkError){showView('home');toast(linkError?.message||'Объявление не найдено или уже недоступно.');return;}}if(!Array.isArray(l.images)){const cachedDetail=readListingDetailCache(l.id);if(cachedDetail){Object.assign(l,cachedDetail.listing||{});l.images=cachedDetail.images||[];}else{l.images=[];l.__kdsDetailLoading=true;const lotId=l.id;detailLoadPromise=fetchListingDetailCached(lotId).then(imageData=>{Object.assign(l,imageData.listing||{});l.images=imageData.images||[];l.__kdsDetailLoading=false;if(m.lot?.id===lotId&&document.querySelector('#market .kds-market-view.active')?.id==='kdsMarketDetailView'){const returnView=m.detailReturnView;openLot(lotId).finally(()=>{m.detailReturnView=returnView;});}}).catch(imageError=>{l.__kdsDetailLoading=false;console.warn('KADZI listing details loaded partially:',imageError?.message||imageError);});}}m.lot=l;setKdsRoutePath('/offer?id='+encodeURIComponent(l.id));const gold=l.pricing_mode==='per_g',unit=currencyUnitForListing(l);const imgs=(l.images||[]).filter(x=>x.image_url).map((x,i)=>`<img src="${esc(x.image_url)}" alt="Фото товара" loading="${i===0?'eager':'lazy'}" decoding="async" fetchpriority="${i===0?'high':'low'}">`).join('');const seller=l.seller?.seller_nickname||'Продавец';const rating=(Number(l.seller?.review_count||0)>0?`${marketRatingStars(l.seller.rating_average)} <span class="kds-market-rating-value">${Number(l.seller.rating_average||0).toFixed(2)}</span> (${l.seller.review_count} отзывов)`:'<span class="kds-market-rating-stars">★★★★★</span> Нет рейтинга · 0 отзывов');
  $('kdsMarketFullDetail').innerHTML=`<article class="kds-market-detail-card kds-market-detail-v18">
-  <div class="kds-detail-heading"><div class="eyebrow">${esc(l['kds_games']?.name||m.games.find(g=>g.id===l.game_id)?.name||'Категория')} · ${esc(l.kds_marketplace_categories?.category_name||m.categories.find(c=>c.id===l.category_id)?.category_name||'Категория')}</div><h3>${gold?`${Number(l.quantity_available||0).toLocaleString('ru-RU')} ${unit}`:esc(l.title)}</h3><div class="kds-market-detail-price">${gold?`${rub(l.unit_price_rub)} за 1 ${unit}`:`${rub(l.unit_price_rub)} за товар`}</div></div>
+  <div class="kds-detail-heading"><div class="eyebrow">${esc(l['kds_games']?.name||m.games.find(g=>g.id===l.game_id)?.name||'Категория')} · ${esc(l.kds_marketplace_categories?.category_name||m.categories.find(c=>c.id===l.category_id)?.category_name||'Категория')}</div><h3>${gold?`${Number(l.quantity_available||0).toLocaleString('ru-RU')} ${unit}`:esc(l.title)}</h3><div class="kds-market-detail-price">К оплате от ${rub(ceilRub(Number(l.min_quantity||1)*Number(l.unit_price_rub||0)))}</div></div>
   <section class="kds-detail-seller-panel"><div class="kds-detail-seller-main">${marketSellerAvatar(l.seller,'is-large')}<div class="kds-detail-seller-copy"><b>${esc(seller)}</b><div class="kds-detail-seller-meta">${rating}<span class="kds-detail-seller-separator">·</span>${presenceHtml(l.seller)}</div></div></div><button type="button" class="subcat" data-open-public-profile="${l.seller?.user_id||l.seller_id}">Профиль продавца <span>›</span></button></section>
   ${imgs?`<div class="kds-market-detail-images">${imgs}</div>`:''}
   ${l.__kdsDetailLoading?'<p class="kds-market-note">Подробное описание и фотографии загружаются…</p>':''}
@@ -3233,14 +3234,14 @@ function renderPublicProfile(d){
   const paused=l.status==='paused';
   const gold=l.pricing_mode==='per_g';
   const unit=currencyUnitForListing(l);
-  const price=gold?`${rub(l.unit_price_rub)} / ${unit}`:rub(l.unit_price_rub);
+  const price=rub(ceilRub(Number(l.min_quantity||1)*Number(l.unit_price_rub||0)));
   const title=gold?`${Number(l.quantity_available||0).toLocaleString('ru-RU')} ${unit}`:String(l.title||'Объявление');
   const photos=(Array.isArray(l.images)?l.images:[]).filter(x=>x&&x.image_url).slice(0,6);
   const showGallery=photos.length===6;
   const gallery=showGallery?`<div class="kds-public-listing-gallery" aria-label="Шесть фотографий лота">${photos.map((im,i)=>`<img src="${esc(im.image_url)}" alt="Фото ${i+1} из 6" loading="lazy" decoding="async">`).join('')}</div>`:'';
   return `<article class="kds-market-profile-lot kds-public-listing-v55">
    <div class="kds-public-listing-head"><small class="kds-my-listing-status ${paused?'is-paused':'is-active'}"><i></i>${paused?'Деактивировано':'Активно'}</small></div>
-   <div class="kds-public-listing-main ${showGallery?'has-gallery':''}"><div class="kds-public-listing-info"><h4>${esc(title)}</h4>${!gold&&l.short_description?`<p>${esc(l.short_description)}</p>`:''}<div class="kds-public-listing-price"><small>Цена покупателю</small><b>${price}</b></div></div>${gallery}</div>
+   <div class="kds-public-listing-main ${showGallery?'has-gallery':''}"><div class="kds-public-listing-info"><h4>${esc(title)}</h4>${!gold&&l.short_description?`<p>${esc(l.short_description)}</p>`:''}<div class="kds-public-listing-price"><small>К оплате от</small><b>${price}</b></div></div>${gallery}</div>
    ${paused?'<p class="kds-public-listing-paused">Продавец временно отключил это объявление</p>':`<div class="kds-public-listing-actions"><button class="primary" data-open-lot="${l.id}">Подробнее</button><button type="button" class="subcat" data-copy-lot-link="${l.id}" aria-label="Скопировать ссылку" title="Скопировать ссылку"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Скопировать ссылку</span></button></div>`}
   </article>`;
  };
