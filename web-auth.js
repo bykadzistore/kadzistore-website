@@ -947,18 +947,118 @@
       showStatus(error.message || 'Не удалось отправить ссылку восстановления.', true);
     } finally { resetButton.disabled = false; }
   });
+  // Google Identity Services returns an ID token directly to this site. The
+  // token is exchanged with Supabase Auth, so Google does not redirect through
+  // the project's *.supabase.co OAuth callback URL.
+  const KDS_GOOGLE_CLIENT_ID = '15101773147-9366loi2bki8spds39jhmqie5r7kmep3.apps.googleusercontent.com';
+  let googleGsiLoadPromise = null;
+  let googleGsiContainer = null;
+  function loadGoogleIdentityServices() {
+    if (window.google?.accounts?.id) return Promise.resolve();
+    if (googleGsiLoadPromise) return googleGsiLoadPromise;
+    googleGsiLoadPromise = new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-kds-google-gsi="1"]');
+      const script = existing || document.createElement('script');
+      const timeout = window.setTimeout(() => reject(new Error('Google не ответил. Проверь подключение и попробуй ещё раз.')), 12000);
+      const done = () => {
+        window.clearTimeout(timeout);
+        if (window.google?.accounts?.id) resolve();
+        else reject(new Error('Не удалось загрузить модуль Google.'));
+      };
+      script.addEventListener('load', done, { once: true });
+      script.addEventListener('error', () => { window.clearTimeout(timeout); reject(new Error('Не удалось загрузить модуль Google.')); }, { once: true });
+      if (!existing) {
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.defer = true;
+        script.dataset.kdsGoogleGsi = '1';
+        document.head.appendChild(script);
+      } else if (window.google?.accounts?.id) done();
+    }).catch(error => { googleGsiLoadPromise = null; throw error; });
+    return googleGsiLoadPromise;
+  }
+  function createGoogleNonce() {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const nonce = btoa(String.fromCharCode(...bytes));
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)).then(hash => ({
+      nonce,
+      hashedNonce: Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('')
+    }));
+  }
+  function clearGoogleGsiUi(restoreButton = true) {
+    if (googleGsiContainer) googleGsiContainer.remove();
+    googleGsiContainer = null;
+    if (googleButton) { googleButton.hidden = !restoreButton; googleButton.disabled = false; }
+  }
   if (googleButton) googleButton.addEventListener('click', async () => {
+    if (googleGsiContainer) return;
     googleButton.disabled = true;
-    showStatus('Открываем защищённый вход KADZI STORE через Google…');
+    showStatus('Подготавливаем защищённый вход через Google…');
     try {
-      const { error } = await client.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: `${location.origin}/`, queryParams: { prompt: 'select_account' } }
-      });
-      if (error) throw error;
-    } catch (error) {
-      showStatus(error.message || 'Не удалось войти через Google. Проверь настройки Google Provider в Supabase.', true);
+      if (!window.isSecureContext || !crypto?.subtle) throw new Error('Для безопасного входа открой kadzistore.com по HTTPS.');
+      const [{ nonce, hashedNonce }] = await Promise.all([createGoogleNonce(), loadGoogleIdentityServices()]);
+      googleGsiContainer = document.createElement('div');
+      googleGsiContainer.id = 'kdsGoogleGsiContainer';
+      googleGsiContainer.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:9px;width:100%;margin-top:10px;';
+      const googleButtonMount = document.createElement('div');
+      googleButtonMount.style.cssText = 'display:flex;justify-content:center;width:100%;min-height:44px;';
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.textContent = 'Назад';
+      cancel.style.cssText = 'background:transparent;border:0;color:#aab2c1;padding:7px 16px;font-size:12px;font-weight:700;';
+      cancel.addEventListener('click', () => { clearGoogleGsiUi(); showStatus(''); });
+      googleGsiContainer.append(googleButtonMount, cancel);
+      googleButton.insertAdjacentElement('afterend', googleGsiContainer);
+      googleButton.hidden = true;
       googleButton.disabled = false;
+      showStatus('Нажми кнопку Google, чтобы выбрать аккаунт.');
+      window.google.accounts.id.initialize({
+        client_id: KDS_GOOGLE_CLIENT_ID,
+        callback: async response => {
+          if (!response?.credential) {
+            showStatus('Google не вернул токен входа. Попробуй ещё раз.', true);
+            clearGoogleGsiUi();
+            return;
+          }
+          const rendered = googleButtonMount.querySelector('iframe');
+          if (rendered) rendered.style.pointerEvents = 'none';
+          cancel.disabled = true;
+          showStatus('Проверяем аккаунт Google…');
+          try {
+            const { data, error } = await client.auth.signInWithIdToken({
+              provider: 'google',
+              token: response.credential,
+              nonce
+            });
+            if (error) throw error;
+            const authenticatedSession = data?.session || (await client.auth.getSession()).data?.session;
+            if (!authenticatedSession?.access_token) throw new Error('Google подтвердил вход, но Supabase не вернул сессию.');
+            const readyProfile = await completeAuthenticatedState(authenticatedSession);
+            if (readyProfile) location.reload();
+            else if (window.__kdsWebAuthenticated === true && window.__kdsWebLegalAccepted === true) location.reload();
+            else {
+              const mfaIsVisible = document.getElementById('kdsMfaLoginStep')?.hidden === false;
+              const usernameIsVisible = usernameStep?.hidden === false;
+              clearGoogleGsiUi(!mfaIsVisible && !usernameIsVisible);
+            }
+          } catch (error) {
+            clearGoogleGsiUi();
+            showStatus(error.message || 'Не удалось войти через Google. Проверь настройки Google Provider в Supabase.', true);
+          }
+        },
+        nonce: hashedNonce,
+        ux_mode: 'popup',
+        use_fedcm_for_prompt: true,
+        auto_select: false
+      });
+      window.google.accounts.id.renderButton(googleButtonMount, {
+        type: 'standard', theme: 'filled_black', size: 'large', text: 'continue_with',
+        shape: 'rectangular', logo_alignment: 'left', width: Math.min(360, Math.max(250, googleButton.getBoundingClientRect().width || 320)),
+        locale: 'ru'
+      });
+    } catch (error) {
+      clearGoogleGsiUi();
+      showStatus(error.message || 'Не удалось подготовить вход через Google.', true);
     }
   });
   const usernameForm = document.getElementById('kdsUsernameForm');
