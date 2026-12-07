@@ -309,7 +309,7 @@
   const signupStageButtons = [...document.querySelectorAll('[data-signup-stage]')];
   function setSignupStage(stage) {
     activeSignupStage = Number(stage) === 2 && pendingSignupEmail ? 2 : 1;
-    if (signupStepper) signupStepper.hidden = mode !== 'register';
+    if (signupStepper) signupStepper.hidden = true;
     signupStageButtons.forEach(button => {
       const n = Number(button.dataset.signupStage);
       const active = n === activeSignupStage;
@@ -320,7 +320,7 @@
       button.disabled = n === 2 ? !pendingSignupEmail : false;
     });
     const waiting = activeSignupStage === 2;
-    if (signupVerifyPanel) signupVerifyPanel.hidden = !waiting;
+    if (signupVerifyPanel) signupVerifyPanel.hidden = true;
     if (form) form.hidden = waiting;
     if (googleButton) googleButton.hidden = waiting;
     if (switchButton) switchButton.hidden = waiting;
@@ -362,6 +362,7 @@
       if (!verifiedSession?.access_token) throw new Error('Код принят, но Supabase не вернул сессию. Попробуй войти через email.');
       pendingSignupEmail = '';
       if (signupOtpCodeInput) signupOtpCodeInput.value = '';
+    if (signupVerifyPanel) signupVerifyPanel.hidden = true;
       session = verifiedSession;
       showStatus('Почта подтверждена. Завершаем настройку аккаунта…');
       const readyProfile = await completeAuthenticatedState(verifiedSession);
@@ -407,7 +408,7 @@
       if (error) throw error;
       if (signupOtpCodeInput) signupOtpCodeInput.value = '';
       if (signupVerifyCodeButton) signupVerifyCodeButton.disabled = true;
-      showStatus('Запрос принят. Проверь входящие и папку «Спам», затем введи 8-значный код.');
+      showStatus('Письмо отправлено повторно. Открой ссылку подтверждения в письме, чтобы завершить регистрацию.');
     } catch (error) {
       showStatus(authEmailErrorMessage(error, 'Не удалось отправить письмо повторно.'), true);
     } finally {
@@ -449,7 +450,7 @@
     const authGate = document.getElementById('gate');
     if (authGate) { authGate.classList.toggle('kds-auth-register-active', mode === 'register'); authGate.classList.remove('kds-auth-recovery-active'); }
     updateAuthPasswordGuidance();
-    if (signupStepper) signupStepper.hidden = mode !== 'register';
+    if (signupStepper) signupStepper.hidden = true;
     if (signupVerifyPanel) signupVerifyPanel.hidden = true;
     if (form) form.hidden = false;
     if (mode === 'register') setSignupStage(1);
@@ -655,12 +656,13 @@
     if (!response.ok) {
       const messages = {
         PASSWORD_CODE_RATE_LIMITED: 'Повторный код можно запросить через минуту.',
+        PASSWORD_CHANGE_DAILY_LIMIT: 'Пароль уже менялся за последние 24 часа. Следующую смену можно выполнить после окончания этого срока.',
         TELEGRAM_NOT_LINKED: 'Сначала привяжи Telegram в настройках уведомлений.',
         ACCOUNT_EMAIL_NOT_VERIFIED: 'Почта аккаунта не подтверждена. Выбери Telegram или подтверди почту.',
         PASSWORD_CODE_INVALID: 'Неверный код. Проверь сообщение и попробуй ещё раз.',
         PASSWORD_CODE_EXPIRED: 'Код истёк. Запроси новый.',
         PASSWORD_CODE_ATTEMPTS_EXCEEDED: 'Слишком много попыток. Запроси новый код.',
-        PASSWORD_CODE_REQUIRED: 'Сначала подтверди шестизначный код.',
+        PASSWORD_CODE_REQUIRED: 'Сначала подтверди восьмизначный код.',
         PASSWORD_CODE_DELIVERY_FAILED: 'Не удалось отправить код. Попробуй другой способ или обратись в поддержку.',
         PASSWORD_UPDATE_FAILED: 'Не удалось сохранить пароль. Запроси новый код и повтори попытку.',
         PASSWORD_REAUTHENTICATION_REQUIRED: 'Сессия требует повторного подтверждения. Подтверди код из письма Supabase.',
@@ -1207,9 +1209,7 @@
           pendingSignupEmail = email;
           setMode('register');
           pendingSignupEmail = email;
-          setSignupStage(2);
-          startSignupResendCooldown(60);
-          showStatus('Данные приняты. Введи 8-значный код из письма или используй ссылку подтверждения, если она есть.');
+          showStatus(`Почти готово! Мы отправили письмо со ссылкой подтверждения на ${email}. Открой письмо и нажми «Подтвердить почту», чтобы завершить регистрацию. Если письма нет, проверь папку «Спам».`);
         }
       } else {
         showStatus('Выполняем вход…');
@@ -1227,57 +1227,7 @@
     } catch (error) { showStatus(authEmailErrorMessage(error, 'Ошибка авторизации.'), true); }
     finally { if (submit) submit.disabled = false; }
   });
-  const accountEmailForm = document.getElementById('kdsAccountEmailForm');
-  if (accountEmailForm) accountEmailForm.addEventListener('submit', async event => {
-    event.preventDefault();
-    const input = document.getElementById('kdsAccountNewEmail');
-    const button = document.getElementById('kdsAccountEmailSubmit');
-    const status = document.getElementById('kdsAccountEmailStatus');
-    const nextEmail = String(input?.value || '').trim().toLowerCase();
-    const currentEmail = String(session?.user?.email || '').trim().toLowerCase();
-    if (!session?.access_token || !window.__kdsWebAuthenticated || !window.__kdsWebLegalAccepted) {
-      if (status) status.textContent = 'Сначала войди в аккаунт KADZI STORE.';
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail) || nextEmail.length > 320) {
-      if (status) status.textContent = 'Введи корректный новый email.';
-      input?.focus();
-      return;
-    }
-    if (nextEmail === currentEmail) {
-      if (status) status.textContent = 'Этот адрес уже используется для входа.';
-      return;
-    }
-    if (button) button.disabled = true;
-    if (status) status.textContent = 'Отправляем подтверждение на текущую и новую почту…';
-    try {
-      const { data, error } = await client.auth.updateUser(
-        { email: nextEmail },
-        { emailRedirectTo: `${location.origin}/` }
-      );
-      if (error) throw error;
-      if (data?.user) {
-        session = { ...session, user: data.user };
-        window.__kdsAuthSession = session;
-      }
-      pendingAccountEmailTarget = nextEmail;
-      accountEmailChangeRequested = true;
-      accountEmailChangeCompleted = false;
-      try { sessionStorage.setItem('kds_auth_email_change_pending', nextEmail); } catch (_) {}
-      const current = await client.auth.getSession();
-      if (current?.data?.session) {
-        session = current.data.session;
-        window.__kdsAuthSession = session;
-      }
-      refreshAccountEmailStatus();
-      setAccountEmailStage(2);
-      if (status) status.textContent = `Письма подтверждения отправлены на ${maskKdsEmail(currentEmail)} и ${maskKdsEmail(nextEmail)}. Подтверди оба адреса, чтобы сменить почту для входа. Срок действия ссылок - 10 минут.`;
-      if (input) input.value = nextEmail;
-    } catch (error) {
-      const message = String(error?.message || 'Не удалось отправить подтверждение смены почты.');
-      if (status) status.textContent = message;
-    } finally { if (button) button.disabled = false; }
-  });
+  // Email and Telegram identity changes are support-only. No self-service email mutation handler is registered.
 
   const accountPasswordForm = document.getElementById('kdsAccountPasswordForm');
   const passwordSendButton = document.getElementById('kdsPasswordSendCode');
@@ -1370,7 +1320,7 @@
   if (passwordVerifyButton) passwordVerifyButton.addEventListener('click', async () => {
     const code = String(passwordCodeInput?.value || '').trim();
     if (!passwordChangeChallengeId) { if (passwordStatus) passwordStatus.textContent = 'Сначала запроси код.'; return; }
-    if (!/^\d{6}$/.test(code)) { if (passwordStatus) passwordStatus.textContent = 'Введи шестизначный код.'; return; }
+    if (!/^\d{8}$/.test(code)) { if (passwordStatus) passwordStatus.textContent = 'Введи восьмизначный код.'; return; }
     passwordVerifyButton.disabled = true;
     if (passwordStatus) passwordStatus.textContent = 'Проверяем код…';
     try {
@@ -1398,7 +1348,7 @@
     const currentPassword = currentPasswordInput?.value || '';
     const reauthNonce = String(passwordReauthNonceInput?.value || '').trim();
     const button = document.getElementById('kdsAccountPasswordSubmit');
-    if (!passwordChangeChallengeId || !passwordCodeVerified) { if (passwordStatus) passwordStatus.textContent = 'Сначала подтверди шестизначный код на почте или в Telegram.'; return; }
+    if (!passwordChangeChallengeId || !passwordCodeVerified) { if (passwordStatus) passwordStatus.textContent = 'Сначала подтверди восьмизначный код на почте или в Telegram.'; return; }
     try { validateKdsNewPassword(password, 'Новый пароль'); } catch (validationError) { if (passwordStatus) passwordStatus.textContent = validationError.message; return; }
     if (password !== confirmPassword) { if (passwordStatus) passwordStatus.textContent = 'Пароли не совпадают. Проверь оба поля.'; updateAccountPasswordGuidance(); return; }
     if (reauthNonce && !/^\d{8}$/.test(reauthNonce)) { if (passwordStatus) passwordStatus.textContent = 'Код безопасности Supabase должен содержать 8 цифр.'; setPasswordStage(3); return; }

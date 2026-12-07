@@ -1593,20 +1593,9 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
     <div class="kds-preentry-brand" style="text-align:center"><span>KADZI</span> <b>STORE</b></div>
     <h2 id="kdsAuthTitle" style="text-align:center;margin:10px 0 4px">Вход в аккаунт</h2>
     <p class="muted" id="kdsWebGateMessage" style="text-align:center;margin:0 0 18px">Войди или создай аккаунт KADZI STORE.</p>
-    <div class="kds-security-stepper" id="kdsAuthSignupStepper" hidden aria-label="Этапы регистрации">
-      <button type="button" class="kds-security-step is-active" data-signup-stage="1" aria-pressed="true"><span class="kds-security-step-mark"><em>01</em><i>✓</i></span><b>Данные</b><small>Email и пароль</small></button>
-      <button type="button" class="kds-security-step" data-signup-stage="2" aria-pressed="false" disabled><span class="kds-security-step-mark"><em>02</em><i>✓</i></span><b>Почта</b><small>Подтверждение</small></button>
-    </div>
-    <div id="kdsAuthSignupVerifyPanel" class="kds-security-stage-panel" hidden>
-      <div class="kds-security-panel-title"><span>ШАГ 02</span><b>Подтверди электронную почту</b></div>
-      <p style="margin:0 0 7px;color:#aeb9c8;font-size:10px;line-height:1.5">Мы отправили письмо для завершения регистрации на адрес:</p>
-      <b id="kdsAuthSignupEmail" style="display:block;margin-bottom:8px;color:#f5f7fb;font-size:11px;overflow-wrap:anywhere"></b>
-      <p style="margin:0 0 9px;color:#8995a6;font-size:9px;line-height:1.45">Введи 8-значный код из письма Supabase. Если в письме есть ссылка подтверждения, её тоже можно использовать.</p>
-      <label for="kdsAuthSignupOtpCode" style="display:block;margin:8px 0 5px;font-size:10px;color:#b8bdc8">Код подтверждения</label>
-      <input id="kdsAuthSignupOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="00000000" aria-label="Восьмизначный код подтверждения регистрации" style="width:100%;padding:12px;border-radius:10px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box;letter-spacing:4px;text-align:center;font-weight:800">
-      <button type="button" id="kdsAuthSignupVerifyCode" class="btn primary" style="width:100%;margin-top:8px" disabled>Подтвердить код</button>
-      <button type="button" id="kdsAuthSignupResend" style="width:100%;margin-top:8px;padding:10px;border:1px solid #3b4655;border-radius:10px;background:#ffffff08;color:#dbe2ed;font-size:10px;font-weight:750">Отправить письмо ещё раз</button>
-      <button type="button" id="kdsAuthSignupBack" style="width:100%;margin-top:7px;padding:9px;border:1px solid #3b4655;border-radius:10px;background:#ffffff08;color:#cbd3df;font-size:10px;font-weight:750">Вернуться к данным</button>
+    <div id="kdsAuthSignupVerifyPanel" class="kds-security-stage-panel" hidden aria-live="polite">
+      <div class="kds-security-panel-title"><span>ПОЧТА</span><b>Подтверди адрес по ссылке</b></div>
+      <p style="margin:0;color:#aeb9c8;font-size:10px;line-height:1.5">Мы отправим письмо со ссылкой. Открой его и нажми «Подтвердить почту», чтобы завершить регистрацию. Вводить код не нужно.</p>
     </div>
     <form id="kdsAuthForm" autocomplete="on">
       <label for="kdsAuthEmail" style="display:block;margin:10px 0 5px;font-size:12px;color:#b8bdc8">Электронная почта</label>
@@ -1638,7 +1627,7 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
       <button class="btn primary" id="kdsAuthSubmit" type="submit" style="width:100%;margin-top:15px">Войти</button>
       <button id="kdsAuthEmailOtp" type="button" style="display:block;width:100%;margin:9px auto 0;padding:10px;border:1px solid #343a47;border-radius:11px;background:#ffffff08;color:#d7dce6;font-size:11px;font-weight:750">Войти без пароля по email</button>
       <div id="kdsAuthEmailOtpStep" hidden style="margin-top:10px;padding:11px;border:1px solid #3a4652;border-radius:12px;background:#101922">
-        <small style="display:block;color:#aeb9c8;line-height:1.45;margin-bottom:8px">Введи 8-значный код из письма. Также можно открыть ссылку входа в том же письме. Код действует 10 минут.</small>
+        <small style="display:block;color:#aeb9c8;line-height:1.45;margin-bottom:8px">Введи 8-значный код из письма для входа. Регистрация подтверждается отдельной ссылкой из письма.</small>
         <input id="kdsAuthEmailOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="00000000" aria-label="Восьмизначный код входа" style="width:100%;padding:12px;border-radius:10px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box;letter-spacing:4px;text-align:center">
         <div style="display:flex;gap:7px;margin-top:8px"><button id="kdsAuthEmailOtpResend" type="button" style="flex:1;padding:9px;border:1px solid #3b4655;border-radius:9px;background:#ffffff08;color:#dbe2ed;font-size:10px;font-weight:750">Отправить ещё раз</button><button id="kdsAuthEmailOtpBack" type="button" style="padding:9px 11px;border:1px solid #3b4655;border-radius:9px;background:#ffffff08;color:#dbe2ed;font-size:10px;font-weight:750">Назад</button></div>
       </div>
@@ -1681,30 +1670,15 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
 <button class="profile-link kds-profile-header-action" type="button" data-go="support"><span class="profile-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4.5 13v-1.5a7.5 7.5 0 0 1 15 0V13"/><path d="M4.5 12.5H7a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 7 18.5H6A1.5 1.5 0 0 1 4.5 17v-4.5ZM19.5 12.5H17a1.5 1.5 0 0 0-1.5 1.5v3a1.5 1.5 0 0 0 1.5 1.5h1a1.5 1.5 0 0 0 1.5-1.5v-4.5Z"/><path d="M15.5 19a4 4 0 0 1-4 2H10"/></svg></span><span><b>Поддержка</b><small>Обращения и ответы</small></span><span class="link-arrow" aria-hidden="true">›</span></button>
 </div><div class="kds-profile-columns" id="kdsProfileColumns"><div class="kds-profile-column kds-profile-left" id="kdsProfileIdentityColumn"><section class="kds-avatar-settings-card" aria-label="Фотография профиля"><div class="kds-avatar-preview" id="kdsAvatarPreview">K</div><div class="kds-avatar-copy"><span class="kds-avatar-kicker">KADZI IDENTITY</span><b>Фотография профиля</b><small>Загрузи своё фото. Оно будет видно в профиле и KADZI MARKET.</small><div class="kds-avatar-actions"><button type="button" id="kdsAvatarChoose">＋ Изменить фото</button><button type="button" class="secondary" id="kdsAvatarRemove" hidden>Удалить</button></div><div class="kds-avatar-status" id="kdsAvatarStatus" aria-live="polite"></div></div><input class="kds-avatar-file" id="kdsAvatarInput" type="file" accept="image/jpeg,image/png,image/webp"></section><section class="kds-account-password-card" id="kdsAccountEmailCard" hidden>
  <div class="kds-password-kicker">EMAIL SECURITY</div>
- <b>Почта для входа</b>
- <p>Это адрес Supabase Auth, который используется для входа в аккаунт. Для смены нужно подтвердить письма на текущем и новом адресах.</p>
+ <b>Почта и привязка Telegram</b>
+ <p>Почта и Telegram привязаны к аккаунту. Самостоятельная смена этих данных недоступна. Если нужно изменить почту или привязанный Telegram, обратись в поддержку KADZI.</p>
  <small id="kdsAccountCurrentEmail" style="display:block;color:#b9c3d1;font-size:10px;margin:5px 0 8px">Текущая почта: проверяем…</small>
- <div class="kds-security-stepper" id="kdsAccountEmailStepper" aria-label="Этапы смены почты">
-  <button type="button" class="kds-security-step is-active" data-email-stage="1" aria-pressed="true"><span class="kds-security-step-mark"><em>01</em><i>✓</i></span><b>Новый адрес</b><small>Отправить запрос</small></button>
-  <button type="button" class="kds-security-step" data-email-stage="2" aria-pressed="false" disabled><span class="kds-security-step-mark"><em>02</em><i>✓</i></span><b>Два письма</b><small>Подтвердить адреса</small></button>
- </div>
- <div class="kds-security-stage-panel" id="kdsAccountEmailStage1">
-  <div class="kds-security-panel-title"><span>ШАГ 01</span><b>Укажи новый адрес</b></div>
-  <form id="kdsAccountEmailForm" autocomplete="off">
-   <input class="kds-password-input" id="kdsAccountNewEmail" type="email" inputmode="email" autocomplete="email" maxlength="320" required placeholder="Новый адрес электронной почты" aria-label="Новая почта аккаунта">
-   <button type="submit" id="kdsAccountEmailSubmit">Отправить подтверждения</button>
-  </form>
- </div>
- <div class="kds-security-stage-panel kds-security-stage-extra" id="kdsAccountEmailStage2" hidden>
-  <div class="kds-security-panel-title"><span>ШАГ 02</span><b>Подтверди оба адреса</b></div>
-  <small id="kdsAccountEmailPendingTarget">Supabase отправил подтверждения на текущую и новую почту. Открой оба письма и подтверди каждый адрес.</small>
-  <small id="kdsAccountEmailPendingStatus" style="display:block;color:#aeb9c8;font-size:9px;line-height:1.45;margin-top:5px">Ожидаем оба подтверждения.</small>
- </div>
+ <button type="button" class="secondary" data-go="support">Обратиться в поддержку</button>
  <small class="kds-account-password-status" id="kdsAccountEmailStatus" role="status" aria-live="polite"></small>
 </section><div class="kds-account-password-card" id="kdsAccountPasswordCard" hidden>
  <div class="kds-password-kicker">БЕЗОПАСНОСТЬ АККАУНТА</div>
  <b>Смена пароля</b>
- <p>Сначала подтверди действие шестизначным кодом. Код отправляется только на подтверждённую почту аккаунта или привязанный Telegram.</p>
+ <p>Сначала подтверди действие восьмизначным кодом на подтверждённой почте или привязанном Telegram. Сменить пароль можно не чаще одного раза в 24 часа.</p>
  <div class="kds-security-stepper" id="kdsPasswordStepper" aria-label="Этапы безопасной смены пароля">
   <button type="button" class="kds-security-step is-active" data-password-stage="1" aria-pressed="true"><span class="kds-security-step-mark"><em>01</em><i>✓</i></span><b>Личность</b><small>Код KADZI</small></button>
   <button type="button" class="kds-security-step" data-password-stage="2" aria-pressed="false" disabled><span class="kds-security-step-mark"><em>02</em><i>✓</i></span><b>Новый пароль</b><small>Текущий + новый</small></button>
@@ -1718,7 +1692,7 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
   </div>
   <button type="button" id="kdsPasswordSendCode">Получить код</button>
   <div id="kdsPasswordCodeStep" hidden>
-   <input class="kds-password-input" id="kdsPasswordCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Шестизначный код" aria-label="Код подтверждения">
+   <input class="kds-password-input" id="kdsPasswordCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="Восьмизначный код" aria-label="Восьмизначный код подтверждения смены пароля">
    <button type="button" id="kdsPasswordVerifyCode">Подтвердить код</button>
   </div>
   <div class="kds-security-success-note" id="kdsPasswordIdentityVerified" hidden><i>✓</i><span><b>Личность подтверждена</b><small>Первый этап безопасной смены пароля завершён</small></span></div>
