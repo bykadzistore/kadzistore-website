@@ -103,14 +103,20 @@
     const code = String(error?.code || error?.error_code || '');
     const message = String(error?.message || '');
     const combined = `${code} ${message}`;
+    if (/user already registered|email.*already.*registered/i.test(combined)) {
+      return 'Аккаунт с этой почтой уже существует. Войди тем способом, которым регистрировался: через Google или по email и паролю.';
+    }
     if (/over_email_send_rate_limit|email rate limit exceeded|\b429\b/i.test(combined)) {
-      return 'Письмо не отправлено: встроенная почта Supabase ограничена 2 письмами в час на весь проект. Не нажимай повторную отправку подряд. Для регистрации обычных пользователей нужно подключить собственный SMTP.';
+      return 'Сейчас не удалось отправить письмо. Подожди немного и попробуй ещё раз.';
     }
     if (/email_address_not_authorized/i.test(combined)) {
-      return 'Supabase не отправил письмо: встроенная почта разрешает отправку только на адреса участников команды проекта. Чтобы регистрировать пользователей с обычными адресами, подключи собственный SMTP.';
+      return 'Не удалось отправить письмо на этот адрес. Проверь почту и попробуй позже. Если проблема повторится, обратись в поддержку.';
     }
     if (/signup_disabled/i.test(combined)) {
-      return 'Регистрация новых аккаунтов отключена в настройках Supabase. Включи Allow new users to sign up в настройках Auth.';
+      return 'Регистрация сейчас временно недоступна. Попробуй позже или обратись в поддержку.';
+    }
+    if (/smtp|resend|supabase|internal server|fetch failed|network error/i.test(message)) {
+      return fallback || 'Не удалось выполнить действие. Попробуй позже или обратись в поддержку.';
     }
     return message || fallback;
   };
@@ -359,7 +365,7 @@
       const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' });
       if (error) throw error;
       const verifiedSession = data?.session;
-      if (!verifiedSession?.access_token) throw new Error('Код принят, но Supabase не вернул сессию. Попробуй войти через email.');
+      if (!verifiedSession?.access_token) throw new Error('Код принят, но вход не завершился. Попробуй войти через почту ещё раз.');
       pendingSignupEmail = '';
       if (signupOtpCodeInput) signupOtpCodeInput.value = '';
     if (signupVerifyPanel) signupVerifyPanel.hidden = true;
@@ -607,10 +613,26 @@
       if (pendingEmailNode) pendingEmailNode.textContent = `Ожидает подтверждения: ${maskKdsEmail(currentEmail)} и ${maskKdsEmail(pendingAccountEmailTarget)}. Подтверди оба письма.`;
       if (accountEmailPendingStatus) accountEmailPendingStatus.textContent = 'Ожидаем подтверждения по двум письмам. После обоих переходов статус обновится автоматически при следующей загрузке аккаунта.';
     }
-    if (accountEmailPendingTarget && pendingAccountEmailTarget) accountEmailPendingTarget.textContent = `Подтверждения отправлены на ${maskKdsEmail(currentEmail)} и ${maskKdsEmail(pendingAccountEmailTarget)}. Открой оба письма от Supabase и подтверди каждый адрес.`;
+    if (accountEmailPendingTarget && pendingAccountEmailTarget) accountEmailPendingTarget.textContent = `Подтверждения отправлены на ${maskKdsEmail(currentEmail)} и ${maskKdsEmail(pendingAccountEmailTarget)}. Открой оба письма и подтверди каждый адрес.`;
     setAccountEmailStage(accountEmailChangeRequested ? 2 : 1);
   }
+  function hasGoogleAuthIdentity(user) {
+    const providers = new Set();
+    const primary = String(user?.app_metadata?.provider || '').toLowerCase();
+    if (primary) providers.add(primary);
+    for (const provider of Array.isArray(user?.app_metadata?.providers) ? user.app_metadata.providers : []) {
+      providers.add(String(provider || '').toLowerCase());
+    }
+    for (const identity of Array.isArray(user?.identities) ? user.identities : []) {
+      providers.add(String(identity?.provider || '').toLowerCase());
+    }
+    return providers.has('google');
+  }
   function refreshPasswordMethods() {
+    if (accountPasswordCard && hasGoogleAuthIdentity(session?.user)) {
+      accountPasswordCard.hidden = true;
+      return;
+    }
     const email = String(session?.user?.email || '').trim();
     const emailConfirmed = Boolean(session?.user?.email_confirmed_at || session?.user?.confirmed_at);
     const telegramId = Number(profile?.telegram_user_id || 0);
@@ -665,10 +687,11 @@
         PASSWORD_CODE_REQUIRED: 'Сначала подтверди восьмизначный код.',
         PASSWORD_CODE_DELIVERY_FAILED: 'Не удалось отправить код. Попробуй другой способ или обратись в поддержку.',
         PASSWORD_UPDATE_FAILED: 'Не удалось сохранить пароль. Запроси новый код и повтори попытку.',
-        PASSWORD_REAUTHENTICATION_REQUIRED: 'Сессия требует повторного подтверждения. Подтверди код из письма Supabase.',
+        PASSWORD_REAUTHENTICATION_REQUIRED: 'Для безопасности нужно повторно подтвердить вход. Введи код из письма.',
         PASSWORD_CURRENT_REQUIRED: 'Введи текущий пароль этого аккаунта.',
         PASSWORD_CURRENT_INVALID: 'Текущий пароль указан неверно.',
-        EMAIL_DELIVERY_NOT_CONFIGURED: 'Отправка кода на почту временно не настроена. Используй Telegram.',
+        GOOGLE_PASSWORD_CHANGE_DISABLED: 'Для аккаунта, созданного через Google, смена пароля через KADZI недоступна. Используй вход через Google.',
+        EMAIL_DELIVERY_NOT_CONFIGURED: 'Отправка кода на почту временно недоступна. Попробуй позже или обратись в поддержку.',
         MFA_REQUIRED: 'Этот аккаунт защищён Google Authenticator. Подтверди вход шестизначным кодом, затем повтори действие смены пароля.'
       };
       const failure = new Error(messages[data.error] || data.error || 'Не удалось выполнить операцию.');
@@ -779,7 +802,7 @@
       } else {
         const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'KADZI STORE' });
         if (error) throw error;
-        if (!data?.id || !data?.totp?.secret) throw new Error('Supabase не вернул секретный ключ Authenticator.');
+        if (!data?.id || !data?.totp?.secret) throw new Error('Не удалось подготовить приложение Authenticator. Попробуй ещё раз.');
         mfaEnrollment = { factorId: data.id, verified: false };
         const qr = document.getElementById('kdsMfaQr');
         if (qr) { qr.removeAttribute('src'); qr.hidden = true; }
@@ -1149,6 +1172,7 @@
         validateKdsNewPassword(password, 'Новый пароль');
         if (password !== confirmation) throw new Error('Пароли не совпадают. Проверь оба поля.');
         if (!session?.access_token) throw new Error('Ссылка восстановления устарела. Запроси новую ссылку.');
+        if (hasGoogleAuthIdentity(session?.user)) throw new Error('Для аккаунта, созданного через Google, смена пароля по email недоступна. Войди через Google.');
         showStatus('Сохраняем новый пароль…');
         const { data, error } = await client.auth.updateUser({ password });
         if (error) throw error;
@@ -1177,12 +1201,12 @@
         // Supabase intentionally returns an obfuscated user with an empty identities
         // array when this email is already attached to an account. Do not show a
         // false "confirmation email sent" step for that response.
-        if (!data.session && Array.isArray(data?.user?.identities) && data.user.identities.length === 0) {
+        if (Array.isArray(data?.user?.identities) && data.user.identities.length === 0) {
           try { localStorage.removeItem('kds_signup_legal_pending'); } catch (_) {}
           pendingSignupEmail = '';
           setMode('login');
           if (authEmailInput) authEmailInput.value = email;
-          showStatus('Не удалось начать подтверждение по этому адресу. Если он уже связан с Google, войди через Google. Если нет, попробуй позже или используй другой адрес.', true);
+          showStatus('Аккаунт с этой почтой уже существует. Войди тем способом, которым регистрировался: через Google или по email и паролю.', true);
           return;
         }
         if (data.session) {
@@ -1201,7 +1225,7 @@
         if (error) {
           const message = String(error.message || '');
           if (/invalid login credentials/i.test(message)) {
-            throw new Error('Не удалось войти. Проверь email и пароль. Если этот email уже используется в аккаунте Google, войди через Google и задай пароль в Профиле → «Пароль для входа по почте».');
+            throw new Error('Не удалось войти. Проверь email и пароль. Если аккаунт создавался через Google, используй кнопку «Продолжить через Google».');
           }
           throw error;
         }
@@ -1265,9 +1289,9 @@
   passwordStageButtons.forEach(button => button.addEventListener('click', () => setPasswordStage(button.dataset.passwordStage)));
   if (passwordStage3Continue) passwordStage3Continue.addEventListener('click', () => {
     const code = String(passwordReauthNonceInput?.value || '').trim();
-    if (!/^\d{8}$/.test(code)) { if (passwordStatus) passwordStatus.textContent = 'Введи все 8 цифр кода Supabase.'; passwordReauthNonceInput?.focus(); return; }
+    if (!/^\d{8}$/.test(code)) { if (passwordStatus) passwordStatus.textContent = 'Введи все 8 цифр кода подтверждения.'; passwordReauthNonceInput?.focus(); return; }
     setPasswordStage(2);
-    if (passwordStatus) passwordStatus.textContent = 'Код введён. Теперь снова нажми «Сохранить новый пароль», чтобы Supabase проверил его.';
+    if (passwordStatus) passwordStatus.textContent = 'Код введён. Теперь снова нажми «Сохранить новый пароль».';
     document.getElementById('kdsAccountPasswordSubmit')?.focus();
   });
   setPasswordStage(1);
@@ -1335,9 +1359,9 @@
     if (!passwordChangeChallengeId || !passwordCodeVerified) { if (passwordStatus) passwordStatus.textContent = 'Сначала подтверди восьмизначный код на почте или в Telegram.'; return; }
     try { validateKdsNewPassword(password, 'Новый пароль'); } catch (validationError) { if (passwordStatus) passwordStatus.textContent = validationError.message; return; }
     if (password !== confirmPassword) { if (passwordStatus) passwordStatus.textContent = 'Пароли не совпадают. Проверь оба поля.'; updateAccountPasswordGuidance(); return; }
-    if (reauthNonce && !/^\d{8}$/.test(reauthNonce)) { if (passwordStatus) passwordStatus.textContent = 'Код безопасности Supabase должен содержать 8 цифр.'; setPasswordStage(3); return; }
+    if (reauthNonce && !/^\d{8}$/.test(reauthNonce)) { if (passwordStatus) passwordStatus.textContent = 'Код подтверждения должен содержать 8 цифр.'; setPasswordStage(3); return; }
     if (button) button.disabled = true;
-    if (passwordStatus) passwordStatus.textContent = 'Проверяем текущий пароль и сохраняем изменения…';
+    if (passwordStatus) passwordStatus.textContent = 'Проверяем данные и сохраняем новый пароль…';
     try {
       const payload = { action: 'complete_password_change', challenge_id: passwordChangeChallengeId, password };
       if (currentPassword) payload.current_password = currentPassword;
@@ -1368,12 +1392,12 @@
           if (passwordReauthNonceInput) { passwordReauthNonceInput.value = ''; }
           setPasswordStage(3);
           passwordReauthNonceInput?.focus();
-          if (passwordStatus) passwordStatus.textContent = 'Supabase добавил третий этап. Получи и введи код безопасности, затем вернись к сохранению пароля.';
+          if (passwordStatus) passwordStatus.textContent = 'Для дополнительной защиты нужно пройти ещё один шаг. Получи код и введи его ниже.';
         } catch (reauthError) {
-          if (passwordStatus) passwordStatus.textContent = reauthError.message || 'Не удалось отправить код повторного подтверждения.';
+          if (passwordStatus) passwordStatus.textContent = 'Не удалось отправить код дополнительного подтверждения. Попробуй позже.';
         }
       } else if (error.code === 'PASSWORD_CURRENT_REQUIRED') {
-        if (passwordStatus) passwordStatus.textContent = 'Для этого аккаунта уже установлен пароль. Введи его в поле «Текущий пароль». Для первого пароля Google-аккаунта поле можно оставить пустым.';
+        if (passwordStatus) passwordStatus.textContent = 'Для этого аккаунта уже установлен пароль. Введи его в поле «Текущий пароль». Если пароль ещё не установлен, оставь поле пустым.';
         currentPasswordInput?.focus();
       } else if (error.code === 'PASSWORD_CURRENT_INVALID') {
         if (passwordStatus) passwordStatus.textContent = 'Текущий пароль указан неверно. Проверь его и повтори попытку.';
@@ -1411,7 +1435,7 @@
       if (error) throw error;
       showStatus('Письмо отправлено. Открой ссылку из письма, задай новый пароль и вернись на сайт. Проверь также папку «Спам».');
     } catch (error) {
-      showStatus(error.message || 'Не удалось отправить ссылку восстановления.', true);
+      showStatus(authEmailErrorMessage(error, 'Не удалось отправить ссылку восстановления. Попробуй позже или обратись в поддержку.'), true);
     } finally { resetButton.disabled = false; }
   });
   // Google Identity Services returns an ID token directly to this site. The
@@ -1534,7 +1558,7 @@
             });
             if (error) throw error;
             const authenticatedSession = data?.session || (await client.auth.getSession()).data?.session;
-            if (!authenticatedSession?.access_token) throw new Error('Google подтвердил вход, но Supabase не вернул сессию.');
+            if (!authenticatedSession?.access_token) throw new Error('Google подтвердил вход, но авторизацию не удалось завершить. Попробуй ещё раз.');
             const readyProfile = await completeAuthenticatedState(authenticatedSession);
             if (readyProfile) location.reload();
             else if (window.__kdsWebAuthenticated === true && window.__kdsWebLegalAccepted === true) location.reload();
@@ -1545,7 +1569,7 @@
             }
           } catch (error) {
             clearGoogleGsiUi();
-            showStatus(error.message || 'Не удалось войти через Google. Проверь настройки Google Provider в Supabase.', true);
+            showStatus(error.message || 'Не удалось войти через Google. Попробуй ещё раз или обратись в поддержку.', true);
           }
         },
         nonce: hashedNonce,

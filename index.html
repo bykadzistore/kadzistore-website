@@ -1488,6 +1488,7 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
 .kds-security-stage-extra>small{display:block;margin:0 0 8px;color:#b8c3d0;font-size:9px;line-height:1.45}
 .kds-security-stage-panel .kds-password-checklist{margin:7px 0}
 .kds-security-stage-panel .kds-password-input{margin-top:6px}
+.kds-security-stage-panel .kds-password-current-label{display:block;max-width:100%;margin:9px 0 3px;color:#b8c3d0;font-size:9px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:break-word}
 .kds-security-stage-panel button{margin-top:8px}
 .kds-security-success-note{display:flex;align-items:center;gap:8px;margin-top:9px;padding:9px 10px;border:1px solid rgba(77,220,158,.28);border-radius:11px;background:linear-gradient(120deg,rgba(53,174,121,.12),rgba(255,255,255,.02));}
 .kds-security-success-note[hidden]{display:none!important}
@@ -1682,7 +1683,7 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
  <div class="kds-security-stepper" id="kdsPasswordStepper" aria-label="Этапы безопасной смены пароля">
   <button type="button" class="kds-security-step is-active" data-password-stage="1" aria-pressed="true"><span class="kds-security-step-mark"><em>01</em><i>✓</i></span><b>Личность</b><small>Код KADZI</small></button>
   <button type="button" class="kds-security-step" data-password-stage="2" aria-pressed="false" disabled><span class="kds-security-step-mark"><em>02</em><i>✓</i></span><b>Новый пароль</b><small>Текущий + новый</small></button>
-  <button type="button" class="kds-security-step" data-password-stage="3" id="kdsPasswordStage3" aria-pressed="false" hidden disabled><span class="kds-security-step-mark"><em>03</em><i>✓</i></span><b>Доп. защита</b><small>Код Supabase</small></button>
+  <button type="button" class="kds-security-step" data-password-stage="3" id="kdsPasswordStage3" aria-pressed="false" hidden disabled><span class="kds-security-step-mark"><em>03</em><i>✓</i></span><b>Доп. защита</b><small>Код защиты</small></button>
  </div>
  <div class="kds-security-stage-panel" id="kdsPasswordStagePanel1">
   <div class="kds-security-panel-title"><span>ШАГ 01</span><b>Подтверди, что это ты</b></div>
@@ -1700,7 +1701,8 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
  <div class="kds-security-stage-panel" id="kdsPasswordStagePanel2" hidden>
   <div class="kds-security-panel-title"><span>ШАГ 02</span><b>Задай новый пароль</b></div>
   <form id="kdsAccountPasswordForm" autocomplete="off">
-   <input class="kds-password-input" id="kdsAccountCurrentPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="Текущий пароль (если уже установлен)" aria-label="Текущий пароль аккаунта">
+   <label class="kds-password-current-label" for="kdsAccountCurrentPassword">Текущий пароль (если уже установлен)</label>
+   <input class="kds-password-input" id="kdsAccountCurrentPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="Текущий пароль" aria-label="Текущий пароль аккаунта">
    <input class="kds-password-input" id="kdsAccountNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Новый пароль" aria-label="Новый пароль для аккаунта">
    <div id="kdsAccountPasswordRules" class="kds-password-checklist kds-password-checklist-profile" aria-live="polite">
     <div class="kds-password-check-title">Новый пароль должен содержать</div>
@@ -1718,9 +1720,9 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
   </form>
  </div>
  <div class="kds-security-stage-panel kds-security-stage-extra" id="kdsPasswordReauthStep" hidden>
-  <div class="kds-security-panel-title"><span>ШАГ 03</span><b>Дополнительная проверка Supabase</b></div>
-  <small>Из-за времени последнего входа Supabase запросил ещё одно подтверждение. Введи 8-значный код из письма.</small>
-  <input class="kds-password-input" id="kdsPasswordReauthNonce" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="Код безопасности · 8 цифр" aria-label="Код повторной аутентификации Supabase">
+  <div class="kds-security-panel-title"><span>ШАГ 03</span><b>Дополнительное подтверждение</b></div>
+  <small>Для дополнительной защиты нужно ещё одно подтверждение. Введи 8-значный код из письма.</small>
+  <input class="kds-password-input" id="kdsPasswordReauthNonce" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="Код безопасности · 8 цифр" aria-label="Код дополнительного подтверждения">
   <button type="button" id="kdsPasswordReauthContinue">К паролю и продолжить</button>
  </div>
  <small class="kds-account-password-status" id="kdsAccountPasswordStatus" role="status" aria-live="polite"></small>
@@ -2090,7 +2092,7 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
 @media(min-width:700px){#support{max-width:760px;margin:0 auto}.kds-support-home{grid-template-columns:repeat(2,minmax(0,1fr))}.kds-support-thread{max-height:520px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/web-auth.js?v=20261207-v74-google-rounded-fill"></script>
+<script src="/web-auth.js?v=20261207-v77-auth-identity-fix"></script>
 <script>
 (()=>{
 const tg=window.Telegram?.WebApp;
