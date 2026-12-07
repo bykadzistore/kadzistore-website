@@ -1627,9 +1627,9 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
       <button class="btn primary" id="kdsAuthSubmit" type="submit" style="width:100%;margin-top:15px">Войти</button>
       <button id="kdsAuthEmailOtp" type="button" style="display:block;width:100%;margin:9px auto 0;padding:10px;border:1px solid #343a47;border-radius:11px;background:#ffffff08;color:#d7dce6;font-size:11px;font-weight:750">Войти без пароля по email</button>
       <div id="kdsAuthEmailOtpStep" hidden style="margin-top:10px;padding:11px;border:1px solid #3a4652;border-radius:12px;background:#101922">
-        <small style="display:block;color:#aeb9c8;line-height:1.45;margin-bottom:8px">Введи 8-значный код из письма для входа. Регистрация подтверждается отдельной ссылкой из письма.</small>
-        <input id="kdsAuthEmailOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="00000000" aria-label="Восьмизначный код входа" style="width:100%;padding:12px;border-radius:10px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box;letter-spacing:4px;text-align:center">
-        <div style="display:flex;gap:7px;margin-top:8px"><button id="kdsAuthEmailOtpResend" type="button" style="flex:1;padding:9px;border:1px solid #3b4655;border-radius:9px;background:#ffffff08;color:#dbe2ed;font-size:10px;font-weight:750">Отправить ещё раз</button><button id="kdsAuthEmailOtpBack" type="button" style="padding:9px 11px;border:1px solid #3b4655;border-radius:9px;background:#ffffff08;color:#dbe2ed;font-size:10px;font-weight:750">Назад</button></div>
+        <small style="display:block;color:#aeb9c8;line-height:1.5;margin-bottom:8px">Мы отправили ссылку для входа на твою почту. Открой письмо и нажми ссылку. Вводить 8-значный код не нужно.</small>
+        <button id="kdsAuthEmailOtpResend" type="button" style="width:100%;padding:9px;border:1px solid #3b4655;border-radius:9px;background:#ffffff08;color:#dbe2ed;font-size:10px;font-weight:750">Отправить ссылку ещё раз</button>
+        <button id="kdsAuthEmailOtpBack" type="button" style="width:100%;margin-top:7px;padding:9px;border:1px solid #3b4655;border-radius:9px;background:#ffffff08;color:#dbe2ed;font-size:10px;font-weight:750">Назад</button>
       </div>
       <button id="kdsAuthReset" type="button" style="display:block;width:100%;margin:9px auto 0;background:none;border:0;color:#aeb8c9;font-size:11px;font-weight:700">Забыли пароль?</button>
     </form>

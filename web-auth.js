@@ -1114,31 +1114,24 @@
     }
     emailOtpBusy = true;
     if (emailOtpButton) emailOtpButton.disabled = true;
-    if (emailOtpResendButton) emailOtpResendButton.disabled = true;
     try {
       const { error } = await client.auth.signInWithOtp({
         email,
         options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}/` }
       });
       if (error) throw error;
-      emailOtpPending = true;
-      emailOtpEmail = email;
       if (authEmailInput) authEmailInput.disabled = true;
-      if (authPasswordInput) { authPasswordInput.hidden = true; authPasswordInput.required = false; authPasswordInput.value = ''; }
-      if (authPasswordLabel) authPasswordLabel.hidden = true;
-      updateAuthPasswordGuidance();
       if (emailOtpStep) emailOtpStep.hidden = false;
       if (emailOtpButton) emailOtpButton.hidden = true;
+      if (authPasswordInput) { authPasswordInput.hidden = true; authPasswordInput.required = false; }
+      if (authPasswordLabel) authPasswordLabel.hidden = true;
       if (resetButton) resetButton.hidden = true;
-      if (submit) submit.textContent = 'Подтвердить код';
-      if (emailOtpCodeInput) { emailOtpCodeInput.value = ''; emailOtpCodeInput.focus(); }
-      showStatus('Письмо отправлено. Введи 8-значный код или открой ссылку входа. Срок действия - 10 минут.');
+      showStatus(`Отправили ссылку для входа на ${email}. Открой письмо и нажми «Войти в KADZI STORE». Вводить код не нужно.`);
     } catch (error) {
-      showStatus(authEmailErrorMessage(error, 'Не удалось отправить письмо для входа.'), true);
+      showStatus(authEmailErrorMessage(error, 'Не удалось отправить ссылку для входа.'), true);
     } finally {
       emailOtpBusy = false;
       if (emailOtpButton) emailOtpButton.disabled = false;
-      if (emailOtpResendButton) emailOtpResendButton.disabled = false;
     }
   }
   if (emailOtpButton) emailOtpButton.addEventListener('click', startEmailOtpSignIn);
@@ -1151,16 +1144,7 @@
     const password = document.getElementById('kdsAuthPassword')?.value || '';
     const username = document.getElementById('kdsAuthUsername')?.value.trim() || '';
     try {
-      if (emailOtpPending) {
-        const token = String(emailOtpCodeInput?.value || '').trim();
-        if (!/^\d{8}$/.test(token)) throw new Error('Введи действующий 8-значный код из письма.');
-        showStatus('Проверяем код и открываем аккаунт…');
-        const { data, error } = await client.auth.verifyOtp({ email: emailOtpEmail, token, type: 'email' });
-        if (error) throw error;
-        emailOtpPending = false;
-        const readyProfile = await completeAuthenticatedState(data.session);
-        if (readyProfile) location.reload();
-      } else if (recoveryMode) {
+      if (recoveryMode) {
         const confirmation = document.getElementById('kdsAuthPasswordConfirm')?.value || '';
         validateKdsNewPassword(password, 'Новый пароль');
         if (password !== confirmation) throw new Error('Пароли не совпадают. Проверь оба поля.');
