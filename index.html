@@ -1452,8 +1452,8 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
     <form id="kdsAuthForm" autocomplete="on">
       <label for="kdsAuthEmail" style="display:block;margin:10px 0 5px;font-size:12px;color:#b8bdc8">Электронная почта</label>
       <input id="kdsAuthEmail" name="email" type="email" autocomplete="email" required maxlength="320" placeholder="name@example.com" style="width:100%;padding:13px;border-radius:12px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box">
-      <label for="kdsAuthPassword" style="display:block;margin:12px 0 5px;font-size:12px;color:#b8bdc8">Пароль</label>
-      <input id="kdsAuthPassword" name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Не менее 8 символов" style="width:100%;padding:13px;border-radius:12px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box">
+      <label id="kdsAuthPasswordLabel" for="kdsAuthPassword" style="display:block;margin:12px 0 5px;font-size:12px;color:#b8bdc8">Пароль</label>
+      <input id="kdsAuthPassword" name="password" type="password" autocomplete="current-password" required placeholder="Пароль аккаунта" style="width:100%;padding:13px;border-radius:12px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box">
       <input id="kdsAuthPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Повтори новый пароль" hidden style="width:100%;margin-top:9px;padding:13px;border-radius:12px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box">
       <div id="kdsAuthUsernameWrap" hidden>
         <label for="kdsAuthUsername" style="display:block;margin:12px 0 5px;font-size:12px;color:#b8bdc8">Никнейм KADZI</label>
@@ -1465,6 +1465,12 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
         <span>Я принимаю <a href="https://kadzistore.com/privacy" target="_blank" rel="noopener noreferrer">политику конфиденциальности</a> и <a href="https://kadzistore.com/terms" target="_blank" rel="noopener noreferrer">пользовательское соглашение</a>.</span>
       </label>
       <button class="btn primary" id="kdsAuthSubmit" type="submit" style="width:100%;margin-top:15px">Войти</button>
+      <button id="kdsAuthEmailOtp" type="button" style="display:block;width:100%;margin:9px auto 0;padding:10px;border:1px solid #343a47;border-radius:11px;background:#ffffff08;color:#d7dce6;font-size:11px;font-weight:750">Войти без пароля по email</button>
+      <div id="kdsAuthEmailOtpStep" hidden style="margin-top:10px;padding:11px;border:1px solid #3a4652;border-radius:12px;background:#101922">
+        <small style="display:block;color:#aeb9c8;line-height:1.45;margin-bottom:8px">Введи 8-значный код из письма. Также можно открыть ссылку входа в том же письме. Код действует 10 минут.</small>
+        <input id="kdsAuthEmailOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="00000000" aria-label="Восьмизначный код входа" style="width:100%;padding:12px;border-radius:10px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box;letter-spacing:4px;text-align:center">
+        <div style="display:flex;gap:7px;margin-top:8px"><button id="kdsAuthEmailOtpResend" type="button" style="flex:1;padding:9px;border:1px solid #3b4655;border-radius:9px;background:#ffffff08;color:#dbe2ed;font-size:10px;font-weight:750">Отправить ещё раз</button><button id="kdsAuthEmailOtpBack" type="button" style="padding:9px 11px;border:1px solid #3b4655;border-radius:9px;background:#ffffff08;color:#dbe2ed;font-size:10px;font-weight:750">Назад</button></div>
+      </div>
       <button id="kdsAuthReset" type="button" style="display:block;width:100%;margin:9px auto 0;background:none;border:0;color:#aeb8c9;font-size:11px;font-weight:700">Забыли пароль?</button>
     </form>
     <div id="kdsMfaLoginStep" class="kds-auth-mfa-panel" hidden>
@@ -1502,7 +1508,17 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
 <section class="page" id="profile"><div class="profile-heading"><div><div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><h2>Профиль</h2></div><span class="profile-status">● ONLINE</span></div><div class="profile-card"><div class="avatar" id="profileAvatar">K</div><div class="profile-info"><b id="profileName">Покупатель</b><div class="muted" id="profileId">Telegram ID: —</div><span class="profile-caption">Аккаунт KADZI STORE</span></div><span class="profile-mark">KDS</span></div><div class="kds-profile-header-actions" aria-label="Быстрые действия профиля">
 <button class="profile-link kds-profile-header-action" type="button" data-go="purchases"><span class="profile-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 3.75h8.5L20 8.2v11.05A1.75 1.75 0 0 1 18.25 21h-11.5A1.75 1.75 0 0 1 5 19.25V5.5A1.75 1.75 0 0 1 6.75 3.75Z"/><path d="M15 4v5h5M8.5 13h7M8.5 16.5h7"/></svg></span><span><b>История заказов</b><small>Покупки и статусы</small></span><span class="link-arrow" aria-hidden="true">›</span></button>
 <button class="profile-link kds-profile-header-action" type="button" data-go="support"><span class="profile-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4.5 13v-1.5a7.5 7.5 0 0 1 15 0V13"/><path d="M4.5 12.5H7a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 7 18.5H6A1.5 1.5 0 0 1 4.5 17v-4.5ZM19.5 12.5H17a1.5 1.5 0 0 0-1.5 1.5v3a1.5 1.5 0 0 0 1.5 1.5h1a1.5 1.5 0 0 0 1.5-1.5v-4.5Z"/><path d="M15.5 19a4 4 0 0 1-4 2H10"/></svg></span><span><b>Поддержка</b><small>Обращения и ответы</small></span><span class="link-arrow" aria-hidden="true">›</span></button>
-</div><div class="kds-profile-columns" id="kdsProfileColumns"><div class="kds-profile-column kds-profile-left" id="kdsProfileIdentityColumn"><section class="kds-avatar-settings-card" aria-label="Фотография профиля"><div class="kds-avatar-preview" id="kdsAvatarPreview">K</div><div class="kds-avatar-copy"><span class="kds-avatar-kicker">KADZI IDENTITY</span><b>Фотография профиля</b><small>Загрузи своё фото. Оно будет видно в профиле и KADZI MARKET.</small><div class="kds-avatar-actions"><button type="button" id="kdsAvatarChoose">＋ Изменить фото</button><button type="button" class="secondary" id="kdsAvatarRemove" hidden>Удалить</button></div><div class="kds-avatar-status" id="kdsAvatarStatus" aria-live="polite"></div></div><input class="kds-avatar-file" id="kdsAvatarInput" type="file" accept="image/jpeg,image/png,image/webp"></section><div class="kds-account-password-card" id="kdsAccountPasswordCard" hidden>
+</div><div class="kds-profile-columns" id="kdsProfileColumns"><div class="kds-profile-column kds-profile-left" id="kdsProfileIdentityColumn"><section class="kds-avatar-settings-card" aria-label="Фотография профиля"><div class="kds-avatar-preview" id="kdsAvatarPreview">K</div><div class="kds-avatar-copy"><span class="kds-avatar-kicker">KADZI IDENTITY</span><b>Фотография профиля</b><small>Загрузи своё фото. Оно будет видно в профиле и KADZI MARKET.</small><div class="kds-avatar-actions"><button type="button" id="kdsAvatarChoose">＋ Изменить фото</button><button type="button" class="secondary" id="kdsAvatarRemove" hidden>Удалить</button></div><div class="kds-avatar-status" id="kdsAvatarStatus" aria-live="polite"></div></div><input class="kds-avatar-file" id="kdsAvatarInput" type="file" accept="image/jpeg,image/png,image/webp"></section><section class="kds-account-password-card" id="kdsAccountEmailCard" hidden>
+ <div class="kds-password-kicker">EMAIL SECURITY</div>
+ <b>Почта для входа</b>
+ <p>Это адрес Supabase Auth, который используется для входа в аккаунт. Для смены нужно подтвердить письма на текущем и новом адресах.</p>
+ <small id="kdsAccountCurrentEmail" style="display:block;color:#b9c3d1;font-size:10px;margin:5px 0 8px">Текущая почта: проверяем…</small>
+ <form id="kdsAccountEmailForm" autocomplete="off">
+  <input class="kds-password-input" id="kdsAccountNewEmail" type="email" inputmode="email" autocomplete="email" maxlength="320" required placeholder="Новый адрес электронной почты" aria-label="Новая почта аккаунта">
+  <button type="submit" id="kdsAccountEmailSubmit">Изменить почту</button>
+ </form>
+ <small class="kds-account-password-status" id="kdsAccountEmailStatus" role="status" aria-live="polite"></small>
+</section><div class="kds-account-password-card" id="kdsAccountPasswordCard" hidden>
  <div class="kds-password-kicker">БЕЗОПАСНОСТЬ АККАУНТА</div>
  <b>Смена пароля</b>
  <p>Сначала подтверди действие шестизначным кодом. Код отправляется только на подтверждённую почту аккаунта или привязанный Telegram.</p>
@@ -1516,8 +1532,14 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
   <button type="button" id="kdsPasswordVerifyCode">Подтвердить код</button>
  </div>
  <form id="kdsAccountPasswordForm" autocomplete="off" hidden>
+  <input class="kds-password-input" id="kdsAccountCurrentPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="Текущий пароль (если уже установлен)" aria-label="Текущий пароль аккаунта">
   <input class="kds-password-input" id="kdsAccountNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Новый пароль · минимум 8 символов" aria-label="Новый пароль для аккаунта">
+  <small style="display:block;color:#9ca8b6;font-size:10px;line-height:1.45;margin:4px 0 8px">8+ символов: строчная и заглавная буква, цифра и специальный символ.</small>
   <input class="kds-password-input" id="kdsAccountNewPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Повтори новый пароль" aria-label="Повтор нового пароля">
+  <div id="kdsPasswordReauthStep" hidden style="margin-top:8px;padding:10px;border:1px solid #526151;border-radius:11px;background:#18231d">
+   <small style="display:block;color:#bad5c6;font-size:10px;line-height:1.45;margin-bottom:7px">Supabase отправил дополнительный код безопасности на подтверждённую почту. Введи 8 цифр, чтобы продолжить.</small>
+   <input class="kds-password-input" id="kdsPasswordReauthNonce" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="Код безопасности · 8 цифр" aria-label="Код повторной аутентификации Supabase">
+  </div>
   <button type="submit" id="kdsAccountPasswordSubmit">Сохранить новый пароль</button>
  </form>
  <small class="kds-account-password-status" id="kdsAccountPasswordStatus" role="status" aria-live="polite"></small>
@@ -1887,7 +1909,7 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
 @media(min-width:700px){#support{max-width:760px;margin:0 auto}.kds-support-home{grid-template-columns:repeat(2,minmax(0,1fr))}.kds-support-thread{max-height:520px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/web-auth.js?v=20261206-v66-google-id-token"></script>
+<script src="/web-auth.js?v=20261207-v70-1-auth-security"></script>
 <script>
 (()=>{
 const tg=window.Telegram?.WebApp;

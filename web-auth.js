@@ -23,11 +23,20 @@
   const legalWrap = document.getElementById('kdsAuthLegalWrap');
   const googleButton = document.getElementById('kdsAuthGoogle');
   const resetButton = document.getElementById('kdsAuthReset');
+  const emailOtpButton = document.getElementById('kdsAuthEmailOtp');
+  const emailOtpStep = document.getElementById('kdsAuthEmailOtpStep');
+  const emailOtpCodeInput = document.getElementById('kdsAuthEmailOtpCode');
+  const authEmailInput = document.getElementById('kdsAuthEmail');
+  const authPasswordInput = document.getElementById('kdsAuthPassword');
+  const authPasswordLabel = document.getElementById('kdsAuthPasswordLabel');
+  const emailOtpResendButton = document.getElementById('kdsAuthEmailOtpResend');
+  const emailOtpBackButton = document.getElementById('kdsAuthEmailOtpBack');
   let switchButton = document.getElementById('kdsAuthSwitch');
   const title = document.getElementById('kdsAuthTitle');
   const gateMessage = document.getElementById('kdsWebGateMessage');
   const usernameStep = document.getElementById('kdsUsernameStep');
   const accountPasswordCard = document.getElementById('kdsAccountPasswordCard');
+  const accountEmailCard = document.getElementById('kdsAccountEmailCard');
   // Keep registration available if an older cached index is still served.
   if (!switchButton && gate) {
     switchButton = document.createElement('button');
@@ -42,6 +51,9 @@
   const nativeFetch = window.fetch.bind(window);
   let mode = 'login';
   let recoveryMode = false;
+  let emailOtpPending = false;
+  let emailOtpEmail = '';
+  let emailOtpBusy = false;
   let session = null;
   let profile = null;
   let mfaPendingSession = null;
@@ -192,18 +204,45 @@
     return false;
   };
 
+  const KDS_PASSWORD_SYMBOLS = "!@#$%^&*()_+-=[]{};':\"|<>?,./`~\\";
+  function validateKdsNewPassword(password, label = 'Пароль') {
+    const value = String(password || '');
+    if (value.length < 8) throw new Error(`${label}: минимум 8 символов.`);
+    if (!/[a-z]/.test(value)) throw new Error(`${label}: добавь хотя бы одну строчную латинскую букву.`);
+    if (!/[A-Z]/.test(value)) throw new Error(`${label}: добавь хотя бы одну заглавную латинскую букву.`);
+    if (!/[0-9]/.test(value)) throw new Error(`${label}: добавь хотя бы одну цифру.`);
+    if (![...KDS_PASSWORD_SYMBOLS].some(symbol => value.includes(symbol))) throw new Error(`${label}: добавь хотя бы один специальный символ.`);
+    return true;
+  }
+  function resetEmailOtpUi() {
+    emailOtpPending = false;
+    emailOtpEmail = '';
+    if (authEmailInput) authEmailInput.disabled = false;
+    if (authPasswordInput) { authPasswordInput.hidden = false; authPasswordInput.required = true; authPasswordInput.minLength = mode === 'register' ? 8 : 0; authPasswordInput.value = ''; }
+    if (authPasswordLabel) authPasswordLabel.hidden = false;
+    if (emailOtpStep) emailOtpStep.hidden = true;
+    if (emailOtpButton) emailOtpButton.hidden = mode !== 'login';
+    if (emailOtpCodeInput) emailOtpCodeInput.value = '';
+    if (resetButton) resetButton.hidden = mode !== 'login';
+    if (submit) submit.textContent = recoveryMode ? 'Сохранить пароль' : (mode === 'register' ? 'Зарегистрироваться' : 'Войти');
+  }
+
   const setMode = next => {
     recoveryMode = false;
     setMfaLoginUi(false);
     const mfaStep = document.getElementById('kdsMfaLoginStep'); if (mfaStep) mfaStep.hidden = true;
     mode = next === 'register' ? 'register' : 'login';
+    resetEmailOtpUi();
     if (title) title.textContent = mode === 'register' ? 'Создание аккаунта' : 'Вход в аккаунт';
     if (submit) submit.textContent = mode === 'register' ? 'Зарегистрироваться' : 'Войти';
     if (usernameWrap) usernameWrap.hidden = mode !== 'register';
     if (legalWrap) legalWrap.hidden = mode !== 'register';
-    const pass = document.getElementById('kdsAuthPassword');
+    const pass = authPasswordInput;
     const passConfirm = document.getElementById('kdsAuthPasswordConfirm');
-    if (pass) { pass.autocomplete = mode === 'register' ? 'new-password' : 'current-password'; pass.placeholder = 'Не менее 8 символов'; }
+    if (pass) { pass.autocomplete = mode === 'register' ? 'new-password' : 'current-password'; pass.placeholder = mode === 'register' ? '8+ символов: Aa, 0-9 и спецсимвол' : 'Пароль аккаунта'; pass.minLength = mode === 'register' ? 8 : 0; pass.required = true; }
+    if (authPasswordLabel) authPasswordLabel.hidden = false;
+    if (emailOtpButton) emailOtpButton.hidden = mode !== 'login';
+    if (emailOtpStep) emailOtpStep.hidden = true;
     if (passConfirm) { passConfirm.hidden = true; passConfirm.required = false; passConfirm.value = ''; }
     if (switchButton) { switchButton.hidden = false; switchButton.textContent = mode === 'register' ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'; }
     if (googleButton) googleButton.hidden = false;
@@ -219,9 +258,13 @@
     if (submit) submit.textContent = 'Сохранить пароль';
     if (usernameWrap) usernameWrap.hidden = true;
     if (legalWrap) legalWrap.hidden = true;
-    const pass = document.getElementById('kdsAuthPassword');
+    resetEmailOtpUi();
+    const pass = authPasswordInput;
     const passConfirm = document.getElementById('kdsAuthPasswordConfirm');
-    if (pass) { pass.value = ''; pass.autocomplete = 'new-password'; pass.placeholder = 'Новый пароль · минимум 8 символов'; }
+    if (pass) { pass.value = ''; pass.hidden = false; pass.required = true; pass.minLength = 8; pass.autocomplete = 'new-password'; pass.placeholder = 'Новый пароль · 8+ символов и сложный состав'; }
+    if (authPasswordLabel) authPasswordLabel.hidden = false;
+    if (emailOtpButton) emailOtpButton.hidden = true;
+    if (emailOtpStep) emailOtpStep.hidden = true;
     if (passConfirm) { passConfirm.hidden = false; passConfirm.required = true; passConfirm.value = ''; passConfirm.placeholder = 'Повтори новый пароль'; }
     if (switchButton) switchButton.hidden = true;
     if (googleButton) googleButton.hidden = true;
@@ -299,6 +342,16 @@
     const name = parts[0];
     return (name.length <= 2 ? name[0] + '*' : name.slice(0, 2) + '***') + '@' + parts[1];
   }
+  function refreshAccountEmailStatus() {
+    const currentEmailNode = document.getElementById('kdsAccountCurrentEmail');
+    const pendingEmailNode = document.getElementById('kdsAccountEmailStatus');
+    const newEmailInput = document.getElementById('kdsAccountNewEmail');
+    const currentEmail = String(session?.user?.email || '').trim();
+    const pendingEmail = String(session?.user?.new_email || '').trim();
+    if (currentEmailNode) currentEmailNode.textContent = currentEmail ? `Текущая почта: ${maskKdsEmail(currentEmail)}` : 'Почта аккаунта не указана.';
+    if (newEmailInput && pendingEmail && !newEmailInput.value) newEmailInput.value = pendingEmail;
+    if (pendingEmailNode && pendingEmail) pendingEmailNode.textContent = `Ожидает подтверждения: ${maskKdsEmail(currentEmail)} и ${maskKdsEmail(pendingEmail)}. Подтверди оба письма.`;
+  }
   function refreshPasswordMethods() {
     const email = String(session?.user?.email || '').trim();
     const emailConfirmed = Boolean(session?.user?.email_confirmed_at || session?.user?.confirmed_at);
@@ -353,6 +406,9 @@
         PASSWORD_CODE_REQUIRED: 'Сначала подтверди шестизначный код.',
         PASSWORD_CODE_DELIVERY_FAILED: 'Не удалось отправить код. Попробуй другой способ или обратись в поддержку.',
         PASSWORD_UPDATE_FAILED: 'Не удалось сохранить пароль. Запроси новый код и повтори попытку.',
+        PASSWORD_REAUTHENTICATION_REQUIRED: 'Сессия требует повторного подтверждения. Подтверди код из письма Supabase.',
+        PASSWORD_CURRENT_REQUIRED: 'Введи текущий пароль этого аккаунта.',
+        PASSWORD_CURRENT_INVALID: 'Текущий пароль указан неверно.',
         EMAIL_DELIVERY_NOT_CONFIGURED: 'Отправка кода на почту временно не настроена. Используй Telegram.',
         MFA_REQUIRED: 'Этот аккаунт защищён Google Authenticator. Подтверди вход шестизначным кодом, затем повтори действие смены пароля.'
       };
@@ -577,7 +633,7 @@
 
   async function completeAuthenticatedState(currentSession) {
     session = currentSession;
-    if (!session?.access_token) { if (accountPasswordCard) accountPasswordCard.hidden = true; showGate(); return null; }
+    if (!session?.access_token) { if (accountPasswordCard) accountPasswordCard.hidden = true; if (accountEmailCard) accountEmailCard.hidden = true; showGate(); return null; }
     window.__kdsAuthSession = session;
     if (recoveryMode) {
       try { if (!(await ensureMfaForLogin(session))) return null; }
@@ -587,6 +643,7 @@
     try { if (!(await ensureMfaForLogin(session))) return null; }
     catch (mfaError) { showGate('Не удалось проверить двухэтапную защиту. Попробуй войти снова.'); showStatus(mfaError.message || 'Ошибка Authenticator.', true); return null; }
     if (accountPasswordCard) accountPasswordCard.hidden = true;
+    if (accountEmailCard) accountEmailCard.hidden = true;
     let result;
     try { result = await fetchProfile(); }
     catch (error) {
@@ -631,6 +688,8 @@
     window.__kdsWebLegalAccepted = true;
     attachPendingMediaReferral().catch(() => {});
     if (accountPasswordCard) accountPasswordCard.hidden = false;
+    if (accountEmailCard) accountEmailCard.hidden = false;
+    refreshAccountEmailStatus();
     refreshPasswordMethods();
 
     // Keep only security-critical checks (session assurance, profile and legal state)
@@ -785,6 +844,45 @@
   };
 
   if (switchButton) switchButton.addEventListener('click', () => setMode(mode === 'login' ? 'register' : 'login'));
+  async function startEmailOtpSignIn() {
+    if (emailOtpBusy || mode !== 'login') return;
+    const email = authEmailInput?.value.trim() || '';
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showStatus('Сначала укажи электронную почту аккаунта.', true);
+      authEmailInput?.focus();
+      return;
+    }
+    emailOtpBusy = true;
+    if (emailOtpButton) emailOtpButton.disabled = true;
+    if (emailOtpResendButton) emailOtpResendButton.disabled = true;
+    try {
+      const { error } = await client.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}/` }
+      });
+      if (error) throw error;
+      emailOtpPending = true;
+      emailOtpEmail = email;
+      if (authEmailInput) authEmailInput.disabled = true;
+      if (authPasswordInput) { authPasswordInput.hidden = true; authPasswordInput.required = false; authPasswordInput.value = ''; }
+      if (authPasswordLabel) authPasswordLabel.hidden = true;
+      if (emailOtpStep) emailOtpStep.hidden = false;
+      if (emailOtpButton) emailOtpButton.hidden = true;
+      if (resetButton) resetButton.hidden = true;
+      if (submit) submit.textContent = 'Подтвердить код';
+      if (emailOtpCodeInput) { emailOtpCodeInput.value = ''; emailOtpCodeInput.focus(); }
+      showStatus('Письмо отправлено. Введи 8-значный код или открой ссылку входа. Срок действия - 10 минут.');
+    } catch (error) {
+      showStatus(error.message || 'Не удалось отправить письмо для входа.', true);
+    } finally {
+      emailOtpBusy = false;
+      if (emailOtpButton) emailOtpButton.disabled = false;
+      if (emailOtpResendButton) emailOtpResendButton.disabled = false;
+    }
+  }
+  if (emailOtpButton) emailOtpButton.addEventListener('click', startEmailOtpSignIn);
+  if (emailOtpResendButton) emailOtpResendButton.addEventListener('click', startEmailOtpSignIn);
+  if (emailOtpBackButton) emailOtpBackButton.addEventListener('click', () => { resetEmailOtpUi(); showStatus(''); });
   if (form) form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submit) submit.disabled = true;
@@ -792,9 +890,18 @@
     const password = document.getElementById('kdsAuthPassword')?.value || '';
     const username = document.getElementById('kdsAuthUsername')?.value.trim() || '';
     try {
-      if (recoveryMode) {
+      if (emailOtpPending) {
+        const token = String(emailOtpCodeInput?.value || '').trim();
+        if (!/^\d{8}$/.test(token)) throw new Error('Введи действующий 8-значный код из письма.');
+        showStatus('Проверяем код и открываем аккаунт…');
+        const { data, error } = await client.auth.verifyOtp({ email: emailOtpEmail, token, type: 'email' });
+        if (error) throw error;
+        emailOtpPending = false;
+        const readyProfile = await completeAuthenticatedState(data.session);
+        if (readyProfile) location.reload();
+      } else if (recoveryMode) {
         const confirmation = document.getElementById('kdsAuthPasswordConfirm')?.value || '';
-        if (password.length < 8) throw new Error('Новый пароль должен содержать минимум 8 символов.');
+        validateKdsNewPassword(password, 'Новый пароль');
         if (password !== confirmation) throw new Error('Пароли не совпадают.');
         if (!session?.access_token) throw new Error('Ссылка восстановления устарела. Запроси новую ссылку.');
         showStatus('Сохраняем новый пароль…');
@@ -808,7 +915,7 @@
       } else if (mode === 'register') {
         if (!/^[A-Za-z0-9]{3,20}$/.test(username)) throw new Error('Никнейм: 3–20 символов, только латинские буквы и цифры.');
         if (!document.getElementById('kdsAuthLegal')?.checked) throw new Error('Прими политику конфиденциальности и пользовательское соглашение.');
-        if (password.length < 8) throw new Error('Пароль должен содержать минимум 8 символов.');
+        validateKdsNewPassword(password);
         showStatus('Создаём аккаунт…');
         try { localStorage.setItem('kds_signup_legal_pending', '1'); } catch (_) {}
         const { data, error } = await client.auth.signUp({
@@ -845,6 +952,53 @@
     } catch (error) { showStatus(error.message || 'Ошибка авторизации.', true); }
     finally { if (submit) submit.disabled = false; }
   });
+  const accountEmailForm = document.getElementById('kdsAccountEmailForm');
+  if (accountEmailForm) accountEmailForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const input = document.getElementById('kdsAccountNewEmail');
+    const button = document.getElementById('kdsAccountEmailSubmit');
+    const status = document.getElementById('kdsAccountEmailStatus');
+    const nextEmail = String(input?.value || '').trim().toLowerCase();
+    const currentEmail = String(session?.user?.email || '').trim().toLowerCase();
+    if (!session?.access_token || !window.__kdsWebAuthenticated || !window.__kdsWebLegalAccepted) {
+      if (status) status.textContent = 'Сначала войди в аккаунт KADZI STORE.';
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail) || nextEmail.length > 320) {
+      if (status) status.textContent = 'Введи корректный новый email.';
+      input?.focus();
+      return;
+    }
+    if (nextEmail === currentEmail) {
+      if (status) status.textContent = 'Этот адрес уже используется для входа.';
+      return;
+    }
+    if (button) button.disabled = true;
+    if (status) status.textContent = 'Отправляем подтверждение на текущую и новую почту…';
+    try {
+      const { data, error } = await client.auth.updateUser(
+        { email: nextEmail },
+        { emailRedirectTo: `${location.origin}/` }
+      );
+      if (error) throw error;
+      if (data?.user) {
+        session = { ...session, user: data.user };
+        window.__kdsAuthSession = session;
+      }
+      const current = await client.auth.getSession();
+      if (current?.data?.session) {
+        session = current.data.session;
+        window.__kdsAuthSession = session;
+      }
+      refreshAccountEmailStatus();
+      if (status) status.textContent = `Письма подтверждения отправлены на ${maskKdsEmail(currentEmail)} и ${maskKdsEmail(nextEmail)}. Подтверди оба адреса, чтобы сменить почту для входа. Срок действия ссылок - 10 минут.`;
+      if (input) input.value = nextEmail;
+    } catch (error) {
+      const message = String(error?.message || 'Не удалось отправить подтверждение смены почты.');
+      if (status) status.textContent = message;
+    } finally { if (button) button.disabled = false; }
+  });
+
   const accountPasswordForm = document.getElementById('kdsAccountPasswordForm');
   const passwordSendButton = document.getElementById('kdsPasswordSendCode');
   const passwordCodeStep = document.getElementById('kdsPasswordCodeStep');
@@ -853,6 +1007,10 @@
   const passwordStatus = document.getElementById('kdsAccountPasswordStatus');
   let passwordChangeChallengeId = null;
   let passwordCodeVerified = false;
+  let passwordReauthenticationRequested = false;
+  const currentPasswordInput = document.getElementById('kdsAccountCurrentPassword');
+  const passwordReauthStep = document.getElementById('kdsPasswordReauthStep');
+  const passwordReauthNonceInput = document.getElementById('kdsPasswordReauthNonce');
   if (passwordSendButton) passwordSendButton.addEventListener('click', async () => {
     const selectedChannel = document.querySelector('input[name="kdsPasswordChannel"]:checked')?.value || '';
     if (!selectedChannel) { if (passwordStatus) passwordStatus.textContent = 'Для аккаунта не найден доступный способ подтверждения.'; return; }
@@ -862,6 +1020,10 @@
       const result = await passwordNotificationsRequest({ action: 'start_password_change_code', channel: selectedChannel });
       passwordChangeChallengeId = result.challenge_id;
       passwordCodeVerified = false;
+      passwordReauthenticationRequested = false;
+      if (passwordReauthStep) passwordReauthStep.hidden = true;
+      if (passwordReauthNonceInput) passwordReauthNonceInput.value = '';
+      if (currentPasswordInput) currentPasswordInput.value = '';
       if (accountPasswordForm) accountPasswordForm.hidden = true;
       if (passwordCodeStep) passwordCodeStep.hidden = false;
       if (passwordCodeInput) { passwordCodeInput.value = ''; passwordCodeInput.focus(); }
@@ -900,15 +1062,23 @@
     event.preventDefault();
     const password = document.getElementById('kdsAccountNewPassword')?.value || '';
     const confirmPassword = document.getElementById('kdsAccountNewPasswordConfirm')?.value || '';
+    const currentPassword = currentPasswordInput?.value || '';
+    const reauthNonce = String(passwordReauthNonceInput?.value || '').trim();
     const button = document.getElementById('kdsAccountPasswordSubmit');
     if (!passwordChangeChallengeId || !passwordCodeVerified) { if (passwordStatus) passwordStatus.textContent = 'Сначала подтверди шестизначный код на почте или в Telegram.'; return; }
-    if (password.length < 8) { if (passwordStatus) passwordStatus.textContent = 'Пароль должен содержать минимум 8 символов.'; return; }
+    try { validateKdsNewPassword(password, 'Новый пароль'); } catch (validationError) { if (passwordStatus) passwordStatus.textContent = validationError.message; return; }
     if (password !== confirmPassword) { if (passwordStatus) passwordStatus.textContent = 'Пароли не совпадают.'; return; }
+    if (reauthNonce && !/^\d{8}$/.test(reauthNonce)) { if (passwordStatus) passwordStatus.textContent = 'Код безопасности Supabase должен содержать 8 цифр.'; return; }
     if (button) button.disabled = true;
-    if (passwordStatus) passwordStatus.textContent = 'Сохраняем новый пароль…';
+    if (passwordStatus) passwordStatus.textContent = 'Проверяем текущий пароль и сохраняем изменения…';
     try {
-      await passwordNotificationsRequest({ action: 'complete_password_change', challenge_id: passwordChangeChallengeId, password });
+      const payload = { action: 'complete_password_change', challenge_id: passwordChangeChallengeId, password };
+      if (currentPassword) payload.current_password = currentPassword;
+      if (reauthNonce) payload.nonce = reauthNonce;
+      await passwordNotificationsRequest(payload);
       accountPasswordForm.reset();
+      if (passwordReauthStep) passwordReauthStep.hidden = true;
+      passwordReauthenticationRequested = false;
       accountPasswordForm.hidden = true;
       if (passwordCodeStep) passwordCodeStep.hidden = true;
       if (passwordSendButton) { passwordSendButton.hidden = false; passwordSendButton.disabled = false; passwordSendButton.textContent = 'Получить код'; }
@@ -916,9 +1086,28 @@
       passwordChangeChallengeId = null;
       passwordCodeVerified = false;
       refreshPasswordMethods();
-      if (passwordStatus) passwordStatus.textContent = 'Пароль успешно изменён. Для следующей смены потребуется новый код.';
+      if (passwordStatus) passwordStatus.textContent = 'Пароль успешно изменён. Проверка текущего пароля и защита Supabase выполнены.';
     } catch (error) {
-      if (passwordStatus) passwordStatus.textContent = error.message || 'Не удалось изменить пароль.';
+      if (error.code === 'PASSWORD_REAUTHENTICATION_REQUIRED' && !passwordReauthenticationRequested) {
+        try {
+          const { error: reauthError } = await client.auth.reauthenticate();
+          if (reauthError) throw reauthError;
+          passwordReauthenticationRequested = true;
+          if (passwordReauthStep) passwordReauthStep.hidden = false;
+          if (passwordReauthNonceInput) { passwordReauthNonceInput.value = ''; passwordReauthNonceInput.focus(); }
+          if (passwordStatus) passwordStatus.textContent = 'Сессия старше 24 часов. Supabase отправил код безопасности на подтверждённую почту. Введи 8 цифр и снова нажми «Сохранить новый пароль». Код действует 10 минут.';
+        } catch (reauthError) {
+          if (passwordStatus) passwordStatus.textContent = reauthError.message || 'Не удалось отправить код повторного подтверждения.';
+        }
+      } else if (error.code === 'PASSWORD_CURRENT_REQUIRED') {
+        if (passwordStatus) passwordStatus.textContent = 'Для этого аккаунта уже установлен пароль. Введи его в поле «Текущий пароль». Для первого пароля Google-аккаунта поле можно оставить пустым.';
+        currentPasswordInput?.focus();
+      } else if (error.code === 'PASSWORD_CURRENT_INVALID') {
+        if (passwordStatus) passwordStatus.textContent = 'Текущий пароль указан неверно. Проверь его и повтори попытку.';
+        currentPasswordInput?.focus();
+      } else {
+        if (passwordStatus) passwordStatus.textContent = error.message || 'Не удалось изменить пароль.';
+      }
       if (['PASSWORD_UPDATE_FAILED', 'PASSWORD_CODE_REQUIRED', 'PASSWORD_CODE_EXPIRED'].includes(error.code || error.message)) {
         passwordChangeChallengeId = null;
         passwordCodeVerified = false;
@@ -997,21 +1186,49 @@
     try {
       if (!window.isSecureContext || !crypto?.subtle) throw new Error('Для безопасного входа открой kadzistore.com по HTTPS.');
       const [{ nonce, hashedNonce }] = await Promise.all([createGoogleNonce(), loadGoogleIdentityServices()]);
-      googleGsiContainer = document.createElement('div');
+      googleGsiContainer = document.createElement('section');
       googleGsiContainer.id = 'kdsGoogleGsiContainer';
-      googleGsiContainer.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:9px;width:100%;margin-top:10px;';
+      googleGsiContainer.className = 'kds-google-auth-panel';
+      googleGsiContainer.setAttribute('aria-label', 'Вход в KADZI STORE через Google');
+
+      const panelHead = document.createElement('div');
+      panelHead.className = 'kds-google-panel-head';
+      const panelMark = document.createElement('div');
+      panelMark.className = 'kds-google-panel-mark';
+      panelMark.setAttribute('aria-hidden', 'true');
+      panelMark.innerHTML = '<b>K</b><i>D</i><b>S</b>';
+      const panelCopy = document.createElement('div');
+      panelCopy.className = 'kds-google-panel-copy';
+      const panelEyebrow = document.createElement('div');
+      panelEyebrow.className = 'kds-google-panel-eyebrow';
+      panelEyebrow.textContent = 'KADZI ID · SECURE ACCESS';
+      const panelTitle = document.createElement('div');
+      panelTitle.className = 'kds-google-panel-title';
+      panelTitle.textContent = 'Вход в KADZI STORE';
+      const panelSubtitle = document.createElement('div');
+      panelSubtitle.className = 'kds-google-panel-subtitle';
+      panelSubtitle.textContent = 'Выбери аккаунт Google для безопасного входа';
+      panelCopy.append(panelEyebrow, panelTitle, panelSubtitle);
+      panelHead.append(panelMark, panelCopy);
+
       const googleButtonMount = document.createElement('div');
-      googleButtonMount.style.cssText = 'display:flex;justify-content:center;width:100%;min-height:44px;';
+      googleButtonMount.className = 'kds-google-button-mount';
+      const panelFooter = document.createElement('div');
+      panelFooter.className = 'kds-google-panel-footer';
+      const secureNote = document.createElement('div');
+      secureNote.className = 'kds-google-secure-note';
+      secureNote.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 19 6v5.3c0 4.3-2.8 7.4-7 9.2-4.2-1.8-7-4.9-7-9.2V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></svg><span>Защищённое подключение</span>';
       const cancel = document.createElement('button');
       cancel.type = 'button';
-      cancel.textContent = 'Назад';
-      cancel.style.cssText = 'background:transparent;border:0;color:#aab2c1;padding:7px 16px;font-size:12px;font-weight:700;';
+      cancel.className = 'kds-google-auth-cancel';
+      cancel.innerHTML = '<span aria-hidden="true">←</span><span>Назад</span>';
       cancel.addEventListener('click', () => { clearGoogleGsiUi(); showStatus(''); });
-      googleGsiContainer.append(googleButtonMount, cancel);
+      panelFooter.append(secureNote, cancel);
+      googleGsiContainer.append(panelHead, googleButtonMount, panelFooter);
       googleButton.insertAdjacentElement('afterend', googleGsiContainer);
       googleButton.hidden = true;
       googleButton.disabled = false;
-      showStatus('Нажми кнопку Google, чтобы выбрать аккаунт.');
+      showStatus('');
       window.google.accounts.id.initialize({
         client_id: KDS_GOOGLE_CLIENT_ID,
         callback: async response => {
@@ -1053,7 +1270,7 @@
       });
       window.google.accounts.id.renderButton(googleButtonMount, {
         type: 'standard', theme: 'filled_black', size: 'large', text: 'continue_with',
-        shape: 'rectangular', logo_alignment: 'left', width: Math.min(360, Math.max(250, googleButton.getBoundingClientRect().width || 320)),
+        shape: 'pill', logo_alignment: 'left', width: Math.min(360, Math.max(250, googleButton.getBoundingClientRect().width || 320)),
         locale: 'ru'
       });
     } catch (error) {
@@ -1170,6 +1387,7 @@
       window.__kdsAuthSession = null; window.__kdsAuthProfile = null;
       window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false; window.__kdsWebIsAdmin = false; window.__kdsWebAdminReady = Promise.resolve(false);
       if (accountPasswordCard) accountPasswordCard.hidden = true;
+      if (accountEmailCard) accountEmailCard.hidden = true;
       const mfaCard = document.getElementById('kdsAccountMfaCard'); if (mfaCard) mfaCard.hidden = true;
       const mfaStep = document.getElementById('kdsMfaLoginStep'); if (mfaStep) mfaStep.hidden = true;
       showApp(); addGuestLoginButton();
@@ -1178,6 +1396,7 @@
     if (nextSession?.access_token) {
       session = nextSession;
       window.__kdsAuthSession = nextSession;
+      refreshAccountEmailStatus();
     }
   });
 })();
