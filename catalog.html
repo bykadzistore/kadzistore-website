@@ -31,7 +31,7 @@ input{width:min(350px,100%);height:43px;padding:0 13px;border-radius:12px;border
 .pic img{width:100%;height:100%;object-fit:cover}.pic b{font-size:35px;color:#ff8293}
 .body{padding:13px}.tag{display:inline-block;font-size:10px;color:#ff9aaa;background:#ff365318;border:1px solid #ff526a35;border-radius:6px;padding:3px 6px;margin:0 4px 7px 0}
 h3{font-size:15px;margin:0 0 5px}.desc{font-size:11px;color:var(--muted);min-height:34px}
-.price{font-size:17px;font-weight:900;margin:11px 0}.card .btn{width:100%;font-size:12px;padding:9px}
+.price{font-size:17px;font-weight:900;margin:11px 0}.product-status{display:block;margin:7px 0 3px;color:#ff405b;font-size:14px;line-height:1.25;font-weight:1000;text-transform:uppercase;overflow-wrap:anywhere}.blocked-note{margin:8px 0;padding:10px 12px;border:1px solid #ff405b66;border-radius:11px;background:#ff405b12;color:#ff9aa8;font-size:11px;font-weight:750;line-height:1.5}.card .btn{width:100%;font-size:12px;padding:9px}
 .state{grid-column:1/-1;padding:34px 15px;text-align:center;border:1px dashed #ffffff30;border-radius:16px;color:var(--muted)}
 .info{margin:30px 0;padding:16px;border:1px solid #ff526a44;background:#ff36530c;border-radius:15px;color:#d2cbd4;font-size:12px}
 footer{border-top:1px solid var(--line);margin-top:30px;padding:22px 0;color:#9993a0;font-size:11px}
@@ -46,8 +46,6 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:22px 0;color:#99
 @media(max-width:360px){.grid{grid-template-columns:1fr}.pic{height:175px}}
 </style>
 <link rel="stylesheet" href="catalog-responsive.css?v=20261205-v61">
-
-<style id="kds-catalog-circular-loader-v81">#grid .kds-catalog-loading{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:110px;color:#aab3c2}#grid .kds-catalog-loading:before{content:"";display:block;width:27px;height:27px;flex:0 0 27px;box-sizing:border-box;border:2.5px solid rgba(255,255,255,.14);border-top-color:#ff536b;border-right-color:#49e8aa;border-radius:50%;box-shadow:0 0 14px rgba(255,83,107,.14);animation:kdsCatalogSpinV81 .78s linear infinite}@keyframes kdsCatalogSpinV81{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#grid .kds-catalog-loading:before{animation:none}}</style>
 </head>
 <body>
 <header><div class="wrap head">
@@ -66,7 +64,7 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:22px 0;color:#99
 <div class="top"><div><div class="eyebrow">КАТАЛОГ</div><h2>Найди свой товар</h2><div class="muted" id="caption">Загрузка каталога…</div></div>
 <input id="search" type="search" placeholder="Поиск по названию товара…"></div>
 <div class="filters" id="filters"><button class="chip active" data-game="all">Все игры</button></div>
-<div class="grid" id="grid"><div class="state kds-catalog-loading">Загружаем товары и тарифы…</div></div>
+<div class="grid" id="grid"><div class="state">Загружаем товары и тарифы…</div></div>
 </section>
 <div class="info"><b>Оформление заказа:</b> пока доступно в Telegram-магазине. Нажми «Оформить в Telegram» в карточке товара. Веб-авторизация, личный кабинет и оплата на сайте будут подключены отдельным этапом.</div>
 <div class="info"><b>Маркетплейс KADZI STORE</b><br><a href="https://t.me/kadzistore_bot/store" style="color:#ff8798;text-decoration:underline">Перейти в Telegram ↗</a> · <a href="https://t.me/ByKadzi" style="color:#ff8798;text-decoration:underline">Поддержка</a></div>
@@ -81,6 +79,11 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rub=n=>new Intl.NumberFormat("ru-RU",{maximumFractionDigits:0}).format(Number(n||0))+" ₽";
 let products=[],plans=[],selected="all";
+function isStoreKeyOrCertificate(p){if(!p||p.is_active===false)return false;const slug=String(p.slug||"").toLowerCase();if(slug==="ios-certificates")return true;const text=[slug,p.name,p.subtitle,p.description,p.catalog_section,p.subcategory,p.platform].filter(Boolean).join(" ").toLocaleLowerCase("ru-RU");return /(ключ|keys?|сертификат|certificates?|activation|license|лиценз|софт|software|mod\s*menu|game\s*key)/i.test(text);}
+function hasInstruction(p){return Boolean(String(p?.delivery_instruction_url||"").trim()||String(p?.delivery_instruction_file_path||"").trim());}
+function displayStatus(p){const status=String(p?.notice_status||"").trim();return status.toLocaleLowerCase("ru-RU")==="на обновлении"?"":status;}
+function purchaseBlockReason(p){const status=String(p?.notice_status||"").trim().toLocaleLowerCase("ru-RU");if(status==="ожидает обновления")return "Товар ожидает обновления. Покупка временно недоступна.";if(status==="технические работы")return "На товаре ведутся технические работы. Покупка временно недоступна.";if(!hasInstruction(p))return "К товару ещё не добавлена инструкция. Покупка временно недоступна.";return "";}
+function cardStatus(p){return displayStatus(p)||(!hasInstruction(p)?"ИНСТРУКЦИЯ НЕ ДОБАВЛЕНА":"");}
 async function load(table,query){
  const r=await fetch(URL+"/rest/v1/"+table+"?"+query,{headers});
  if(!r.ok)throw Error("Supabase "+r.status);
@@ -97,7 +100,7 @@ function render(){
  if(!items.length){$("grid").innerHTML='<div class="state">Ничего не найдено. Измени поиск или категорию.</div>';return}
  $("grid").innerHTML=items.map(p=>{
  const v=price(p.id);
- return '<article class="card"><div class="pic">'+(p.image_url?'<img loading="lazy" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" onerror="this.style.display=\'none\'">':'<b>✦</b>')+'</div><div class="body"><div><span class="tag">'+esc(p.game_category||"Каталог")+'</span>'+(p.platform?'<span class="tag">'+esc(p.platform)+'</span>':"")+'</div><h3>'+esc(p.name)+'</h3><div class="desc">'+esc(p.subtitle||p.subcategory||"Цифровой товар")+'</div><div class="price">'+(v===null?"Цена уточняется":"от "+rub(v))+'</div><button class="btn" data-id="'+esc(p.id)+'">Подробнее</button></div></article>';
+ return '<article class="card"><div class="pic">'+(p.image_url?'<img loading="lazy" src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" onerror="this.style.display=\'none\'">':'<b>✦</b>')+'</div><div class="body"><div><span class="tag">'+esc(p.game_category||"Каталог")+'</span>'+(p.platform?'<span class="tag">'+esc(p.platform)+'</span>':"")+'</div><h3>'+esc(p.name)+'</h3><div class="desc">'+esc(p.subtitle||p.subcategory||"Цифровой товар")+'</div><div class="price">'+(v===null?"Цена уточняется":"от "+rub(v))+'</div>'+(cardStatus(p)?'<div class="product-status">'+esc(cardStatus(p))+'</div>':"")+'<button class="btn" data-id="'+esc(p.id)+'">Подробнее</button></div></article>';
  }).join("");
 }
 function filters(){
@@ -105,10 +108,11 @@ function filters(){
  $("filters").innerHTML='<button class="chip '+(selected==="all"?"active":"")+'" data-game="all">Все игры</button>'+games.map(g=>'<button class="chip '+(selected===g?"active":"")+'" data-game="'+esc(g)+'">'+esc(g)+'</button>').join("");
 }
 function openProduct(id){
- const p=products.find(x=>x.id===id);if(!p)return;
+ const p=products.find(x=>x.id===id);if(!p||!isStoreKeyOrCertificate(p))return;
+ const blockReason=purchaseBlockReason(p),status=cardStatus(p);
  const list=plans.filter(x=>x.product_id===id).sort((a,b)=>Number(a.duration_days||99999)-Number(b.duration_days||99999));
  $("modalTitle").textContent=p.name;
- $("modalBody").innerHTML='<p>'+esc(p.description||p.subtitle||"Описание скоро появится.")+'</p><h4>Доступные тарифы</h4>'+(list.length?list.map(x=>'<div class="plan"><span>'+esc(x.duration_label||"Тариф")+'</span><b>'+(x.discount_price_rub!=null?'<s style="color:#888;font-size:10px;margin-right:5px">'+rub(x.price_rub)+'</s>':"")+rub(x.discount_price_rub??x.price_rub)+'</b></div>').join(""):'<div class="state">Тарифы уточняются.</div>')+'<p><a class="btn" href="https://t.me/kadzistore_bot/store">Оформить в Telegram ↗</a></p>';
+ $("modalBody").innerHTML='<p>'+esc(p.description||p.subtitle||"Описание скоро появится.")+'</p><h4>Доступные тарифы</h4>'+(list.length?list.map(x=>'<div class="plan"><span>'+esc(x.duration_label||"Тариф")+'</span><b>'+(x.discount_price_rub!=null?'<s style="color:#888;font-size:10px;margin-right:5px">'+rub(x.price_rub)+'</s>':"")+rub(x.discount_price_rub??x.price_rub)+'</b></div>').join(""):'<div class="state">Тарифы уточняются.</div>')+(status?'<div class="product-status">'+esc(status)+'</div>':"")+(blockReason?'<div class="blocked-note">'+esc(blockReason)+'</div>':"")+'<p><a class="btn" href="/product?id='+encodeURIComponent(id)+'">Открыть в основном магазине ↗</a></p>';
  $("modal").classList.add("open");
 }
 $("filters").onclick=e=>{const b=e.target.closest("[data-game]");if(!b)return;selected=b.dataset.game;filters();render()};
@@ -120,9 +124,10 @@ document.onkeydown=e=>{if(e.key==="Escape")$("modal").classList.remove("open")};
 (async()=>{
  try{
   [products,plans]=await Promise.all([
-   load("kds_products","select=id,name,platform,subtitle,description,game_category,subcategory,image_url,catalog_section,sort_order&is_active=eq.true&order=sort_order.asc,name.asc"),
+   load("kds_products","select=id,name,slug,platform,subtitle,description,game_category,subcategory,image_url,catalog_section,sort_order,delivery_instruction_url,delivery_instruction_file_path,notice_status&is_active=eq.true&order=sort_order.asc,name.asc"),
    load("kds_product_plans","select=id,product_id,duration_days,duration_label,price_rub,discount_price_rub&is_active=eq.true")
   ]);
+  products=products.filter(isStoreKeyOrCertificate);plans=plans.filter(x=>products.some(p=>p.id===x.product_id));
   $("productCount").textContent=products.length;$("planCount").textContent=plans.length;
   filters();render();
  }catch(e){
