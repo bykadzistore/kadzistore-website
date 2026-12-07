@@ -1428,6 +1428,54 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
 @media(prefers-reduced-motion:reduce){#gate:not([hidden]),#gate:not([hidden]) .gatebox.kds-preentry,#kdsGoogleGsiContainer.kds-google-auth-panel{animation:none!important}#kdsGoogleGsiContainer .kds-google-auth-cancel{transition:none!important}}
 </style>
 
+
+<style id="kds-v71-auth-password-guidance-and-security-steps">
+.kds-password-checklist{display:grid;gap:6px;margin:8px 0 9px;padding:10px 11px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018));}
+.kds-password-checklist[hidden]{display:none!important}
+.kds-password-check-title{font-size:9px;font-weight:850;letter-spacing:.45px;color:#cbd2df}
+.kds-password-check-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+.kds-password-check-grid span{display:flex;align-items:center;gap:5px;min-width:0;color:#8993a4;font-size:9px;line-height:1.25;transition:color .2s ease}
+.kds-password-check-grid span i{display:grid;place-items:center;flex:0 0 14px;width:14px;height:14px;border:1px solid #566071;border-radius:50%;color:transparent;font-size:9px;font-style:normal;font-weight:900;transition:all .22s cubic-bezier(.2,.8,.2,1)}
+.kds-password-check-grid span.is-met{color:#b6efd3}
+.kds-password-check-grid span.is-met i{border-color:#5be0a6;background:linear-gradient(145deg,#3edb9b,#1b9870);color:#071b14;box-shadow:0 0 12px rgba(70,225,164,.26);transform:scale(1.04)}
+.kds-password-match{font-size:9px;color:#ff9cab;line-height:1.35}
+.kds-password-match.is-match{color:#6ee3ad}
+#gate.kds-auth-register-active .gatebox.kds-preentry,#gate.kds-auth-recovery-active .gatebox.kds-preentry{overflow-y:auto!important;scrollbar-width:thin;scrollbar-color:rgba(255,92,121,.55) transparent;overscroll-behavior:contain!important}
+#gate #kdsAuthPasswordRules .kds-password-check-grid{gap:4px 7px}
+.kds-security-stepper{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:7px;margin:12px 0 10px}
+.kds-security-step{position:relative;display:grid;justify-items:start;gap:5px;min-width:0;padding:10px 9px 9px;border:1px solid rgba(255,255,255,.085);border-radius:13px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018));color:#8993a4;text-align:left;cursor:pointer;transition:border-color .22s ease,background .22s ease,transform .22s ease,box-shadow .22s ease}
+.kds-security-step:disabled{opacity:.55;cursor:not-allowed}
+.kds-security-step.is-active{border-color:rgba(255,89,117,.55);background:radial-gradient(ellipse at 100% 0%,rgba(255,61,91,.15),transparent 65%),linear-gradient(145deg,rgba(64,29,40,.62),rgba(22,20,29,.82));color:#fff;box-shadow:0 5px 18px rgba(230,45,78,.09),inset 0 1px rgba(255,255,255,.08)}
+.kds-security-step.is-complete{border-color:rgba(78,222,158,.4);background:linear-gradient(145deg,rgba(37,91,70,.25),rgba(17,31,30,.68));color:#d1f7e3}
+.kds-security-step:not(:disabled):active{transform:scale(.975)}
+.kds-security-step-mark{position:relative;display:grid;place-items:center;width:25px;height:25px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(0,0,0,.18);font-size:9px;font-weight:900}
+.kds-security-step-mark em{font-style:normal;transition:opacity .18s ease,transform .18s ease}
+.kds-security-step-mark i{position:absolute;display:grid;place-items:center;inset:-1px;border-radius:9px;background:linear-gradient(145deg,#65edb2,#26ad7a);color:#092318;font-size:14px;font-style:normal;font-weight:1000;opacity:0;transform:scale(.55) rotate(-35deg);transition:opacity .22s ease,transform .28s cubic-bezier(.2,.9,.2,1);box-shadow:0 0 16px rgba(70,225,164,.3)}
+.kds-security-step.is-complete .kds-security-step-mark{border-color:#54dca4}
+.kds-security-step.is-complete .kds-security-step-mark em{opacity:0;transform:scale(.55)}
+.kds-security-step.is-complete .kds-security-step-mark i{opacity:1;transform:scale(1) rotate(0)}
+.kds-security-step b{font-size:9px;line-height:1.2;font-weight:850}
+.kds-security-step small{font-size:8px;line-height:1.2;color:#8994a5;white-space:normal}
+.kds-security-stage-panel{padding:11px;border:1px solid rgba(255,255,255,.085);border-radius:13px;background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(7,10,15,.22));animation:kdsSecurityPanelIn .25s ease both}
+.kds-security-stage-panel[hidden]{display:none!important}
+.kds-security-panel-title{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.kds-security-panel-title>span{flex:0 0 auto;padding:4px 6px;border:1px solid rgba(255,91,117,.28);border-radius:6px;background:rgba(255,70,99,.09);color:#ff91a3;font-size:7px;font-weight:950;letter-spacing:1px}
+.kds-security-panel-title>b{font-size:10px;color:#f4f6fa}
+.kds-security-stage-extra>small{display:block;margin:0 0 8px;color:#b8c3d0;font-size:9px;line-height:1.45}
+.kds-security-stage-panel .kds-password-checklist{margin:7px 0}
+.kds-security-stage-panel .kds-password-input{margin-top:6px}
+.kds-security-stage-panel button{margin-top:8px}
+.kds-security-success-note{display:flex;align-items:center;gap:8px;margin-top:9px;padding:9px 10px;border:1px solid rgba(77,220,158,.28);border-radius:11px;background:linear-gradient(120deg,rgba(53,174,121,.12),rgba(255,255,255,.02));}
+.kds-security-success-note[hidden]{display:none!important}
+.kds-security-success-note>i{display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border-radius:8px;background:linear-gradient(145deg,#65edb2,#26ad7a);color:#092318;font-size:14px;font-weight:1000;font-style:normal;box-shadow:0 0 13px rgba(70,225,164,.2)}
+.kds-security-success-note span{display:grid;gap:2px;min-width:0}
+.kds-security-success-note b{color:#c9f3dd;font-size:9px}
+.kds-security-success-note small{color:#91a99c;font-size:8px;line-height:1.3}
+@keyframes kdsSecurityPanelIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:390px){.kds-security-stepper{gap:5px}.kds-security-step{padding:8px 7px}.kds-security-step b{font-size:8.5px}.kds-security-step small{font-size:7px}.kds-password-check-grid span{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.kds-password-check-grid span,.kds-password-check-grid span i,.kds-security-step,.kds-security-step-mark em,.kds-security-step-mark i{transition:none!important}.kds-security-stage-panel{animation:none!important}}
+</style>
+
 </head>
 <body>
 <div id="kdsBoot" role="status" aria-live="polite">
@@ -1449,12 +1497,36 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
     <div class="kds-preentry-brand" style="text-align:center"><span>KADZI</span> <b>STORE</b></div>
     <h2 id="kdsAuthTitle" style="text-align:center;margin:10px 0 4px">Вход в аккаунт</h2>
     <p class="muted" id="kdsWebGateMessage" style="text-align:center;margin:0 0 18px">Войди или создай аккаунт KADZI STORE.</p>
+    <div class="kds-security-stepper" id="kdsAuthSignupStepper" hidden aria-label="Этапы регистрации">
+      <button type="button" class="kds-security-step is-active" data-signup-stage="1" aria-pressed="true"><span class="kds-security-step-mark"><em>01</em><i>✓</i></span><b>Данные</b><small>Email и пароль</small></button>
+      <button type="button" class="kds-security-step" data-signup-stage="2" aria-pressed="false" disabled><span class="kds-security-step-mark"><em>02</em><i>✓</i></span><b>Почта</b><small>Подтверждение</small></button>
+    </div>
+    <div id="kdsAuthSignupVerifyPanel" class="kds-security-stage-panel" hidden>
+      <div class="kds-security-panel-title"><span>ШАГ 02</span><b>Подтверди электронную почту</b></div>
+      <p style="margin:0 0 7px;color:#aeb9c8;font-size:10px;line-height:1.5">Мы отправили письмо для завершения регистрации на адрес:</p>
+      <b id="kdsAuthSignupEmail" style="display:block;margin-bottom:8px;color:#f5f7fb;font-size:11px;overflow-wrap:anywhere"></b>
+      <p style="margin:0 0 9px;color:#8995a6;font-size:9px;line-height:1.45">Открой письмо от Supabase и нажми ссылку подтверждения. После этого KADZI STORE автоматически завершит вход.</p>
+      <button type="button" id="kdsAuthSignupResend" class="btn primary" style="width:100%;margin-top:4px">Отправить письмо ещё раз</button>
+      <button type="button" id="kdsAuthSignupBack" style="width:100%;margin-top:7px;padding:9px;border:1px solid #3b4655;border-radius:10px;background:#ffffff08;color:#cbd3df;font-size:10px;font-weight:750">Вернуться к данным</button>
+    </div>
     <form id="kdsAuthForm" autocomplete="on">
       <label for="kdsAuthEmail" style="display:block;margin:10px 0 5px;font-size:12px;color:#b8bdc8">Электронная почта</label>
       <input id="kdsAuthEmail" name="email" type="email" autocomplete="email" required maxlength="320" placeholder="name@example.com" style="width:100%;padding:13px;border-radius:12px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box">
       <label id="kdsAuthPasswordLabel" for="kdsAuthPassword" style="display:block;margin:12px 0 5px;font-size:12px;color:#b8bdc8">Пароль</label>
       <input id="kdsAuthPassword" name="password" type="password" autocomplete="current-password" required placeholder="Пароль аккаунта" style="width:100%;padding:13px;border-radius:12px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box">
-      <input id="kdsAuthPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Повтори новый пароль" hidden style="width:100%;margin-top:9px;padding:13px;border-radius:12px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box">
+      <div id="kdsAuthPasswordRules" class="kds-password-checklist" hidden aria-live="polite">
+        <div class="kds-password-check-title">Требования к паролю</div>
+        <div class="kds-password-check-grid">
+          <span data-password-rule="length"><i>✓</i> Не менее 8 символов</span>
+          <span data-password-rule="lower"><i>✓</i> Строчная буква (a-z)</span>
+          <span data-password-rule="upper"><i>✓</i> Заглавная буква (A-Z)</span>
+          <span data-password-rule="digit"><i>✓</i> Хотя бы одна цифра</span>
+          <span data-password-rule="symbol"><i>✓</i> Специальный символ</span>
+        </div>
+        <small id="kdsAuthPasswordMatch" class="kds-password-match" hidden></small>
+      </div>
+      <label id="kdsAuthPasswordConfirmLabel" for="kdsAuthPasswordConfirm" hidden style="display:block;margin:9px 0 4px;font-size:12px;color:#b8bdc8">Повтори пароль</label>
+      <input id="kdsAuthPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Повтори пароль" hidden style="width:100%;margin-top:4px;padding:13px;border-radius:12px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box">
       <div id="kdsAuthUsernameWrap" hidden>
         <label for="kdsAuthUsername" style="display:block;margin:12px 0 5px;font-size:12px;color:#b8bdc8">Никнейм KADZI</label>
         <input id="kdsAuthUsername" name="platform_username" type="text" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9]{3,20}" placeholder="Например, KadziPlayer" style="width:100%;padding:13px;border-radius:12px;border:1px solid #343a47;background:#0d1016;color:#fff;box-sizing:border-box">
@@ -1513,35 +1585,71 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
  <b>Почта для входа</b>
  <p>Это адрес Supabase Auth, который используется для входа в аккаунт. Для смены нужно подтвердить письма на текущем и новом адресах.</p>
  <small id="kdsAccountCurrentEmail" style="display:block;color:#b9c3d1;font-size:10px;margin:5px 0 8px">Текущая почта: проверяем…</small>
- <form id="kdsAccountEmailForm" autocomplete="off">
-  <input class="kds-password-input" id="kdsAccountNewEmail" type="email" inputmode="email" autocomplete="email" maxlength="320" required placeholder="Новый адрес электронной почты" aria-label="Новая почта аккаунта">
-  <button type="submit" id="kdsAccountEmailSubmit">Изменить почту</button>
- </form>
+ <div class="kds-security-stepper" id="kdsAccountEmailStepper" aria-label="Этапы смены почты">
+  <button type="button" class="kds-security-step is-active" data-email-stage="1" aria-pressed="true"><span class="kds-security-step-mark"><em>01</em><i>✓</i></span><b>Новый адрес</b><small>Отправить запрос</small></button>
+  <button type="button" class="kds-security-step" data-email-stage="2" aria-pressed="false" disabled><span class="kds-security-step-mark"><em>02</em><i>✓</i></span><b>Два письма</b><small>Подтвердить адреса</small></button>
+ </div>
+ <div class="kds-security-stage-panel" id="kdsAccountEmailStage1">
+  <div class="kds-security-panel-title"><span>ШАГ 01</span><b>Укажи новый адрес</b></div>
+  <form id="kdsAccountEmailForm" autocomplete="off">
+   <input class="kds-password-input" id="kdsAccountNewEmail" type="email" inputmode="email" autocomplete="email" maxlength="320" required placeholder="Новый адрес электронной почты" aria-label="Новая почта аккаунта">
+   <button type="submit" id="kdsAccountEmailSubmit">Отправить подтверждения</button>
+  </form>
+ </div>
+ <div class="kds-security-stage-panel kds-security-stage-extra" id="kdsAccountEmailStage2" hidden>
+  <div class="kds-security-panel-title"><span>ШАГ 02</span><b>Подтверди оба адреса</b></div>
+  <small id="kdsAccountEmailPendingTarget">Supabase отправил подтверждения на текущую и новую почту. Открой оба письма и подтверди каждый адрес.</small>
+  <small id="kdsAccountEmailPendingStatus" style="display:block;color:#aeb9c8;font-size:9px;line-height:1.45;margin-top:5px">Ожидаем оба подтверждения.</small>
+ </div>
  <small class="kds-account-password-status" id="kdsAccountEmailStatus" role="status" aria-live="polite"></small>
 </section><div class="kds-account-password-card" id="kdsAccountPasswordCard" hidden>
  <div class="kds-password-kicker">БЕЗОПАСНОСТЬ АККАУНТА</div>
  <b>Смена пароля</b>
  <p>Сначала подтверди действие шестизначным кодом. Код отправляется только на подтверждённую почту аккаунта или привязанный Telegram.</p>
- <div class="kds-password-methods" id="kdsPasswordMethods">
-  <label class="kds-password-method" id="kdsPasswordEmailMethod"><input type="radio" name="kdsPasswordChannel" value="email"><span><b>Электронная почта</b><small id="kdsPasswordEmailAddress">Почта аккаунта</small></span></label>
-  <label class="kds-password-method" id="kdsPasswordTelegramMethod"><input type="radio" name="kdsPasswordChannel" value="telegram"><span><b>Telegram</b><small id="kdsPasswordTelegramAddress">Привязанный аккаунт</small></span></label>
+ <div class="kds-security-stepper" id="kdsPasswordStepper" aria-label="Этапы безопасной смены пароля">
+  <button type="button" class="kds-security-step is-active" data-password-stage="1" aria-pressed="true"><span class="kds-security-step-mark"><em>01</em><i>✓</i></span><b>Личность</b><small>Код KADZI</small></button>
+  <button type="button" class="kds-security-step" data-password-stage="2" aria-pressed="false" disabled><span class="kds-security-step-mark"><em>02</em><i>✓</i></span><b>Новый пароль</b><small>Текущий + новый</small></button>
+  <button type="button" class="kds-security-step" data-password-stage="3" id="kdsPasswordStage3" aria-pressed="false" hidden disabled><span class="kds-security-step-mark"><em>03</em><i>✓</i></span><b>Доп. защита</b><small>Код Supabase</small></button>
  </div>
- <button type="button" id="kdsPasswordSendCode">Получить код</button>
- <div id="kdsPasswordCodeStep" hidden>
-  <input class="kds-password-input" id="kdsPasswordCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Шестизначный код" aria-label="Код подтверждения">
-  <button type="button" id="kdsPasswordVerifyCode">Подтвердить код</button>
- </div>
- <form id="kdsAccountPasswordForm" autocomplete="off" hidden>
-  <input class="kds-password-input" id="kdsAccountCurrentPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="Текущий пароль (если уже установлен)" aria-label="Текущий пароль аккаунта">
-  <input class="kds-password-input" id="kdsAccountNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Новый пароль · минимум 8 символов" aria-label="Новый пароль для аккаунта">
-  <small style="display:block;color:#9ca8b6;font-size:10px;line-height:1.45;margin:4px 0 8px">8+ символов: строчная и заглавная буква, цифра и специальный символ.</small>
-  <input class="kds-password-input" id="kdsAccountNewPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Повтори новый пароль" aria-label="Повтор нового пароля">
-  <div id="kdsPasswordReauthStep" hidden style="margin-top:8px;padding:10px;border:1px solid #526151;border-radius:11px;background:#18231d">
-   <small style="display:block;color:#bad5c6;font-size:10px;line-height:1.45;margin-bottom:7px">Supabase отправил дополнительный код безопасности на подтверждённую почту. Введи 8 цифр, чтобы продолжить.</small>
-   <input class="kds-password-input" id="kdsPasswordReauthNonce" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="Код безопасности · 8 цифр" aria-label="Код повторной аутентификации Supabase">
+ <div class="kds-security-stage-panel" id="kdsPasswordStagePanel1">
+  <div class="kds-security-panel-title"><span>ШАГ 01</span><b>Подтверди, что это ты</b></div>
+  <div class="kds-password-methods" id="kdsPasswordMethods">
+   <label class="kds-password-method" id="kdsPasswordEmailMethod"><input type="radio" name="kdsPasswordChannel" value="email"><span><b>Электронная почта</b><small id="kdsPasswordEmailAddress">Почта аккаунта</small></span></label>
+   <label class="kds-password-method" id="kdsPasswordTelegramMethod"><input type="radio" name="kdsPasswordChannel" value="telegram"><span><b>Telegram</b><small id="kdsPasswordTelegramAddress">Привязанный аккаунт</small></span></label>
   </div>
-  <button type="submit" id="kdsAccountPasswordSubmit">Сохранить новый пароль</button>
- </form>
+  <button type="button" id="kdsPasswordSendCode">Получить код</button>
+  <div id="kdsPasswordCodeStep" hidden>
+   <input class="kds-password-input" id="kdsPasswordCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Шестизначный код" aria-label="Код подтверждения">
+   <button type="button" id="kdsPasswordVerifyCode">Подтвердить код</button>
+  </div>
+  <div class="kds-security-success-note" id="kdsPasswordIdentityVerified" hidden><i>✓</i><span><b>Личность подтверждена</b><small>Первый этап безопасной смены пароля завершён</small></span></div>
+ </div>
+ <div class="kds-security-stage-panel" id="kdsPasswordStagePanel2" hidden>
+  <div class="kds-security-panel-title"><span>ШАГ 02</span><b>Задай новый пароль</b></div>
+  <form id="kdsAccountPasswordForm" autocomplete="off">
+   <input class="kds-password-input" id="kdsAccountCurrentPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="Текущий пароль (если уже установлен)" aria-label="Текущий пароль аккаунта">
+   <input class="kds-password-input" id="kdsAccountNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Новый пароль" aria-label="Новый пароль для аккаунта">
+   <div id="kdsAccountPasswordRules" class="kds-password-checklist kds-password-checklist-profile" aria-live="polite">
+    <div class="kds-password-check-title">Новый пароль должен содержать</div>
+    <div class="kds-password-check-grid">
+     <span data-password-rule="length"><i>✓</i> Не менее 8 символов</span>
+     <span data-password-rule="lower"><i>✓</i> Строчную букву (a-z)</span>
+     <span data-password-rule="upper"><i>✓</i> Заглавную букву (A-Z)</span>
+     <span data-password-rule="digit"><i>✓</i> Хотя бы одну цифру</span>
+     <span data-password-rule="symbol"><i>✓</i> Специальный символ</span>
+    </div>
+    <small id="kdsAccountPasswordMatch" class="kds-password-match" hidden></small>
+   </div>
+   <input class="kds-password-input" id="kdsAccountNewPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Повтори новый пароль" aria-label="Повтор нового пароля">
+   <button type="submit" id="kdsAccountPasswordSubmit">Сохранить новый пароль</button>
+  </form>
+ </div>
+ <div class="kds-security-stage-panel kds-security-stage-extra" id="kdsPasswordReauthStep" hidden>
+  <div class="kds-security-panel-title"><span>ШАГ 03</span><b>Дополнительная проверка Supabase</b></div>
+  <small>Из-за времени последнего входа Supabase запросил ещё одно подтверждение. Введи 8-значный код из письма.</small>
+  <input class="kds-password-input" id="kdsPasswordReauthNonce" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="Код безопасности · 8 цифр" aria-label="Код повторной аутентификации Supabase">
+  <button type="button" id="kdsPasswordReauthContinue">К паролю и продолжить</button>
+ </div>
  <small class="kds-account-password-status" id="kdsAccountPasswordStatus" role="status" aria-live="polite"></small>
 </div><section class="kds-account-mfa-card" id="kdsAccountMfaCard" hidden>
  <div class="kds-password-kicker">ДВУХЭТАПНАЯ ЗАЩИТА</div>
@@ -1909,7 +2017,7 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
 @media(min-width:700px){#support{max-width:760px;margin:0 auto}.kds-support-home{grid-template-columns:repeat(2,minmax(0,1fr))}.kds-support-thread{max-height:520px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/web-auth.js?v=20261207-v70-1-auth-security"></script>
+<script src="/web-auth.js?v=20261207-v71-auth-stepper"></script>
 <script>
 (()=>{
 const tg=window.Telegram?.WebApp;
