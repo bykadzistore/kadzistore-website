@@ -102,8 +102,15 @@
   const authEmailErrorMessage = (error, fallback) => {
     const code = String(error?.code || error?.error_code || '');
     const message = String(error?.message || '');
-    if (/over_email_send_rate_limit|email rate limit exceeded|\b429\b/i.test(`${code} ${message}`)) {
-      return 'Supabase временно ограничил отправку писем. Новое письмо не отправлено. Не нажимай отправку повторно подряд - попробуй позже.';
+    const combined = `${code} ${message}`;
+    if (/over_email_send_rate_limit|email rate limit exceeded|\b429\b/i.test(combined)) {
+      return 'Письмо не отправлено: встроенная почта Supabase ограничена 2 письмами в час на весь проект. Не нажимай повторную отправку подряд. Для регистрации обычных пользователей нужно подключить собственный SMTP.';
+    }
+    if (/email_address_not_authorized/i.test(combined)) {
+      return 'Supabase не отправил письмо: встроенная почта разрешает отправку только на адреса участников команды проекта. Чтобы регистрировать пользователей с обычными адресами, подключи собственный SMTP.';
+    }
+    if (/signup_disabled/i.test(combined)) {
+      return 'Регистрация новых аккаунтов отключена в настройках Supabase. Включи Allow new users to sign up в настройках Auth.';
     }
     return message || fallback;
   };
@@ -1618,13 +1625,15 @@
         if (measuredWidth < 120) return;
         // The GSI button width must be based on the mount's inner width, not
         // the viewport or the auth card's outer width. Keep a small safety gap.
-        const fittedWidth = Math.max(120, Math.min(400, measuredWidth - 8));
+        // The mount itself provides the rounded clipping and has no inner
+        // padding, so render Google's iframe to the full available content width.
+        const fittedWidth = Math.max(120, Math.min(400, measuredWidth));
         if (fittedWidth === googleGsiLastRenderedWidth) return;
         googleGsiLastRenderedWidth = fittedWidth;
         googleButtonMount.replaceChildren();
         window.google.accounts.id.renderButton(googleButtonMount, {
           type: 'standard', theme: 'filled_black', size: 'large', text: 'continue_with',
-          shape: 'pill', logo_alignment: 'left', width: fittedWidth,
+          shape: 'rectangular', logo_alignment: 'left', width: fittedWidth,
           locale: 'ru'
         });
       };
