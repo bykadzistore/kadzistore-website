@@ -1,0 +1,32 @@
+License 1D09-BD9E-55FE · Terms version 1.0
+
+Licensee: ByKanrax
+Clip: Collision Kerning
+Edition: Free credit
+Issued: 2026-12-07T08:40:46.286Z
+Verify: https://velements.store/license/eyJhbGciOiJIUzI1NiJ9.eyJsaWNlbnNlIjp7ImlkIjoiMUQwOS1CRDlFLTU1RkUiLCJ0ZXJtcyI6IjEuMCIsImxpY2Vuc2VlIjp7InVpZCI6ImNhZmZjMzgxLTcyMmUtNDg2NC1hM2IwLTNmYjg2OWQ4MWEwYiIsIm5hbWUiOiJCeUthbnJheCJ9LCJwcmVzZXQiOnsiY2F0ZWdvcnkiOiJ0ZXh0Iiwic2x1ZyI6ImNvbGxpc2lvbi1rZXJuaW5nIiwibmFtZSI6IkNvbGxpc2lvbiBLZXJuaW5nIn0sImVkaXRpb24iOiJmcmVlIiwiaXNzdWVkQXQiOiIyMDI2LTEyLTA3VDA4OjQwOjQ2LjI4NloifSwiaWF0IjoxNzk2NjMyODQ2fQ.X9Jfqg9ScwR8vOOnT_0h7VHWS6kRI6oSFxdZmIcL99k
+
+GRANT
+- velements grants the licensee a worldwide, perpetual, non-exclusive, non-transferable license to the clip rendered in this download.
+- Each license covers one download of one clip. Downloading again issues a new license.
+
+YOU MAY
+- Use the clip in personal and commercial projects: videos, films, ads, broadcasts, streams, social media, websites, apps, presentations and games.
+- Use the clip in work made for clients and hand the finished work to them.
+- Sell, license or distribute the clip itself, including on stock footage marketplaces, with no attribution required.
+- Modify, cut, recolor, composite and combine the clip with other material.
+
+YOU MAY NOT
+- Redistribute or sell velements presets, the editor, or reproductions of them as editable templates, project files, preset packs or animation tools.
+- Claim exclusive rights in the underlying animation design, register it with content identification systems such as YouTube Content ID, or enforce claims against other licensees. Other users can create similar clips from the same preset.
+- Use the clip as a trademark, logo or registered design.
+- Use the clip in content that is unlawful, defamatory, hateful or deceptive.
+
+YOUR CONTENT
+- The licensee is responsible for text, logos and images they add to the clip and must hold the rights to them.
+
+THIRD-PARTY ASSETS
+- Fonts are licensed under the SIL Open Font License or Apache License and icons under ISC or MIT licenses, all of which permit use in rendered video.
+
+WARRANTY
+- The clip is provided as is, without warranties of any kind. velements is not liable for damages arising from its use.

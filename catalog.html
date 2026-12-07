@@ -46,6 +46,7 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:22px 0;color:#99
 @media(max-width:360px){.grid{grid-template-columns:1fr}.pic{height:175px}}
 </style>
 <link rel="stylesheet" href="catalog-responsive.css?v=20261205-v61">
+<style id="kds-catalog-circular-loader">#grid .kds-catalog-loading{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:120px;color:#aab3c2}#grid .kds-catalog-loading:before{content:"";display:block;width:25px;height:25px;flex:0 0 25px;box-sizing:border-box;border:2.5px solid rgba(255,255,255,.14);border-top-color:#ff536b;border-right-color:#49e8aa;border-radius:50%;animation:kdsCatalogSpin .78s linear infinite}@keyframes kdsCatalogSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#grid .kds-catalog-loading:before{animation:none}}</style>
 </head>
 <body>
 <header><div class="wrap head">
@@ -64,7 +65,7 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:22px 0;color:#99
 <div class="top"><div><div class="eyebrow">КАТАЛОГ</div><h2>Найди свой товар</h2><div class="muted" id="caption">Загрузка каталога…</div></div>
 <input id="search" type="search" placeholder="Поиск по названию товара…"></div>
 <div class="filters" id="filters"><button class="chip active" data-game="all">Все игры</button></div>
-<div class="grid" id="grid"><div class="state">Загружаем товары и тарифы…</div></div>
+<div class="grid" id="grid"><div class="state kds-catalog-loading">Загружаем товары и тарифы…</div></div>
 </section>
 <div class="info"><b>Оформление заказа:</b> пока доступно в Telegram-магазине. Нажми «Оформить в Telegram» в карточке товара. Веб-авторизация, личный кабинет и оплата на сайте будут подключены отдельным этапом.</div>
 <div class="info"><b>Маркетплейс KADZI STORE</b><br><a href="https://t.me/kadzistore_bot/store" style="color:#ff8798;text-decoration:underline">Перейти в Telegram ↗</a> · <a href="https://t.me/ByKadzi" style="color:#ff8798;text-decoration:underline">Поддержка</a></div>
