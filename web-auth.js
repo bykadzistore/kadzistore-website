@@ -1479,6 +1479,8 @@
   const KDS_GOOGLE_CLIENT_ID = '15101773147-9366loi2bki8spds39jhmqie5r7kmep3.apps.googleusercontent.com';
   let googleGsiLoadPromise = null;
   let googleGsiContainer = null;
+  let googleGsiResizeObserver = null;
+  let googleGsiLastRenderedWidth = 0;
   function loadGoogleIdentityServices() {
     if (window.google?.accounts?.id) return Promise.resolve();
     if (googleGsiLoadPromise) return googleGsiLoadPromise;
@@ -1512,6 +1514,11 @@
     }));
   }
   function clearGoogleGsiUi(restoreButton = true) {
+    if (googleGsiResizeObserver) {
+      googleGsiResizeObserver.disconnect();
+      googleGsiResizeObserver = null;
+    }
+    googleGsiLastRenderedWidth = 0;
     if (googleGsiContainer) googleGsiContainer.remove();
     googleGsiContainer = null;
     if (googleButton) { googleButton.hidden = !restoreButton; googleButton.disabled = false; }
@@ -1533,7 +1540,7 @@
       const panelMark = document.createElement('div');
       panelMark.className = 'kds-google-panel-mark';
       panelMark.setAttribute('aria-hidden', 'true');
-      panelMark.innerHTML = '<b>K</b><i>D</i><b>S</b>';
+      panelMark.innerHTML = '<b>KD</b><i>S</i>';
       const panelCopy = document.createElement('div');
       panelCopy.className = 'kds-google-panel-copy';
       const panelEyebrow = document.createElement('div');
@@ -1605,12 +1612,31 @@
         use_fedcm_for_prompt: true,
         auto_select: false
       });
-      const actualGoogleMountWidth = Math.floor(googleButtonMount.getBoundingClientRect().width || googleButtonMount.clientWidth || 0);
-      const googleButtonWidth = Math.max(200, Math.min(360, actualGoogleMountWidth ? actualGoogleMountWidth - 8 : 320));
-      window.google.accounts.id.renderButton(googleButtonMount, {
-        type: 'standard', theme: 'filled_black', size: 'large', text: 'continue_with',
-        shape: 'pill', logo_alignment: 'left', width: googleButtonWidth,
-        locale: 'ru'
+      const renderGoogleButtonAtAvailableWidth = () => {
+        if (!googleButtonMount.isConnected || !window.google?.accounts?.id) return;
+        const measuredWidth = Math.floor(googleButtonMount.clientWidth || googleButtonMount.getBoundingClientRect().width || 0);
+        if (measuredWidth < 120) return;
+        // The GSI button width must be based on the mount's inner width, not
+        // the viewport or the auth card's outer width. Keep a small safety gap.
+        const fittedWidth = Math.max(120, Math.min(400, measuredWidth - 8));
+        if (fittedWidth === googleGsiLastRenderedWidth) return;
+        googleGsiLastRenderedWidth = fittedWidth;
+        googleButtonMount.replaceChildren();
+        window.google.accounts.id.renderButton(googleButtonMount, {
+          type: 'standard', theme: 'filled_black', size: 'large', text: 'continue_with',
+          shape: 'pill', logo_alignment: 'left', width: fittedWidth,
+          locale: 'ru'
+        });
+      };
+      // Wait until the panel has completed its first layout, then re-fit when
+      // the card changes width (mobile rotation, browser resize, tablet/desktop).
+      window.requestAnimationFrame(() => {
+        if (!googleButtonMount.isConnected) return;
+        renderGoogleButtonAtAvailableWidth();
+        if (typeof ResizeObserver === 'function') {
+          googleGsiResizeObserver = new ResizeObserver(renderGoogleButtonAtAvailableWidth);
+          googleGsiResizeObserver.observe(googleButtonMount);
+        }
       });
     } catch (error) {
       clearGoogleGsiUi();
