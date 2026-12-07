@@ -99,6 +99,14 @@
     statusNode.textContent = message || '';
     statusNode.style.color = error ? '#ff8798' : '#aab2c1';
   };
+  const authEmailErrorMessage = (error, fallback) => {
+    const code = String(error?.code || error?.error_code || '');
+    const message = String(error?.message || '');
+    if (/over_email_send_rate_limit|email rate limit exceeded|\b429\b/i.test(`${code} ${message}`)) {
+      return 'Supabase временно ограничил отправку писем. Новое письмо не отправлено. Не нажимай отправку повторно подряд - попробуй позже.';
+    }
+    return message || fallback;
+  };
   const hideBoot = () => { if (window.__kdsStartupHoldBoot === true) return; if (boot) boot.hidden = true; };
   const showGate = (message = 'Войди или создай аккаунт KADZI STORE.') => {
     // Auth/profile could not be completed: release the startup cover and show
@@ -289,6 +297,8 @@
   const signupStepper = document.getElementById('kdsAuthSignupStepper');
   const signupVerifyPanel = document.getElementById('kdsAuthSignupVerifyPanel');
   const signupEmailLabel = document.getElementById('kdsAuthSignupEmail');
+  const signupOtpCodeInput = document.getElementById('kdsAuthSignupOtpCode');
+  const signupVerifyCodeButton = document.getElementById('kdsAuthSignupVerifyCode');
   const signupStageButtons = [...document.querySelectorAll('[data-signup-stage]')];
   function setSignupStage(stage) {
     activeSignupStage = Number(stage) === 2 && pendingSignupEmail ? 2 : 1;
@@ -311,6 +321,8 @@
     if (title) title.textContent = waiting ? 'Подтверди почту' : (mode === 'register' ? 'Создание аккаунта' : 'Вход в аккаунт');
     if (gateMessage) gateMessage.textContent = waiting ? 'Остался один шаг до твоего аккаунта KADZI.' : (mode === 'register' ? 'Создай аккаунт KADZI STORE.' : 'Войди в свой аккаунт KADZI STORE.');
     if (signupEmailLabel && pendingSignupEmail) signupEmailLabel.textContent = pendingSignupEmail;
+    if (!waiting && signupOtpCodeInput) signupOtpCodeInput.value = '';
+    if (signupVerifyCodeButton) signupVerifyCodeButton.disabled = !waiting || !/^\d{8}$/.test(String(signupOtpCodeInput?.value || '').trim());
   }
   signupStageButtons.forEach(button => button.addEventListener('click', () => {
     const stage = Number(button.dataset.signupStage);
@@ -324,10 +336,61 @@
       if (googleButton) googleButton.hidden = false;
     } else if (pendingSignupEmail) setSignupStage(2);
   }));
+  if (signupOtpCodeInput) signupOtpCodeInput.addEventListener('input', () => {
+    signupOtpCodeInput.value = signupOtpCodeInput.value.replace(/\D/g, '').slice(0, 8);
+    if (signupVerifyCodeButton) signupVerifyCodeButton.disabled = !pendingSignupEmail || !/^\d{8}$/.test(signupOtpCodeInput.value);
+  });
+  if (signupVerifyCodeButton) signupVerifyCodeButton.addEventListener('click', async () => {
+    const email = pendingSignupEmail;
+    const token = String(signupOtpCodeInput?.value || '').trim();
+    if (!email) { showStatus('Сначала отправь регистрацию заново.', true); return; }
+    if (!/^\d{8}$/.test(token)) { showStatus('Введи действующий 8-значный код из письма.', true); signupOtpCodeInput?.focus(); return; }
+    signupVerifyCodeButton.disabled = true;
+    signupVerifyCodeButton.textContent = 'Проверяем…';
+    try {
+      showStatus('Проверяем код и завершаем регистрацию…');
+      const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' });
+      if (error) throw error;
+      const verifiedSession = data?.session;
+      if (!verifiedSession?.access_token) throw new Error('Код принят, но Supabase не вернул сессию. Попробуй войти через email.');
+      pendingSignupEmail = '';
+      if (signupOtpCodeInput) signupOtpCodeInput.value = '';
+      session = verifiedSession;
+      showStatus('Почта подтверждена. Завершаем настройку аккаунта…');
+      const readyProfile = await completeAuthenticatedState(verifiedSession);
+      if (readyProfile) location.reload();
+    } catch (error) {
+      showStatus(authEmailErrorMessage(error, 'Не удалось подтвердить почту. Проверь код и попробуй ещё раз.'), true);
+    } finally {
+      signupVerifyCodeButton.textContent = 'Подтвердить код';
+      signupVerifyCodeButton.disabled = !pendingSignupEmail || !/^\d{8}$/.test(String(signupOtpCodeInput?.value || '').trim());
+    }
+  });
   const signupResendButton = document.getElementById('kdsAuthSignupResend');
+  let signupResendCooldownUntil = 0;
+  let signupResendCooldownTimer = null;
+  function updateSignupResendCooldown() {
+    if (!signupResendButton) return;
+    const remaining = Math.max(0, Math.ceil((signupResendCooldownUntil - Date.now()) / 1000));
+    if (remaining > 0) {
+      signupResendButton.disabled = true;
+      signupResendButton.textContent = `Повторить через ${remaining} сек`;
+    } else {
+      signupResendButton.disabled = false;
+      signupResendButton.textContent = 'Отправить письмо ещё раз';
+      if (signupResendCooldownTimer) clearInterval(signupResendCooldownTimer);
+      signupResendCooldownTimer = null;
+    }
+  }
+  function startSignupResendCooldown(seconds = 60) {
+    signupResendCooldownUntil = Date.now() + Math.max(1, Number(seconds) || 60) * 1000;
+    if (signupResendCooldownTimer) clearInterval(signupResendCooldownTimer);
+    updateSignupResendCooldown();
+    signupResendCooldownTimer = setInterval(updateSignupResendCooldown, 1000);
+  }
   if (signupResendButton) signupResendButton.addEventListener('click', async () => {
     if (!pendingSignupEmail || signupResendButton.disabled) return;
-    signupResendButton.disabled = true;
+    startSignupResendCooldown(60);
     signupResendButton.textContent = 'Отправляем…';
     try {
       const { error } = await client.auth.resend({
@@ -335,18 +398,21 @@
         options: { emailRedirectTo: `${location.origin}/` }
       });
       if (error) throw error;
-      showStatus('Письмо отправлено повторно. Проверь входящие и папку «Спам».');
+      if (signupOtpCodeInput) signupOtpCodeInput.value = '';
+      if (signupVerifyCodeButton) signupVerifyCodeButton.disabled = true;
+      showStatus('Запрос принят. Проверь входящие и папку «Спам», затем введи 8-значный код.');
     } catch (error) {
-      showStatus(error.message || 'Не удалось отправить письмо повторно.', true);
+      showStatus(authEmailErrorMessage(error, 'Не удалось отправить письмо повторно.'), true);
     } finally {
-      signupResendButton.disabled = false;
-      signupResendButton.textContent = 'Отправить письмо ещё раз';
+      updateSignupResendCooldown();
     }
   });
   const signupBackButton = document.getElementById('kdsAuthSignupBack');
   if (signupBackButton) signupBackButton.addEventListener('click', () => {
     const email = pendingSignupEmail;
     pendingSignupEmail = '';
+    if (signupOtpCodeInput) signupOtpCodeInput.value = '';
+    if (signupVerifyCodeButton) signupVerifyCodeButton.disabled = true;
     setMode('register');
     if (authEmailInput && email) authEmailInput.value = email;
     showStatus('Проверь данные и отправь регистрацию ещё раз.');
@@ -358,6 +424,11 @@
     const mfaStep = document.getElementById('kdsMfaLoginStep'); if (mfaStep) mfaStep.hidden = true;
     mode = next === 'register' ? 'register' : 'login';
     pendingSignupEmail = '';
+    if (signupResendCooldownTimer) clearInterval(signupResendCooldownTimer);
+    signupResendCooldownTimer = null;
+    signupResendCooldownUntil = 0;
+    if (signupResendButton) { signupResendButton.disabled = false; signupResendButton.textContent = 'Отправить письмо ещё раз'; }
+    if (signupOtpCodeInput) signupOtpCodeInput.value = '';
     resetEmailOtpUi();
     if (title) title.textContent = mode === 'register' ? 'Создание аккаунта' : 'Вход в аккаунт';
     if (submit) submit.textContent = mode === 'register' ? 'Зарегистрироваться' : 'Войти';
@@ -1054,7 +1125,7 @@
       if (emailOtpCodeInput) { emailOtpCodeInput.value = ''; emailOtpCodeInput.focus(); }
       showStatus('Письмо отправлено. Введи 8-значный код или открой ссылку входа. Срок действия - 10 минут.');
     } catch (error) {
-      showStatus(error.message || 'Не удалось отправить письмо для входа.', true);
+      showStatus(authEmailErrorMessage(error, 'Не удалось отправить письмо для входа.'), true);
     } finally {
       emailOtpBusy = false;
       if (emailOtpButton) emailOtpButton.disabled = false;
@@ -1110,6 +1181,17 @@
           }
         });
         if (error) { try { localStorage.removeItem('kds_signup_legal_pending'); } catch (_) {} throw error; }
+        // Supabase intentionally returns an obfuscated user with an empty identities
+        // array when this email is already attached to an account. Do not show a
+        // false "confirmation email sent" step for that response.
+        if (!data.session && Array.isArray(data?.user?.identities) && data.user.identities.length === 0) {
+          try { localStorage.removeItem('kds_signup_legal_pending'); } catch (_) {}
+          pendingSignupEmail = '';
+          setMode('login');
+          if (authEmailInput) authEmailInput.value = email;
+          showStatus('Не удалось начать подтверждение по этому адресу. Если он уже связан с Google, войди через Google. Если нет, попробуй позже или используй другой адрес.', true);
+          return;
+        }
         if (data.session) {
           session = data.session;
           const readyProfile = await completeAuthenticatedState(session);
@@ -1119,7 +1201,8 @@
           setMode('register');
           pendingSignupEmail = email;
           setSignupStage(2);
-          showStatus('Данные приняты. Теперь подтверди адрес по ссылке из письма.');
+          startSignupResendCooldown(60);
+          showStatus('Данные приняты. Введи 8-значный код из письма или используй ссылку подтверждения, если она есть.');
         }
       } else {
         showStatus('Выполняем вход…');
@@ -1134,7 +1217,7 @@
         const readyProfile = await completeAuthenticatedState(data.session);
         if (readyProfile) location.reload();
       }
-    } catch (error) { showStatus(error.message || 'Ошибка авторизации.', true); }
+    } catch (error) { showStatus(authEmailErrorMessage(error, 'Ошибка авторизации.'), true); }
     finally { if (submit) submit.disabled = false; }
   });
   const accountEmailForm = document.getElementById('kdsAccountEmailForm');
@@ -1522,9 +1605,11 @@
         use_fedcm_for_prompt: true,
         auto_select: false
       });
+      const actualGoogleMountWidth = Math.floor(googleButtonMount.getBoundingClientRect().width || googleButtonMount.clientWidth || 0);
+      const googleButtonWidth = Math.max(200, Math.min(360, actualGoogleMountWidth ? actualGoogleMountWidth - 8 : 320));
       window.google.accounts.id.renderButton(googleButtonMount, {
         type: 'standard', theme: 'filled_black', size: 'large', text: 'continue_with',
-        shape: 'pill', logo_alignment: 'left', width: Math.min(360, Math.max(250, googleButton.getBoundingClientRect().width || 320)),
+        shape: 'pill', logo_alignment: 'left', width: googleButtonWidth,
         locale: 'ru'
       });
     } catch (error) {
