@@ -43,8 +43,7 @@
 <meta name="twitter:description" content="Kadzi Store — официальный игровой магазин и P2P-маркетплейс. Валюта, донат, аккаунты и игровые ценности напрямую от продавцов и площадки.">
 <meta name="twitter:image" content="https://kadzistore.com/og-image.jpg?v=20261202">
 <script src="/kds-performance.js?v=20261205-v46" defer></script>
-<script>document.documentElement.classList.add("kds-web-pending");window.__kdsBootStartedAt=performance.now();window.__kdsStartupHoldBoot=true;
-window.__kdsBootWatchdog=setTimeout(()=>{if(!window.__kdsStoreReady){const m=document.getElementById("kdsBootMessage"),b=document.getElementById("kdsBootRetry");if(m)m.textContent="Скрипты сайта не завершили запуск. Обнови страницу и попробуй ещё раз.";if(b){b.style.display="inline-flex";b.disabled=false;b.textContent="Перезагрузить сайт";b.onclick=()=>location.reload();}}},25000);</script>
+<script>document.documentElement.classList.add("kds-web-pending");window.__kdsBootStartedAt=performance.now();window.__kdsStartupHoldBoot=true;</script>
 <style id="kds-web-preauth-style">html.kds-web-pending #kdsBoot{display:grid!important}html.kds-web-pending #gate{display:none!important}html.kds-web-pending body{overflow:hidden}
 /* V20 marketplace listing styles are appended after all legacy styles at the end of this document. */
 
@@ -2583,11 +2582,10 @@ window.addEventListener("scroll",()=>{if($("notifications").classList.contains("
 // Website mode: browsing is public. Telegram initData is only used when the visitor opens the site inside Telegram; it is not a prerequisite for viewing the store.
 if(tg?.initData){try{tg.ready();tg.expand();}catch(_){}}
 let hasCachedCatalog=false;
-function hideKdsBoot(){clearTimeout(window.__kdsBootWatchdog);window.__kdsStartupHoldBoot=false;document.documentElement.classList.remove("kds-web-pending");if(!window.__kdsMenuUnlockedAt){window.__kdsMenuUnlockedAt=performance.now();window.kdsPerfMark?.("menu-unlock",window.__kdsMenuUnlockedAt-Number(window.__kdsBootStartedAt||window.__kdsMenuUnlockedAt));}const boot=$("kdsBoot");if(!boot)return;const message=$("kdsBootMessage");if(message)message.innerHTML="Профиль и меню <span>готовы к работе</span>";boot.classList.add("kdsBootOut");setTimeout(()=>boot.remove(),230);}
-function showKdsBootError(customMessage){const message=$("kdsBootMessage");if(message)message.textContent=customMessage||"Не удалось загрузить данные. Проверь соединение и повтори попытку.";const retry=$("kdsBootRetry");if(retry){retry.style.display="inline-flex";retry.disabled=false;}}
+function hideKdsBoot(){window.__kdsStartupHoldBoot=false;document.documentElement.classList.remove("kds-web-pending");if(!window.__kdsMenuUnlockedAt){window.__kdsMenuUnlockedAt=performance.now();window.kdsPerfMark?.("menu-unlock",window.__kdsMenuUnlockedAt-Number(window.__kdsBootStartedAt||window.__kdsMenuUnlockedAt));}const boot=$("kdsBoot");if(!boot)return;const message=$("kdsBootMessage");if(message)message.innerHTML="Профиль и меню <span>готовы к работе</span>";boot.classList.add("kdsBootOut");setTimeout(()=>boot.remove(),230);}
+function showKdsBootError(){const message=$("kdsBootMessage");if(message)message.textContent="Не удалось загрузить данные. Проверь соединение и повтори попытку.";const retry=$("kdsBootRetry");if(retry){retry.style.display="inline-flex";retry.disabled=false;}}
 async function prepareCurrency(){try{const saved=localStorage.getItem("kds_display_currency");if(saved==="USDT"){if(cachedUsdtRate()){displayCurrency="USDT";loadUsdtRubRate().then(()=>renderCurrency()).catch(()=>{});}else{try{await loadUsdtRubRate();}catch(e){if(!usdtRubRate)throw e;}displayCurrency="USDT";}}}catch(_){displayCurrency="RUB";}saveCurrency();renderCurrency();}
 async function keepBootVisibleForMinimum(){await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}
-function withStartupTimeout(promise,ms,code){let timer;return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(code)),ms);})]).finally(()=>clearTimeout(timer));}
 function scheduleKdsPublicStatsWarmup(){
  const run=()=>loadPublicStats().catch(error=>console.warn('KADZI public stats warm-up:',error?.message||error));
  if('requestIdleCallback'in window)window.requestIdleCallback(run,{timeout:1600});
@@ -2605,8 +2603,7 @@ async function finishKdsBoot(){
   // only; guests load the public snapshot. This avoids downloading the same
   // catalogue twice during startup and keeps the menu behind the profile gate.
   if(window.__kdsWebReady){
-    try{await withStartupTimeout(window.__kdsWebReady,15000,"AUTH_STARTUP_TIMEOUT");}
-    catch(error){console.warn("KADZI web session warm-up:",error?.message||error);showKdsBootError("Не удалось проверить сессию за 15 секунд. Проверь соединение и нажми «Повторить загрузку».");return false;}
+    try{await window.__kdsWebReady;}catch(error){console.warn("KADZI web session warm-up:",error?.message||error);}
   }
   const authReadyAt=performance.now();
   const authReadyElapsed=authReadyAt-Number(window.__kdsBootStartedAt||authReadyAt);
@@ -2620,7 +2617,7 @@ async function finishKdsBoot(){
 
   const storePromise=authenticated?refresh():refreshPublicStoreSnapshot().then(ok=>ok===true?true:refresh());
   let storeReady=false;
-  try{storeReady=await withStartupTimeout(storePromise,20000,"STORE_STARTUP_TIMEOUT")===true;}catch(error){console.warn("KADZI store bootstrap failed:",error?.message||error);}
+  try{storeReady=await storePromise===true;}catch(error){console.warn("KADZI store bootstrap failed:",error?.message||error);}
   // Currency conversion is optional display data. It must never hold the profile/menu gate.
   Promise.resolve().then(prepareCurrency).catch(error=>console.warn("KADZI currency warm-up:",error?.message||error));
 
@@ -2669,13 +2666,13 @@ async function finishKdsBoot(){
 $("kdsBootRetry").onclick=async()=>{
   const retry=$("kdsBootRetry");retry.disabled=true;retry.textContent="Загружаем...";
   hasCachedCatalog=hydrateStoreCatalogCache();
-  if(window.__kdsWebReady){try{await withStartupTimeout(window.__kdsWebReady,15000,"AUTH_STARTUP_TIMEOUT");}catch(error){console.warn("KADZI retry session check:",error?.message||error);showKdsBootError("Не удалось проверить сессию. Проверь соединение и повтори попытку.");retry.disabled=false;retry.textContent="Повторить загрузку";return;}}
+  if(window.__kdsWebReady){try{await window.__kdsWebReady;}catch(_){}}
   const authReady=window.__kdsWebMode!==true||(window.__kdsWebAuthenticated===true&&window.__kdsWebLegalAccepted===true);
   // Preserve marketplace retry initialization, but do not start it before the
   // website session/profile gate has resolved.
   const marketRetry=typeof window.__kdsMarketplaceReloadStartup==="function"?window.__kdsMarketplaceReloadStartup():window.__kdsMarketplaceStartupPromise||Promise.resolve();
   let storeReady=false;
-  try{storeReady=await withStartupTimeout(authReady?refresh():refreshPublicStoreSnapshot().then(ok=>ok===true?true:refresh()),20000,"STORE_STARTUP_TIMEOUT")===true;}catch(error){console.warn("KADZI retry bootstrap failed:",error?.message||error);}
+  try{storeReady=await (authReady?refresh():refreshPublicStoreSnapshot().then(ok=>ok===true?true:refresh()))===true;}catch(error){console.warn("KADZI retry bootstrap failed:",error?.message||error);}
   Promise.resolve().then(prepareCurrency).catch(error=>console.warn("KADZI currency warm-up:",error?.message||error));
   const ok=storeReady;
   const privacyPending=window.kdsDevicePrivacyPending===true;

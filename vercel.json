@@ -84,14 +84,6 @@
         {
           "key": "Origin-Agent-Cluster",
           "value": "?1"
-        },
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-z4T6fi2JqYFtr2Oo4/MmdUiFjBXQmxkB1pNZs3CEFiU=' 'sha256-4dBMga8Mi5Djly2ETdnbQGzI/jqj+4SCsN64X+R5O5M=' 'sha256-auxKH94JrkDdegU8zeA0GN7TJ7dvjeIMj9KaPMNdW38=' 'sha256-sa8w8ZhFrPh7DRnkdBM1LCuOthGVzR5UNdSTFYWGoKw=' 'sha256-USG+ZvmEuzafnjC1y/Ndvp2p0LGfaclYt2tqQ1LpuCo=' 'sha256-dcIOl2PJZxmac0R8kDKSRw5+5RYR1X+FtPZycLwi2Gg=' 'sha256-Vc0+dvv7jgh9HEO62RdOB1Lgb/rnvMJ/bUCDzaaM/fM=' 'sha256-j9iDWy2QfYhG2tdtGwRGuSFICd55HygU3kdR4PJY4PM=' 'sha256-5cC8oCvfgtEtl4zW96tupURd6uCxfkUKOGofXYqgmc4=' 'sha256-x+cIkHpJDUMAr8gVsqHdrLE4HLppFfYueOICPL1fjQE=' 'sha256-5KPMOCaGT9F0ep9HdvnB8pdZGHsYQyBCS2QZaOnBUiQ=' 'sha256-RyF4wUc7x/Pkt4aWhdBkZv+IHDBlFSwqXtRNwWs4m68=' 'sha256-O9oairpEPJclO/OIXLCv/Gi8hd/Y96kQTHwGeAjCObI=' 'sha256-M1xSQcvcTz5AF/PuA4sfnX/PqiZ771UwKGiB1yTIIiI=' 'sha256-leKWdj13ZS9ufehRM0T3wLJrpZvuzT/omclyxUGicdQ=' 'sha256-h5l7gvliAjmSDrhpwW6Fkwtp8SssB9EJVHkxRuAlomw=' 'sha256-63ZzlZWQjgc2cAFNYyosPqgkyvaIKXlKbdXiUnR4Kuc=' 'sha256-/MhBdZRu70NHA2nXVzU8oPH7GFgeQ2/mpTeSNGGbK24=' https://cdn.jsdelivr.net https://accounts.google.com https://*.google.com https://*.gstatic.com https://telegram.org https://*.telegram.org; script-src-attr 'unsafe-hashes' 'sha256-9f8ZK5epjuMsYtXFjPqrgJI0L4QOAUYmJdHtT+RSH/c=' 'sha256-pwQduWxX3Cm7lLbQmAos7n73RLP4QrsCDFejmsBdZ78=' 'sha256-1f+s0TOqpJETWD5xUH7nK1vN5rx2w+ZGC6BmbQ7Kz4I=' 'sha256-vfgJP0/1Df1VOmvKaUvAxNdBud+GurWkLgQ2l8fgKw4='; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https://vpuaihznkswrpsqxgcvm.supabase.co wss://vpuaihznkswrpsqxgcvm.supabase.co https://api.binance.com https://api.coingecko.com https://open.er-api.com https://api.qrserver.com https://accounts.google.com https://*.googleapis.com https://*.gstatic.com https://telegram.org https://*.telegram.org; frame-src 'self' https://accounts.google.com https://*.google.com; form-action 'self' https://accounts.google.com; frame-ancestors 'self'; worker-src 'self' blob:; manifest-src 'self'"
-        },
-        {
-          "key": "Access-Control-Allow-Origin",
-          "value": "https://kadzistore.com"
         }
       ]
     },
