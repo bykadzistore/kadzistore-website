@@ -24,6 +24,11 @@
 <link rel="dns-prefetch" href="//vpuaihznkswrpsqxgcvm.supabase.co">
 <link rel="preconnect" href="https://i.ibb.co" crossorigin>
 <link rel="dns-prefetch" href="//i.ibb.co">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="//cdn.jsdelivr.net">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+<link rel="preload" as="script" href="/web-auth.js?v=20261208-v78-access-event-logging" fetchpriority="high">
+<link rel="stylesheet" href="/responsive.css?v=20261208-v98-performance">
 <link rel="icon" href="/favicon.ico?v=20261202" sizes="any">
 <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=20261202">
 <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png?v=20261202">
@@ -42,7 +47,7 @@
 <meta name="twitter:title" content="Kadzi Store">
 <meta name="twitter:description" content="Kadzi Store — официальный игровой магазин и P2P-маркетплейс. Валюта, донат, аккаунты и игровые ценности напрямую от продавцов и площадки.">
 <meta name="twitter:image" content="https://kadzistore.com/og-image.jpg?v=20261202">
-<script src="/kds-performance.js?v=20261205-v46" defer></script>
+<script>if(new URLSearchParams(location.search).has('kdsPerf')){const s=document.createElement('script');s.src='/kds-performance.js?v=20261208-v47';s.async=true;document.head.appendChild(s);}</script>
 <script>document.documentElement.classList.add("kds-web-pending");window.__kdsBootStartedAt=performance.now();window.__kdsStartupHoldBoot=true;</script>
 <style id="kds-web-preauth-style">html.kds-web-pending #kdsBoot{display:grid!important}html.kds-web-pending #gate{display:none!important}html.kds-web-pending body{overflow:hidden}
 /* V20 marketplace listing styles are appended after all legacy styles at the end of this document. */
@@ -4790,7 +4795,7 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important;}
 }
 </style>
 
-<link rel="stylesheet" href="responsive.css?v=20261205-v64-profile-shortcuts">
+
 
 <script id="kds-marketplace-locale-render-v83">
 document.addEventListener('kds:languagechange',()=>{
@@ -6093,11 +6098,17 @@ function applyLanguage(){
   if(toggle){toggle.textContent=language==='ru'?'EN':'RU';toggle.setAttribute('aria-label',language==='ru'?'Switch interface to English':'Switch interface to Russian');toggle.title=language==='ru'?'Switch to English':'Switch to Russian';}
   document.dispatchEvent(new CustomEvent('kds:languagechange',{detail:{language}}));
 }
+let languageObserver=null;
+const languageObserverOptions={subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label','aria-description']};
 function setLanguage(next){
   if(next!=='ru'&&next!=='en')return;
   language=next;
   try{localStorage.setItem(STORAGE_KEY,next);}catch(_){}
+  if(languageObserver)languageObserver.disconnect();
   applyLanguage();
+  // Dynamic translations are needed only in English. Russian is the source language,
+  // so observing every catalog/list/chat DOM update only creates avoidable work.
+  if(languageObserver&&language==='en')languageObserver.observe(document.body,languageObserverOptions);
 }
 window.KDS_I18N={get language(){return language;},setLanguage, t:translateValue};
 const nativeConfirm=window.confirm.bind(window),nativePrompt=window.prompt.bind(window);
@@ -6117,14 +6128,14 @@ function addToggle(){
 }
 function start(){
   addToggle();applyLanguage();
-  const observer=new MutationObserver(records=>{
+  languageObserver=new MutationObserver(records=>{
     for(const record of records){
       if(record.type==='characterData')translateNode(record.target);
-      else record.addedNodes.forEach(node=>translateTree(node));
+      else if(record.type==='childList')record.addedNodes.forEach(node=>translateTree(node));
       if(record.type==='attributes')translateNode(record.target);
     }
   });
-  observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label','aria-description']});
+  if(language==='en')languageObserver.observe(document.body,languageObserverOptions);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
