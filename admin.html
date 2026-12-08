@@ -554,7 +554,7 @@ window.__kdsWebReady.then(async user=>{
    gate.style.display='none';
    if(!window.__kdsAdminAppLoaded){
     window.__kdsAdminAppLoaded=true;
-    const app=document.createElement('script');app.src='/admin-app.js?v=20261207-v53-reviews';
+    const app=document.createElement('script');app.src='/admin-app.js?v=20261208-v54-catalog-sections';
     app.onload=()=>{const ui=document.createElement('script');ui.src='/admin-ui.js?v=20261205-v20-news-nav';document.body.appendChild(ui);};
     app.onerror=()=>{window.__kdsAdminAppLoaded=false;document.body.classList.add('kds-admin-locked');gate.style.display='grid';mfaBox.hidden=false;mfaStatus.textContent='Не удалось загрузить интерфейс. Обнови страницу.';};
     document.body.appendChild(app);
