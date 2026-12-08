@@ -540,6 +540,47 @@
       window.kdsPerfMark?.('auth-profile-rpc', performance.now() - started);
     }
   }
+  let accessEventRecordedUserId = '';
+  async function detectWebDeviceModel() {
+    let model = '';
+    try {
+      const highEntropy = await navigator.userAgentData?.getHighEntropyValues?.(['model']);
+      model = String(highEntropy?.model || '').trim().slice(0, 100);
+    } catch (_) {}
+    if (!model) {
+      const ua = String(navigator.userAgent || '');
+      const android = ua.match(/Android[^;)]*;\s*([^;)]+)/i);
+      if (android) model = android[1].replace(/\s+Build\/.*$/i, '').replace(/\s+wv$/i, '').trim().slice(0, 100);
+    }
+    if (/^(android|iphone|ipad|unknown|k|generic)$/i.test(model)) return '';
+    return model;
+  }
+  async function recordWebsiteAccessEvent(userProfile) {
+    const userId = String(userProfile?.id || '');
+    const accessToken = session?.access_token || '';
+    if (!userId || !accessToken || userProfile?.legal_accepted !== true || accessEventRecordedUserId === userId) return;
+    // Mark before the request to avoid duplicate calls from repeated auth callbacks.
+    accessEventRecordedUserId = userId;
+    try {
+      const deviceModel = await detectWebDeviceModel();
+      const response = await nativeFetch(`${SUPABASE_URL}/functions/v1/kds-access-log`, {
+        method: 'POST',
+        cache: 'no-store',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({ device_model: deviceModel })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.success !== true) throw new Error(data.error || `HTTP_${response.status}`);
+    } catch (error) {
+      accessEventRecordedUserId = '';
+      console.warn('KADZI website access event was not recorded:', error?.message || error);
+    }
+  }
   async function refreshWebAdminStatus() {
     window.__kdsWebIsAdmin = false;
     if (!session?.access_token || window.__kdsWebLegalAccepted !== true) return false;
@@ -968,6 +1009,8 @@
     }
     window.__kdsWebAuthenticated = true;
     window.__kdsWebLegalAccepted = true;
+    // Record the authenticated website access after the current Privacy Policy has been accepted.
+    recordWebsiteAccessEvent(profile);
     attachPendingMediaReferral().catch(() => {});
     if (accountPasswordCard) accountPasswordCard.hidden = false;
     if (accountEmailCard) accountEmailCard.hidden = false;
@@ -1715,7 +1758,7 @@
       return;
     }
     if (event === 'SIGNED_OUT') {
-      session = null; profile = null;
+      session = null; profile = null; accessEventRecordedUserId = '';
       window.__kdsAuthSession = null; window.__kdsAuthProfile = null;
       window.__kdsWebAuthenticated = false; window.__kdsWebLegalAccepted = false; window.__kdsWebIsAdmin = false; window.__kdsWebAdminReady = Promise.resolve(false);
       if (accountPasswordCard) accountPasswordCard.hidden = true;
