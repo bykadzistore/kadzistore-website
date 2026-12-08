@@ -8,7 +8,7 @@
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 0,#e52b4b2b,transparent 45%),#090a0f;color:#f7f7fa;font:15px/1.5 system-ui,Arial,sans-serif}.panel{width:min(440px,100%);padding:28px;border:1px solid #ffffff20;border-radius:22px;background:#15151d;text-align:center;box-shadow:0 25px 70px #0008}.brand{font-size:26px;font-weight:950;letter-spacing:1px}.brand span{color:#ff3653}.loader{width:34px;height:34px;margin:22px auto;border:3px solid #ffffff20;border-top-color:#ff3653;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}p{color:#b8b7c0}.error{color:#ff8798}.btn{display:none;margin-top:16px;padding:11px 16px;border:0;border-radius:12px;background:#e72e4d;color:white;font-weight:800;text-decoration:none}
 </style>
-<link rel="stylesheet" href="callback-responsive.css?v=20261205-v61">
+<link rel="stylesheet" href="../callback-responsive.css?v=20261205-v61">
 </head>
 <body>
 <div class="panel"><div class="brand">KADZI <span>STORE</span></div><div id="status">Проверяем авторизацию Telegram…</div><div class="loader" id="loader"></div><a class="btn" id="retry" href="/">Вернуться на сайт</a></div>
@@ -26,5 +26,6 @@
  }catch(e){loader.style.display='none';status.className='error';status.textContent=e.message||'Ошибка авторизации.';retry.style.display='inline-block';}
 })();
 </script>
+<script src="/kds-standalone-i18n.js?v=20261208-v85"></script>
 </body>
 </html>

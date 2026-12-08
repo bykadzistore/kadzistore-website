@@ -3199,7 +3199,32 @@ function marketLotTitle(l){return marketLotText(l,'title')||marketLotText(l,'sho
 function marketLotShort(l){return marketLotText(l,'short_description')||marketLotTitle(l);}
 function marketLotDescription(l){return marketLotText(l,'description')||marketLotShort(l);}
 function isLatinScriptText(value){const letters=String(value??'').match(/\p{L}/gu)||[];return letters.every(ch=>/\p{Script=Latin}/u.test(ch));}
-function bindLotLocaleTabs(root=document){root.querySelectorAll('[data-kds-locale-switch]').forEach(group=>{if(group.dataset.kdsLocaleBound==='1')return;group.dataset.kdsLocaleBound='1';group.addEventListener('click',event=>{const tab=event.target.closest('[data-kds-locale-tab]');if(!tab||!group.contains(tab))return;const locale=tab.dataset.kdsLocaleTab;if(!['ru','en'].includes(locale))return;group.dataset.activeLocale=locale;group.querySelectorAll('[data-kds-locale-tab]').forEach(button=>{const active=button===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',active?'true':'false');});group.querySelectorAll('[data-kds-locale-panel]').forEach(panel=>{panel.hidden=panel.dataset.kdsLocalePanel!==locale;});});});}
+function bindLotLocaleTabs(root=document){
+ const groups=[];
+ if(root?.matches?.('[data-kds-locale-switch]'))groups.push(root);
+ root?.querySelectorAll?.('[data-kds-locale-switch]').forEach(group=>groups.push(group));
+ for(const group of groups){
+  const locale=group.dataset.activeLocale==='en'?'en':'ru';
+  group.querySelectorAll('[data-kds-locale-tab]').forEach(button=>{const active=button.dataset.kdsLocaleTab===locale;button.classList.toggle('active',active);button.setAttribute('aria-selected',active?'true':'false');});
+  group.querySelectorAll('[data-kds-locale-panel]').forEach(panel=>{panel.hidden=panel.dataset.kdsLocalePanel!==locale;});
+ }
+ if(!window.__kdsLocaleTabsDocumentHandler){
+  window.__kdsLocaleTabsDocumentHandler=true;
+  document.addEventListener('click',event=>{
+   const tab=event.target?.closest?.('[data-kds-locale-tab]');
+   if(!tab)return;
+   const group=tab.closest('[data-kds-locale-switch]');
+   if(!group||!group.contains(tab))return;
+   const locale=tab.dataset.kdsLocaleTab;
+   if(!['ru','en'].includes(locale))return;
+   event.preventDefault();event.stopPropagation();
+   group.dataset.activeLocale=locale;
+   group.querySelectorAll('[data-kds-locale-tab]').forEach(button=>{const active=button===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',active?'true':'false');});
+   group.querySelectorAll('[data-kds-locale-panel]').forEach(panel=>{panel.hidden=panel.dataset.kdsLocalePanel!==locale;});
+  },true);
+ }
+}
+window.bindLotLocaleTabs=bindLotLocaleTabs;
 function validateEnglishLotFields(fields){for(const [label,value] of Object.entries(fields)){if(String(value||'').trim()&&!isLatinScriptText(value))throw new Error(marketInterfaceLanguage()==='en'?'The English field «'+label+'» must use Latin letters only.':'В английском поле «'+label+'» разрешены только латинские буквы.');}}
 
 function charsHtml(obj){if(!obj||typeof obj!=='object'||!Object.keys(obj).length)return '<p>Не указаны</p>';return '<ul>'+Object.entries(obj).map(([k,v])=>`<li><b>${esc(marketCharacteristicLabel(k))}:</b> ${esc(v)}</li>`).join('')+'</ul>';}
@@ -5025,6 +5050,56 @@ Object.assign(DICT,{"Эти правила действуют для всех п
 
 Object.assign(DICT,{"на обновлении":"being updated","ожидает обновления":"awaiting an update","Товар ожидает обновления. Покупка временно недоступна.":"This product is awaiting an update. Purchases are temporarily unavailable.","технические работы":"maintenance","На товаре ведутся технические работы. Покупка временно недоступна.":"This product is under maintenance. Purchases are temporarily unavailable.","К товару ещё не добавлена инструкция. Покупка временно недоступна.":"Instructions have not been added for this product yet. Purchases are temporarily unavailable.","Предыдущая страница":"Previous page","Следующая страница":"Next page","шт.":"pcs","Заказ маркетплейса":"Marketplace order","Оплачено: ":"Paid: ","К получению: ":"To receive: ","Загружаем переписки…":"Loading chats…","заказ":"order","заказа":"orders","Удалить фото":"Remove photo","Шесть фотографий лота":"Six listing photos","Активно":"Active","На паузе":"Paused","Вручную":"Manually","объявление":"listing","объявления":"listings","объявлений":"listings","проверка":"verification","Персональный QR-код партнёра KADZI":"Personal QR code for the KADZI partner","https://t.me/... или ссылка на канал":"https://t.me/... or a channel link","Например, 2500":"For example, 2500"," · Продавец":" · Seller","Без покупок":"No purchases yet","Не указано":"Not specified","Операция":"Transaction","за 1 ":"per 1 ","за товар":"per item","Опубликовать отзыв":"Post review","Комментарий (необязательно)":"Comment (optional)","Прикреплённое изображение":"Attached image","Удалить изображение":"Remove image","Запрос":"Request","· Заказ/лот: ":"· Order/listing: ","Последнее сообщение: ":"Last message: ","Ты":"You","Пока нет оценок":"No ratings yet","Подробнее →":"More details →","Открыть каталог →":"Open catalog →","Добавляй товары в избранное сердечком на карточке":"Add products to favourites using the heart on each card","Пока нет активных объявлений":"No active listings yet","Ничего не найдено":"Nothing found","Куда зачислить донат?":"Where should the top-up be credited?","Укажи игровой ID своего аккаунта":"Enter your in-game account ID","Игровой ID":"In-game ID","Проверь ID перед оплатой. Донат будет отправлен на указанный аккаунт.":"Check the ID before paying. The top-up will be sent to the specified account.","Важно:":"Important:","для всех iOS-софтов нужен совместимый действующий сертификат. Один сертификат подходит для разных iOS-ключей. Можно купить его вместе с товаром или выбрать вариант, если он у тебя уже есть.":"All iOS software requires a compatible, valid certificate. One certificate can be used for different iOS keys. You can buy it together with the product or select the option to use your own certificate.","iOS-сертификат":"iOS certificate","У меня уже есть / куплю позже":"I already have one / I'll buy it later","Оценивать могут только покупатели после выполнения заказа.":"Only buyers can leave a rating after the order has been completed.","Тарифы пока недоступны":"Plans are currently unavailable","Покупок пока нет.":"No purchases yet.","Выдача товара":"Item delivery","Открыть ссылку ↗":"Open link ↗","Скачать файл ↗":"Download file ↗","Скачать файл инструкции ↗":"Download instruction file ↗","Создаём счёт Telegram Stars…":"Creating a Telegram Stars invoice…","Не закрывай эту вкладку":"Do not close this tab","Как оплатить из Кыргызстана (KGS)":"How to pay from Kyrgyzstan (KGS)","Открой приложение любого банка Кыргызстана: O!Bank, MBank, Бакай и другие.":"Open any Kyrgyzstan banking app, such as O!Bank, MBank, Bakai, or another bank.","Выбери перевод на карту и введи номер карты O!Bank, указанный выше.":"Choose a card transfer and enter the O!Bank card number shown above.","Проверь реквизиты и отправь перевод в сомах.":"Check the payment details and send the transfer in Kyrgyz soms.","Комиссия, если она есть, зависит от банка отправителя.":"Any transfer fee depends on the sending bank.","Как оплатить из Казахстана (KZT)":"How to pay from Kazakhstan (KZT)","В Kaspi.kz (или другом банке РК) открой «Переводы» → «Международные переводы» → «На карту другого банка».":"In Kaspi.kz (or another Kazakhstan bank app), open “Transfers” → “International transfers” → “To another bank's card”.","Введи номер карты O!Bank выше. Страна должна определиться автоматически — Кыргызстан.":"Enter the O!Bank card number shown above. The country should be detected automatically as Kyrgyzstan.","Если банк запросит данные получателя, укажи имя и фамилию латиницей:":"If the bank asks for recipient details, enter the first and last name in Latin characters:","Проверь сумму и комиссию, затем отправь перевод.":"Check the amount and fee, then send the transfer.","Комиссия:":"Fee:","Kaspi — 0,95%, минимум 200 ₸. В других банках тариф может отличаться.":"Kaspi: 0.95%, minimum 200 KZT. Fees may differ at other banks.","Пока сообщений нет":"No messages yet","Нет рейтинга · 0 отзывов":"No rating · 0 reviews","Подробное описание и фотографии загружаются…":"The full description and photos are loading…","Выбери сервер":"Select a server","По выбранным фильтрам лоты не найдены":"No listings match the selected filters","Совпадений нет":"No matches found","Категория не найдена":"Category not found","Избранные категории появятся после первых покупок и продаж.":"Your favourite categories will appear after your first purchases and sales.","Категория":"Category","Продавец":"Seller","Пользователь":"User","Покупатель":"Buyer","Ручная выдача":"Manual delivery","Автовыдача":"Automatic delivery","Сначала войди в аккаунт KADZI STORE.":"Sign in to your KADZI STORE account first.","Исходное фото должно быть меньше 15 МБ.":"The original image must be smaller than 15 MB.","Не удалось обработать фото.":"Could not process the photo.","Не удалось сжать фото до 350 КБ. Выбери другое изображение.":"Could not compress the photo to 350 KB. Choose another image.","Модуль загрузки временно недоступен. Обнови страницу.":"The upload module is temporarily unavailable. Refresh the page.","Не удалось подготовить загрузку.":"Could not prepare the upload.","Загружаем фото…":"Uploading photo…","Сохраняем аватар…":"Saving avatar…","Фотография профиля обновлена.":"Profile photo updated.","Удалить фотографию профиля?":"Delete the profile photo?","Удаляем фотографию…":"Deleting photo…","Не удалось удалить фото.":"Could not delete the photo.","Фотография удалена.":"Photo deleted.","Аватар удалён":"Avatar removed","Аватар обновлён":"Avatar updated","Настройки каналов загружены.":"Channel settings loaded.","Аккаунт подключён и подтверждён.":"Account connected and verified.","Telegram ещё не подключён.":"Telegram is not connected yet.","Проверка адреса успешно завершена.":"Email address successfully verified.","Адрес не подтверждён. Отправь код на свою почту.":"Email address not verified. Send a code to your inbox.","Почта подтверждена":"Email verified","Создаём защищённую ссылку для привязки…":"Creating a secure linking URL…","Отправляем код подтверждения…":"Sending verification code…","Проверяем код…":"Checking code…","Настройки Telegram сохранены.":"Telegram settings saved.","Настройки email сохранены.":"Email settings saved.","Оптимизируем изображение…":"Optimizing image…","Подготавливаем защищённую загрузку…":"Preparing secure upload…","Загружаем фото":"Uploading photo","Пока никто не перешёл по твоей ссылке.":"No one has used your link yet.","Заявок на вывод пока нет":"No withdrawal requests yet","Операций в этой категории пока нет":"No transactions in this category yet","Вывод средств временно приостановлен. Попробуй позже.":"Withdrawals are temporarily paused. Please try again later.","Причина спора (минимум 5 символов)":"Dispute reason (at least 5 characters)","Опиши проблему. Поддержка рассмотрит спор.":"Describe the issue. Support will review the dispute.","Сообщений пока нет.":"No messages yet.","Ты ещё не отправлял(а) запросы. Нажми «Отправить запрос», чтобы обратиться в поддержку.":"You have not submitted any requests yet. Click “Submit request” to contact support.","Выберите изображение.":"Choose an image."});
 
+Object.assign(DICT,{
+"Telegram не привязан":"Telegram is not linked",
+"на обновлении":"being updated",
+"ожидает обновления":"awaiting an update",
+"технические работы":"maintenance",
+"★ Часто выбираешь":"★ Frequently chosen",
+"Выбрать →":"Select →",
+"· Продавец":"· Seller",
+"★★★★★ Нет рейтинга":"★★★★★ No rating",
+"Нет рейтинга · 0 отзывов":"No rating · 0 reviews",
+"Срок передачи истёк. Покупатель может открыть обращение в разделе «Поддержка».":"The delivery deadline has passed. The buyer can open a support ticket in the “Support” section.",
+"Все объявления":"All listings",
+"Активных и деактивированных объявлений нет":"There are no active or paused listings",
+"Активных объявлений нет":"No active listings",
+"Отзывов пока нет":"No reviews yet",
+"Заявок на вывод пока нет":"No withdrawal requests yet",
+"Операций в этой категории пока нет":"No transactions in this category yet",
+"Вывод средств временно приостановлен. Попробуй позже.":"Withdrawals are temporarily paused. Please try again later.",
+"Удалить фото":"Remove photo",
+"Шесть фотографий лота":"Six listing photos",
+"Вручную":"Manually",
+"Персональный QR-код партнёра KADZI":"Personal KADZI partner QR code",
+"https://t.me/... или ссылка на канал":"https://t.me/... or a channel link",
+"Например, 2500":"For example, 2500",
+"Без покупок":"No purchases yet",
+"Не указано":"Not specified",
+"Операция":"Transaction",
+"Опубликовать отзыв":"Post review",
+"Комментарий (необязательно)":"Comment (optional)",
+"Прикреплённое изображение":"Attached image",
+"Удалить изображение":"Remove image",
+"Запрос":"Ticket",
+"Ты":"You",
+"Пока нет оценок":"No ratings yet",
+"Подробное описание и фотографии загружаются…":"The full description and photos are loading…",
+"Выбери сервер":"Select a server",
+"По выбранным фильтрам лоты не найдены":"No listings match the selected filters",
+"Совпадений нет":"No matches found",
+"Категория не найдена":"Category not found",
+"Избранные категории появятся после первых покупок и продаж.":"Favourite categories will appear after your first purchases and sales.",
+"Ручная выдача":"Manual delivery",
+"Автовыдача":"Automatic delivery",
+"Сначала войди в аккаунт KADZI STORE.":"Sign in to your KADZI STORE account first.",
+"Последнее сообщение:":"Last message:",
+"· Заказ/лот:":"· Order/listing:",
+"мс":"ms",
+"шт.":"pcs",
+"Покупателю возвращено":"Refunded to buyer"
+});
+Object.assign(DICT,{"Оценка покупателей":"Buyer rating","за 1":"per 1"});
 const STORAGE_KEY='kds_interface_language_v1';
 function detectLanguage(){
   try{
@@ -5053,6 +5128,17 @@ function translateValue(value){
       [/^Удалить объявление «(.+)»\? Оно будет скрыто из каталога, история заказов и чаты сохранятся\.$/u,(_,title)=>`Delete listing “${title}”? It will be hidden from the catalog; order history and chats will be kept.`],
       [/^Количество (.+)$/u,(_,unit)=>`Quantity ${unit}`],
       [/^Цена за 1 (.+)$/u,(_,unit)=>`Price per 1 ${unit}`],
+      [/^Оплачено:\s*(.*)$/u,(_,value)=>`Paid: ${value}`],
+      [/^К получению:\s*(.*)$/u,(_,value)=>`To receive: ${value}`],
+      [/^· Продавец$/u,()=>`· Seller`],
+      [/^· Заказ\/лот:\s*(.*)$/u,(_,value)=>`· Order/listing: ${value}`],
+      [/^Последнее сообщение:\s*(.*)$/u,(_,value)=>`Last message: ${value}`],
+      [/^Показано (\d+) из (\d+) товаров$/u,(_,shown,total)=>`Showing ${shown} of ${total} products`],
+      [/^от (.+)$/u,(_,price)=>`from ${price}`],
+      [/^(.+) за 1 (.+)$/u,(_,price,unit)=>`${price} per 1 ${unit}`],
+      [/^за 1 (.+)$/u,(_,unit)=>`per 1 ${unit}`],
+      [/^(.+) мс$/u,(_,amount)=>`${amount} ms`],
+      [/^Срок передачи истёк\. Покупатель может открыть обращение в разделе «Поддержка»\.$/u,()=>`The delivery deadline has passed. The buyer can open a support ticket in the “Support” section.`],
       [/^1 USDT ≈ (.+) ₽ · примерный рыночный курс$/u,(_,rate)=>`1 USDT ≈ ${rate} ₽ · approximate market rate`],
       [/^Подтверди покупку\.\n([\s\S]+?)\n\nИтоговая цена KADZI STORE: (.+)\.\nСредства спишутся с баланса только после подтверждения\.$/u,(_,details,total)=>`Confirm your purchase.\n${details}\n\nKADZI STORE total: ${total}.\nFunds will only be deducted from your balance after confirmation.`]
     ];
@@ -5099,7 +5185,7 @@ function applyLanguage(){
   const description=document.querySelector('meta[name="description"]');
   if(description){if(!description.dataset.kdsRuDescription)description.dataset.kdsRuDescription=description.content;description.content=language==='ru'?description.dataset.kdsRuDescription:translateValue(description.dataset.kdsRuDescription);}
   const toggle=document.getElementById('kdsLanguageToggle');
-  if(toggle){toggle.textContent=language==='ru'?'EN':'RU';toggle.setAttribute('aria-label',language==='ru'?'Switch interface to English':'Переключить интерфейс на русский');toggle.title=language==='ru'?'Switch to English':'Switch to Russian';}
+  if(toggle){toggle.textContent=language==='ru'?'EN':'RU';toggle.setAttribute('aria-label',language==='ru'?'Switch interface to English':'Switch interface to Russian');toggle.title=language==='ru'?'Switch to English':'Switch to Russian';}
   document.dispatchEvent(new CustomEvent('kds:languagechange',{detail:{language}}));
 }
 function setLanguage(next){
@@ -5117,7 +5203,7 @@ function addToggle(){
   if(!actions||document.getElementById('kdsLanguageToggle'))return;
   const button=document.createElement('button');
   button.type='button';button.id='kdsLanguageToggle';button.textContent=language==='ru'?'EN':'RU';
-  button.setAttribute('aria-label',language==='ru'?'Switch interface to English':'Переключить интерфейс на русский');
+  button.setAttribute('aria-label',language==='ru'?'Switch interface to English':'Switch interface to Russian');
   button.title=language==='ru'?'Switch to English':'Switch to Russian';
   button.addEventListener('click',()=>setLanguage(language==='ru'?'en':'ru'));
   const currency=document.getElementById('currencyToggle');

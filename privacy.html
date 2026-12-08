@@ -77,7 +77,7 @@ let lang='ru';
 try{const saved=localStorage.getItem(KEY);if(saved==='ru'||saved==='en')lang=saved;else if((navigator.languages||[navigator.language||'ru']).some(x=>String(x).toLowerCase().startsWith('en')))lang='en';}catch(_){}
 const originals=new WeakMap();
 function apply(){document.documentElement.lang=lang;const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;while((node=walker.nextNode())){let original=originals.get(node);if(original===undefined){original=node.nodeValue;originals.set(node,original);}const trimmed=original.trim();const translated=lang==='en'?(DICT[trimmed]||trimmed):trimmed;const leading=original.match(/^\s*/)?.[0]||'',trailing=original.match(/\s*$/)?.[0]||'';const next=leading+translated+trailing;if(node.nodeValue!==next)node.nodeValue=next;}
-const button=document.getElementById('legalLanguageToggle');if(button){button.textContent=lang==='ru'?'EN':'RU';button.title=lang==='ru'?'Switch to English':'Переключить на русский';button.setAttribute('aria-label',button.title);}
+const button=document.getElementById('legalLanguageToggle');if(button){button.textContent=lang==='ru'?'EN':'RU';button.title=lang==='ru'?'Switch to English':'Switch to Russian';button.setAttribute('aria-label',button.title);}
 const titles={"Пользовательское соглашение - KadziStore":"User Agreement - KadziStore","Политика конфиденциальности - KadziStore":"Privacy Policy - KadziStore","Дополнение о технических данных — KADZI STORE":"Technical Data Addendum — KADZI STORE"};
 const ruTitle=button?.dataset.ruTitle||document.title;if(button&&!button.dataset.ruTitle)button.dataset.ruTitle=ruTitle;
 document.title=lang==='en'?(titles[ruTitle]||ruTitle):ruTitle;
