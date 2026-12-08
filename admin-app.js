@@ -857,9 +857,27 @@ document.getElementById("marketOrderFilters").addEventListener("click",e=>{const
 
 // User sanctions: server-enforced block of all financial and marketplace mutations.
 let sanctionSelectedUser=null;
+async function loadUserAccessDetails(){
+ const out=document.getElementById("sanctionUserAccessDetails");
+ if(!out)return;
+ if(!sanctionSelectedUser){out.textContent="Сначала найди пользователя.";return;}
+ const userId=String(sanctionSelectedUser.id||sanctionSelectedUser.user_id||"");
+ out.innerHTML='<div class="notice">Загрузка истории подключений…</div>';
+ try{
+  const d=await api("POST",{action:"get_user_access_details",user_id:userId});
+  const events=d.events||[],ips=d.ip_addresses||[],devices=d.device_models||[];
+  const summary='<div class="market-admin-actions"><span class="badge">IP: '+ips.length+'</span><span class="badge">Устройства: '+devices.length+'</span><span class="badge">События: '+events.length+'</span></div>';
+  const ipHtml=ips.length?'<p><b>Зафиксированные IP-адреса:</b> '+ips.map(x=>'<code>'+esc(String(x))+'</code>').join(' · ')+'</p>':'<p><b>IP-адреса:</b> не зафиксированы</p>';
+  const deviceHtml=devices.length?'<p><b>Модели устройств:</b> '+devices.map(x=>esc(String(x))).join(' · ')+'</p>':'<p><b>Модели устройств:</b> не зафиксированы</p>';
+  const rows=events.length?'<div style="overflow-x:auto"><table class="admin-table"><thead><tr><th>IP</th><th>Устройство</th><th>Канал</th><th>Последняя активность</th><th>Входов</th></tr></thead><tbody>'+events.map(x=>'<tr><td><code>'+esc(x.ip_address||'—')+'</code></td><td>'+esc(x.device_model||'Не определено')+'</td><td>'+esc(x.channel||'—')+'</td><td>'+esc(x.last_seen_at?new Date(x.last_seen_at).toLocaleString('ru-RU'):'—')+'</td><td>'+Number(x.seen_count||0)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="notice">За последние 90 дней технические события для этого профиля не найдены.</div>';
+  out.innerHTML=summary+ipHtml+deviceHtml+rows;
+ }catch(e){out.innerHTML='<div class="notice error">Не удалось загрузить технические данные: '+esc(e.message)+'</div>';}
+}
+
 async function loadSanctionHistory(){
  const out=document.getElementById("sanctionHistory");
  if(!sanctionSelectedUser){out.textContent="Найди пользователя, чтобы увидеть историю.";return;}
+ if(!Number.isSafeInteger(Number(sanctionSelectedUser.telegram_user_id))||Number(sanctionSelectedUser.telegram_user_id)<=0){out.innerHTML='<div class="notice">У этого профиля нет Telegram ID; история Telegram-санкций недоступна.</div>';return;}
  out.innerHTML='<div class="notice">Загрузка истории…</div>';
  try{
   const d=await api("POST",{action:"list_user_sanctions",telegram_user_id:sanctionSelectedUser.telegram_user_id});
@@ -953,7 +971,7 @@ async function loadLinkedAccounts(){
  if(!sanctionSelectedUser){out.textContent="Сначала найди пользователя.";return;}
  out.innerHTML='<div class="notice">Загрузка связанных профилей…</div>';
  try{
-  const d=await api("POST",{action:"list_linked_accounts",telegram_user_id:sanctionSelectedUser.telegram_user_id});
+  const d=await api("POST",{action:"list_linked_accounts",user_id:sanctionSelectedUser.id||sanctionSelectedUser.user_id,telegram_user_id:sanctionSelectedUser.telegram_user_id});
   const rows=d.linked_accounts||[];await loadAdminKadziNicknames(rows.map(x=>x.id||x.user_id));
   out.innerHTML=rows.length?rows.map(x=>'<article class="market-admin-card"><b>'+esc(adminKadziNicknames[x.id||x.user_id]||x.seller_nickname||x.first_name||"Пользователь")+'</b><p>KADZI ID: '+esc(formatAdminKadziId(x.id||x.user_id))+' · Telegram: '+esc(x.username?'@'+x.username:'—')+'</p><p>Telegram ID: '+esc(x.telegram_user_id)+'</p><p>Баланс: '+money(x.balance_rub)+' · Уже удержано: '+money(x.frozen_balance_rub)+'</p><p>Основание связи: '+esc(x.verification_note)+'</p></article>').join(""):'<div class="notice">Подтверждённых связанных профилей нет.</div>';
  }catch(e){out.innerHTML='<div class="notice error">'+esc(e.message)+'</div>';}
@@ -963,7 +981,7 @@ async function detectLinkedAccounts(){
  if(!sanctionSelectedUser)return;
  btn.disabled=true;out.innerHTML='<div class="notice">KADZI проверяет подтверждённые идентификаторы…</div>';
  try{
-  const d=await api("POST",{action:"detect_linked_accounts",telegram_user_id:sanctionSelectedUser.telegram_user_id});
+  const d=await api("POST",{action:"detect_linked_accounts",user_id:sanctionSelectedUser.id||sanctionSelectedUser.user_id,telegram_user_id:sanctionSelectedUser.telegram_user_id});
   const rows=d.candidates||[];await loadAdminKadziNicknames(rows.map(x=>x.id||x.user_id));
   out.innerHTML=rows.length?rows.map(x=>{
    const reasons=(x.match_reasons||[]).map(esc).join(" · ");
@@ -972,7 +990,7 @@ async function detectLinkedAccounts(){
    const confidence=strong>0?"Есть совпадение подтверждённого идентификатора":(ip&&model?"Средний технический сигнал: совпали IP и модель":ip||model?"Слабый технический сигнал: одно совпадение":weak>0?"Слабый сигнал: совпали реквизиты вывода":"Недостаточно подтверждений");
    const technical=[ip?"Совпадает IP: "+(x.matched_ip_addresses||[]).map(String).join(", "):"",model?"Совпадает модель: "+(x.matched_device_models||[]).map(String).join(", "):""].filter(Boolean).map(esc).join(" · ");
    const allReasons=[reasons,technical].filter(Boolean).join(" · ");
-   return '<article class="market-admin-card"><h3>'+esc(adminKadziNicknames[x.id||x.user_id]||x.seller_nickname||x.display_name||"Пользователь")+'</h3><p>KADZI ID: <b>'+esc(x.kadzi_id||formatAdminKadziId(x.id||x.user_id))+'</b> · Telegram: '+esc(x.username?'@'+x.username:'—')+'</p><p>Telegram ID: '+esc(x.telegram_user_id)+'</p><p>Совпадения: '+(allReasons||'Не указаны')+'</p><p>'+esc(confidence)+' · '+strong+' подтверждённый(ых) идентификатор(ов) · риск-баллы: '+Number(x.risk_score||0)+'</p><p class="muted">IP и модель устройства являются техническими сигналами, а не доказательством владения аккаунтами. Автоматической привязки, блокировки или удержания денег нет.</p><div class="market-admin-actions"><button class="primary" data-auto-link-user="'+esc(x.telegram_user_id)+'" data-auto-link-reasons="'+esc(allReasons||reasons)+'">Проверить и подтвердить связь</button></div></article>';
+   return '<article class="market-admin-card"><h3>'+esc(adminKadziNicknames[x.id||x.user_id]||x.seller_nickname||x.display_name||"Пользователь")+'</h3><p>KADZI ID: <b>'+esc(x.kadzi_id||formatAdminKadziId(x.id||x.user_id))+'</b> · Telegram: '+esc(x.username?'@'+x.username:'—')+'</p><p>Telegram ID: '+esc(x.telegram_user_id)+'</p><p>Совпадения: '+(allReasons||'Не указаны')+'</p><p>'+esc(confidence)+' · '+strong+' подтверждённый(ых) идентификатор(ов) · риск-баллы: '+Number(x.risk_score||0)+'</p><p class="muted">IP и модель устройства являются техническими сигналами, а не доказательством владения аккаунтами. Автоматической привязки, блокировки или удержания денег нет.</p><div class="market-admin-actions"><button class="primary" data-auto-link-user="'+esc(x.user_id)+'" data-auto-link-reasons="'+esc(allReasons||reasons)+'">Проверить и подтвердить связь</button></div></article>';
   }).join(""):'<div class="notice">Совпадений по доступным подтверждённым идентификаторам не найдено. Если у профилей пока нет общих проверенных сигналов, система не сможет их сопоставить.</div>';
  }catch(e){out.innerHTML='<div class="notice error">Автопоиск недоступен: '+esc(e.message)+'. Проверь серверный обработчик detect_linked_accounts и миграцию V15.12.</div>';}
  finally{btn.disabled=false;}
@@ -980,13 +998,14 @@ async function detectLinkedAccounts(){
 document.getElementById("linkedAutoDetect").onclick=detectLinkedAccounts;
 document.getElementById("linkedAutoDetectResult").addEventListener("click",async e=>{
  const b=e.target.closest("[data-auto-link-user]");if(!b||!sanctionSelectedUser)return;
- const linkedId=Number(b.dataset.autoLinkUser);
+ const linkedUserId=String(b.dataset.autoLinkUser||"").trim();
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(linkedUserId)){alert("Не удалось определить внутренний ID связанного профиля.");return;}
  const note=prompt("KADZI нашла совпадение: "+(b.dataset.autoLinkReasons||"подтверждённые идентификаторы")+". Проверь доказательства и укажи основание подтверждения связи:");
  if(note===null)return;
  if(note.trim().length<3){alert("Нужно указать основание не менее 3 символов.");return;}
  if(!confirm("Подтвердить связь профилей? Только после проверки доказательств. Это позволит учитывать связанный профиль при санкциях и удержании доступного баланса."))return;
  b.disabled=true;
- try{await api("POST",{action:"link_related_account",telegram_user_id:sanctionSelectedUser.telegram_user_id,linked_telegram_user_id:linkedId,verification_note:note.trim()});await loadLinkedAccounts();await detectLinkedAccounts();}
+ try{await api("POST",{action:"link_related_account",user_id:sanctionSelectedUser.id||sanctionSelectedUser.user_id,linked_user_id:linkedUserId,telegram_user_id:sanctionSelectedUser.telegram_user_id,verification_note:note.trim()});await loadLinkedAccounts();await detectLinkedAccounts();}
  catch(err){alert("Не удалось подтвердить связь: "+err.message);b.disabled=false;}
 });
 document.getElementById("linkedAccountAdd").onclick=async()=>{
@@ -1001,11 +1020,13 @@ document.getElementById("linkedAccountAdd").onclick=async()=>{
   const found=await api("POST",{action:"search_user",query:lookup});
   const linkedUser=found.user||((found.users||[]).length===1?found.users[0]:null);
   if(!linkedUser)throw new Error("По запросу найдено несколько аккаунтов. Уточни идентификатор.");
-  const linkedId=Number(linkedUser.telegram_user_id);
-  if(!Number.isSafeInteger(linkedId)||linkedId<=0)throw new Error("У профиля отсутствует Telegram ID.");
-  if(linkedId===Number(sanctionSelectedUser.telegram_user_id)){throw new Error("Нельзя связать профиль с самим собой.");}
-  if(!confirm("Подтвердить связь KADZI-профиля "+(linkedUser.seller_nickname||linkedUser.first_name||"Пользователь")+" (TG ID "+linkedId+") с текущим пользователем? Добавляй только при наличии доказательств."))return;
-  await api("POST",{action:"link_related_account",telegram_user_id:sanctionSelectedUser.telegram_user_id,linked_telegram_user_id:linkedId,verification_note:note});
+  const linkedUserId=String(linkedUser.id||linkedUser.user_id||"").trim();
+  const selectedUserId=String(sanctionSelectedUser.id||sanctionSelectedUser.user_id||"").trim();
+  if(!linkedUserId||!selectedUserId)throw new Error("Не удалось определить внутренний ID профиля.");
+  if(linkedUserId===selectedUserId)throw new Error("Нельзя связать профиль с самим собой.");
+  const linkedTelegramLabel=linkedUser.telegram_user_id?" (TG ID "+linkedUser.telegram_user_id+")":" (без Telegram-привязки)";
+  if(!confirm("Подтвердить связь KADZI-профиля "+(linkedUser.seller_nickname||linkedUser.first_name||"Пользователь")+linkedTelegramLabel+" с текущим пользователем? Добавляй только при наличии доказательств."))return;
+  await api("POST",{action:"link_related_account",user_id:selectedUserId,linked_user_id:linkedUserId,telegram_user_id:sanctionSelectedUser.telegram_user_id,linked_telegram_user_id:linkedUser.telegram_user_id,verification_note:note});
   msg.textContent="Связь подтверждена и сохранена.";document.getElementById("linkedTelegramId").value="";document.getElementById("linkedVerificationNote").value="";await loadLinkedAccounts();
  }catch(e){msg.textContent="Ошибка: "+e.message;}finally{btn.disabled=false;}
 };
@@ -1116,7 +1137,7 @@ document.getElementById("sanctionUserFind").onclick=async()=>{
 async function selectSanctionUser(user){
  sanctionSelectedUser=user;const out=document.getElementById("sanctionUserResult");await loadAdminKadziNicknames([user.id||user.user_id]);
  out.innerHTML='<article class="market-admin-card"><h3>'+esc(adminKadziNicknames[user.id||user.user_id]||user.seller_nickname||"Никнейм не найден")+'</h3><p>KADZI ID: '+esc(user.kadzi_id||formatAdminKadziId(user.id||user.user_id))+' · Telegram: '+esc(user.username?'@'+user.username:'—')+'</p><p>Telegram ID: '+esc(user.telegram_user_id)+'</p><p>Баланс: '+money(user.balance_rub)+' · Заморожено: '+money(user.frozen_balance_rub||0)+'</p></article>';
- document.getElementById("sanctionControls").classList.remove("hide");document.getElementById("sanctionMsg").textContent="";document.getElementById("sanctionViolation").value="";document.getElementById("sanctionType").disabled=false;document.getElementById("sanctionDuration").disabled=false;document.getElementById("sanctionApply").disabled=false;document.getElementById("holdLinkedWrap").style.display="none";await Promise.all([loadSanctionHistory(),loadLinkedAccounts()]);
+ document.getElementById("sanctionControls").classList.remove("hide");document.getElementById("sanctionMsg").textContent="";document.getElementById("sanctionViolation").value="";document.getElementById("sanctionType").disabled=false;document.getElementById("sanctionDuration").disabled=false;document.getElementById("sanctionApply").disabled=false;document.getElementById("holdLinkedWrap").style.display="none";await Promise.all([loadSanctionHistory(),loadLinkedAccounts(),loadUserAccessDetails()]);
 }
 document.getElementById("sanctionUserResult").addEventListener("click",async e=>{const b=e.target.closest("[data-sanction-user-index]");if(!b)return;try{const input=document.getElementById("sanctionUserSearch").value.trim();const d=await api("POST",{action:"search_user",query:input});const users=d.users||(d.user?[d.user]:[]);const user=users[Number(b.dataset.sanctionUserIndex)];if(user)await selectSanctionUser(user);}catch(err){document.getElementById("sanctionUserResult").innerHTML='<span class="error">'+esc(err.message)+'</span>';}});
 // Violation presets: recommendation is automatic, administrator retains final control.
