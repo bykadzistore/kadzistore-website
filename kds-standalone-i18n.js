@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const KEY='kds_interface_language_v1';
-const DICT={
+const DICT={"Тематика":"Topic","Минимальный заказ":"Minimum order","Количество подписчиков":"Subscriber count","подписчиков":"subscribers","Ключи":"Keys",'Ключи':'Keys',
 'Открыть магазин ↗':'Open store ↗','Выбирай. Покупай.':'Choose. Buy.','Получай больше.':'Get more.',
 'Игровые товары и цифровые продукты. Актуальные товары, описания и тарифы загружаются напрямую из каталога KADZI STORE.':'Gaming goods and digital products. Current products, descriptions, and plans are loaded directly from the KADZI STORE catalog.',
 'активных товаров':'active products','доступных тарифов':'available plans','КАТАЛОГ':'CATALOG','Найди свой товар':'Find your product',
