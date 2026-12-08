@@ -28,7 +28,7 @@
 <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
 <link rel="preload" as="script" href="/web-auth.js?v=20261208-v78-access-event-logging" fetchpriority="high">
-<link rel="stylesheet" href="/responsive.css?v=20261208-v98-performance">
+<link rel="stylesheet" href="/responsive.css?v=20261208-v99-performance">
 <link rel="icon" href="/favicon.ico?v=20261202" sizes="any">
 <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=20261202">
 <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png?v=20261202">
@@ -47,7 +47,7 @@
 <meta name="twitter:title" content="Kadzi Store">
 <meta name="twitter:description" content="Kadzi Store — официальный игровой магазин и P2P-маркетплейс. Валюта, донат, аккаунты и игровые ценности напрямую от продавцов и площадки.">
 <meta name="twitter:image" content="https://kadzistore.com/og-image.jpg?v=20261202">
-<script>if(new URLSearchParams(location.search).has('kdsPerf')){const s=document.createElement('script');s.src='/kds-performance.js?v=20261208-v47';s.async=true;document.head.appendChild(s);}</script>
+<script>if(new URLSearchParams(location.search).has('kdsPerf')){const s=document.createElement('script');s.src='/kds-performance.js?v=20261208-v99';s.async=true;document.head.appendChild(s);}</script>
 <script>document.documentElement.classList.add("kds-web-pending");window.__kdsBootStartedAt=performance.now();window.__kdsStartupHoldBoot=true;</script>
 <style id="kds-web-preauth-style">html.kds-web-pending #kdsBoot{display:grid!important}html.kds-web-pending #gate{display:none!important}html.kds-web-pending body{overflow:hidden}
 /* V20 marketplace listing styles are appended after all legacy styles at the end of this document. */
@@ -2184,7 +2184,8 @@ function storeUiLabel(value){
 }
 
 function card(p,index=99){
- const priority=index<4;
+ const eager=index<4;
+ const priority=index===0;
  const mark=(p.name||"K").trim().slice(0,1).toUpperCase();
  const rawSection=p.catalog_section||p.subcategory||"Ключи";
  const rawSub=p.subcategory||rawSection;
@@ -2199,7 +2200,7 @@ function card(p,index=99){
  const activePlans=(p.plans||[]).filter(x=>x.is_active!==false).sort((a,b)=>planCurrentPrice(a)-planCurrentPrice(b));
  const pricePreview=activePlans.length?`<div class="kds-card-pricing"><span>${storeUiLabel("от")}</span>${planPriceMarkup(activePlans[0],true)}</div>`:"";
  const status=productCardStatus(p);const statusMarkup=status?`<div class="kds-product-status">${esc(status)}</div>`:"";
- return `<article class="card" data-product="${esc(p.id)}"><div class="art"><button class="favorite-toggle ${state.favorites.includes(p.id)?"active":""}" data-fav="${esc(p.id)}" aria-label="${storeUiLabel("В избранное")}">${state.favorites.includes(p.id)?"♥":"♡"}</button>${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="${priority?'eager':'lazy'}" decoding="async" fetchpriority="${priority?'high':'low'}" style="width:100%;height:100%;object-fit:cover;border-radius:12px">`:esc(mark)}</div><div class="tag">${esc(storeUiLabel(p.game_category||"DIGITAL"))} · ${esc(sub)}${esc(platformLabel)}</div><h3>${esc(p.name)}</h3><div class="muted desc">${esc(summary)}</div>${pricePreview}${statusMarkup}${rating}<button class="buy" type="button">${storeUiLabel("Подробнее")}　→</button></article>`;
+ return `<article class="card" data-product="${esc(p.id)}"><div class="art"><button class="favorite-toggle ${state.favorites.includes(p.id)?"active":""}" data-fav="${esc(p.id)}" aria-label="${storeUiLabel("В избранное")}">${state.favorites.includes(p.id)?"♥":"♡"}</button>${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="${eager?'eager':'lazy'}" decoding="async" fetchpriority="${priority?'high':eager?'auto':'low'}" style="width:100%;height:100%;object-fit:cover;border-radius:12px">`:esc(mark)}</div><div class="tag">${esc(storeUiLabel(p.game_category||"DIGITAL"))} · ${esc(sub)}${esc(platformLabel)}</div><h3>${esc(p.name)}</h3><div class="muted desc">${esc(summary)}</div>${pricePreview}${statusMarkup}${rating}<button class="buy" type="button">${storeUiLabel("Подробнее")}　→</button></article>`;
 }
 function renderCategories(){
  const games=state.games.length?state.games:fallbackGames.map((name,i)=>({name,sort_order:i}));
@@ -2852,7 +2853,25 @@ function marketPerfCacheCount(kind){try{const d=JSON.parse(localStorage.getItem(
 function setMarketListCache(key,data){const entry={at:Date.now(),data};touchBoundedMap(m.listingCache,key,entry,MARKET_LIST_MEMORY_CAP);try{const storageKey='kds_market_list_v1:'+key;sessionStorage.setItem(storageKey,JSON.stringify(entry));let keys=JSON.parse(sessionStorage.getItem('kds_market_list_keys_v1')||'[]');keys=keys.filter(x=>x!==storageKey);keys.push(storageKey);while(keys.length>8){const expired=keys.shift();sessionStorage.removeItem(expired);}sessionStorage.setItem('kds_market_list_keys_v1',JSON.stringify(keys));}catch(_){} }
 // V15.12.61: one in-flight request per exact filter set; preload and user navigation share it.
 function fetchMarketListingsCached(params,force=false){const key=marketListCacheKey(params);const cached=getMarketListCache(key);if(cached&&!force){marketPerfCacheCount("hits");return Promise.resolve(cached);}const pending=m.listingRequestPending.get(key);if(pending)return pending;marketPerfCacheCount("misses");const promise=marketListingsSource(params).then(data=>{setMarketListCache(key,data);return data;}).finally(()=>{if(m.listingRequestPending.get(key)===promise)m.listingRequestPending.delete(key);});m.listingRequestPending.set(key,promise);return promise;}
-function prefetchTopMarketGames(){if(m.prefetchedGamesDone)return;m.prefetchedGamesDone=true;const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;if(connection?.saveData||/^(slow-)?(2g|3g)$/.test(connection?.effectiveType||''))return;let remembered='';try{remembered=localStorage.getItem('kds_market_last_game_id')||'';}catch(_){}const ids=[remembered,...(m.top||[]).slice(0,3)].filter((id,i,a)=>id&&a.indexOf(id)===i&&m.games.some(g=>g.id===id)).slice(0,3);if(!ids.length)return;const run=()=>{for(const gameId of ids){const params={game_id:gameId,category_id:'',q:'',sort:'random',only_online:'',only_automatic:'',standoff_filters:''};fetchMarketListingsCached(params).catch(error=>console.warn('KADZI market prefetch:',error?.message||error));}};if('requestIdleCallback'in window)window.requestIdleCallback(run,{timeout:1400});else window.setTimeout(run,450);}
+function prefetchTopMarketGames(){
+ if(m.prefetchedGamesDone)return;
+ m.prefetchedGamesDone=true;
+ const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+ const effectiveType=String(connection?.effectiveType||'');
+ const deviceMemory=Number(navigator.deviceMemory||0);
+ if(connection?.saveData||/^(slow-)?(2g|3g)$/.test(effectiveType)||(deviceMemory>0&&deviceMemory<=2))return;
+ let remembered='';
+ try{remembered=localStorage.getItem('kds_market_last_game_id')||'';}catch(_){}
+ const validGame=id=>id&&m.games.some(g=>String(g.id)===String(id));
+ const gameId=validGame(remembered)?remembered:(m.top||[]).find(validGame)||'';
+ if(!gameId)return;
+ const run=()=>{
+  const params={game_id:gameId,category_id:'',q:'',sort:'random',only_online:'',only_automatic:'',standoff_filters:''};
+  fetchMarketListingsCached(params).catch(error=>console.warn('KADZI market prefetch:',error?.message||error));
+ };
+ if('requestIdleCallback'in window)window.requestIdleCallback(run,{timeout:1800});
+ else window.setTimeout(run,800);
+}
 function readListingDetailCache(id){const now=Date.now(),memory=m.listingDetailCache.get(id);if(memory&&now-memory.at<MARKET_DETAIL_CACHE_TTL){touchBoundedMap(m.listingDetailCache,id,memory,MARKET_DETAIL_MEMORY_CAP);marketPerfSave('detail',0,'Кэш');return memory.data;}try{const key='kds_market_detail_v1:'+id,stored=JSON.parse(sessionStorage.getItem(key)||'null');if(stored?.data&&Number.isFinite(stored.at)&&now-stored.at<MARKET_DETAIL_CACHE_TTL){touchBoundedMap(m.listingDetailCache,id,stored,MARKET_DETAIL_MEMORY_CAP);marketPerfSave('detail',0,'Кэш');return stored.data;}if(stored)sessionStorage.removeItem(key);}catch(_){}return null;}
 function writeListingDetailCache(id,data){const entry={at:Date.now(),data};touchBoundedMap(m.listingDetailCache,id,entry,MARKET_DETAIL_MEMORY_CAP);try{const key='kds_market_detail_v1:'+id;sessionStorage.setItem(key,JSON.stringify(entry));let keys=JSON.parse(sessionStorage.getItem('kds_market_detail_keys_v1')||'[]');keys=keys.filter(x=>x!==key);keys.push(key);while(keys.length>20){const expired=keys.shift();sessionStorage.removeItem(expired);}sessionStorage.setItem('kds_market_detail_keys_v1',JSON.stringify(keys));}catch(_){} }
 function fetchListingDetailCached(id){const cached=readListingDetailCache(id);if(cached)return Promise.resolve(cached);if(m.listingDetailPending.has(id))return m.listingDetailPending.get(id);const started=performance.now();const promise=api('GET',null,'listing_detail',{listing_id:id}).then(data=>{const result={listing:data.listing||{},images:data.images||[]};marketPerfSave('detail',performance.now()-started,'Supabase');writeListingDetailCache(id,result);return result;}).finally(()=>m.listingDetailPending.delete(id));m.listingDetailPending.set(id,promise);return promise;}
@@ -2894,7 +2913,7 @@ async function api(method='GET',body=null,section='bootstrap',params={},fetchOpt
  let data={};try{data=await response.json();}catch(_){}
  if(!response.ok)throw new Error(data.error||'Ошибка запроса к маркетплейсу');return data;
 }
-async function compressMarketplaceImage(file){if(!file||!file.type.startsWith('image/'))throw new Error('Выбери изображение.');if(file.size>6*1024*1024)throw new Error('Размер фотографии не должен превышать 6 МБ.');const bitmap=await createImageBitmap(file);const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale)),canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{alpha:false});ctx.drawImage(bitmap,0,0,width,height);bitmap.close?.();let blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Не удалось обработать фото.')),'image/webp',0.82));if(blob.type!=='image/webp')throw new Error('Браузер не поддерживает WebP.');if(blob.size>4*1024*1024)blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Не удалось сжать фото.')),'image/webp',0.68));if(blob.size>4*1024*1024)throw new Error('Фото слишком большое после сжатия.');return blob;}
+async function compressMarketplaceImage(file){if(!file||!file.type.startsWith('image/'))throw new Error('Выбери изображение.');if(file.size>6*1024*1024)throw new Error('Размер фотографии не должен превышать 6 МБ.');const bitmap=await createImageBitmap(file);const scale=Math.min(1,1440/Math.max(bitmap.width,bitmap.height));const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale)),canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{alpha:false});ctx.drawImage(bitmap,0,0,width,height);bitmap.close?.();let blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Не удалось обработать фото.')),'image/webp',0.78));if(blob.type!=='image/webp')throw new Error('Браузер не поддерживает WebP.');if(blob.size>4*1024*1024)blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Не удалось сжать фото.')),'image/webp',0.65));if(blob.size>4*1024*1024)throw new Error('Фото слишком большое после сжатия.');return blob;}
 function marketplaceStorageClient(){if(window.kdsSupabase?.storage)return window.kdsSupabase;if(window.__kdsMarketStorageClient?.storage)return window.__kdsMarketStorageClient;if(!window.supabase?.createClient)throw new Error('Модуль загрузки фотографий недоступен.');window.__kdsMarketStorageClient=window.supabase.createClient('https://vpuaihznkswrpsqxgcvm.supabase.co','sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P',{auth:{persistSession:false,autoRefreshToken:false}});return window.__kdsMarketStorageClient;}
 async function uploadMarketplaceImage(blob){const prepared=await api('POST',{action:'prepare_listing_image_upload'},'');if(!prepared?.path||!prepared?.token)throw new Error('Не удалось подготовить загрузку фотографии.');const uploaded=await marketplaceStorageClient().storage.from('kds-marketplace-media').uploadToSignedUrl(prepared.path,prepared.token,blob,{contentType:'image/webp',cacheControl:'31536000',upsert:false});if(uploaded.error)throw uploaded.error;const complete=await api('POST',{action:'complete_listing_image_upload',path:prepared.path},'');if(!complete?.success||!complete?.storage_path)throw new Error('Сервер не подтвердил загрузку фотографии.');return complete.storage_path;}
 
