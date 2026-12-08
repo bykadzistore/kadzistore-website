@@ -352,7 +352,7 @@ body.kds-admin-locked>header,body.kds-admin-locked>main,body.kds-admin-locked>#a
   <div id="sanctionControls" class="hide">
    <div class="panel" style="margin:12px 0;padding:12px">
     <div class="number">Устройства и IP проверяемого профиля</div>
-    <div class="muted">История технических подключений за последние 90 дней. Просмотр фиксируется в журнале действий администратора. IP и модель устройства — вспомогательные сигналы: общий Wi-Fi, VPN или одинаковые устройства не доказывают принадлежность аккаунтов одному человеку.</div>
+    <div class="muted">Для проверяемого профиля показываются 3 последних подключения. Для найденных связанных профилей — полная сохранённая история IP и моделей устройств. Просмотр фиксируется в журнале действий администратора. IP и модель устройства — вспомогательные сигналы: общий Wi-Fi, VPN или одинаковые устройства не доказывают принадлежность аккаунтов одному человеку.</div>
     <div id="sanctionUserAccessDetails" class="muted" style="margin-top:8px">Загрузка технических данных…</div>
    </div>
    <div class="panel" style="margin:12px 0;padding:12px">
@@ -559,7 +559,7 @@ window.__kdsWebReady.then(async user=>{
    gate.style.display='none';
    if(!window.__kdsAdminAppLoaded){
     window.__kdsAdminAppLoaded=true;
-    const app=document.createElement('script');app.src='/admin-app.js?v=20261208-v56-device-ip-view';
+    const app=document.createElement('script');app.src='/admin-app.js?v=20261208-v57-linked-full-access-history';
     app.onload=()=>{const ui=document.createElement('script');ui.src='/admin-ui.js?v=20261205-v20-news-nav';document.body.appendChild(ui);};
     app.onerror=()=>{window.__kdsAdminAppLoaded=false;document.body.classList.add('kds-admin-locked');gate.style.display='grid';mfaBox.hidden=false;mfaStatus.textContent='Не удалось загрузить интерфейс. Обнови страницу.';};
     document.body.appendChild(app);
