@@ -1,0 +1,72 @@
+name: KADZI STORE - switch frontend to EU Supabase
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/kds-eu-switch.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  replace-project-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Replace Seoul project reference with Frankfurt
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          old = "vpuaihznkswrpsqxgcvm"
+          new = "yyqryyhrxnscvtyfcoqt"
+          files = [
+              "index.html",
+              "vercel.json",
+              "admin-app.js",
+              "web-auth.js",
+              "telegram-miniapp-source.html",
+          ]
+
+          total = 0
+          for name in files:
+              path = Path(name)
+              if not path.is_file():
+                  raise SystemExit(f"STOP: required file is missing: {name}")
+              content = path.read_text(encoding="utf-8")
+              count = content.count(old)
+              if count:
+                  path.write_text(content.replace(old, new), encoding="utf-8")
+                  total += count
+              print(f"{name}: replaced {count}")
+
+          if total == 0:
+              raise SystemExit("STOP: no Seoul references found; nothing was changed.")
+
+          for name in files:
+              content = Path(name).read_text(encoding="utf-8")
+              if old in content:
+                  raise SystemExit(f"STOP: old project reference remains in {name}")
+
+          print(f"SUCCESS: replaced {total} occurrences across {len(files)} files.")
+          PY
+
+      - name: Commit changes
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html vercel.json admin-app.js web-auth.js telegram-miniapp-source.html
+          if git diff --cached --quiet; then
+            echo "No file changes to commit."
+            exit 0
+          fi
+          git commit -m "Switch frontend Supabase reference to Frankfurt"
+          git push origin HEAD:main
