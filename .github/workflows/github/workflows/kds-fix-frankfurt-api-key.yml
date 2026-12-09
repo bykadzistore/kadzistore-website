@@ -1,0 +1,83 @@
+name: KADZI Frankfurt API key fix
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/kds-fix-frankfurt-api-key.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  replace-key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Replace old Supabase publishable key
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+
+          old = "sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P"
+          new = "sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi"
+
+          result = subprocess.run(
+              ["git", "grep", "-Il", old],
+              text=True, capture_output=True, check=False
+          )
+          files = [Path(line) for line in result.stdout.splitlines() if line.strip()]
+          changed = []
+          for path in files:
+              try:
+                  content = path.read_text(encoding="utf-8")
+              except (UnicodeDecodeError, OSError):
+                  continue
+              updated = content.replace(old, new)
+              if updated != content:
+                  path.write_text(updated, encoding="utf-8")
+                  changed.append(str(path))
+
+          # catalog.html was an older standalone page and still referenced Seoul.
+          catalog = Path("catalog.html")
+          if catalog.exists():
+              content = catalog.read_text(encoding="utf-8")
+              updated = content.replace(
+                  "https://vpuaihznkswrpsqxgcvm.supabase.co",
+                  "https://yyqryyhrxnscvtyfcoqt.supabase.co"
+              )
+              if updated != content:
+                  catalog.write_text(updated, encoding="utf-8")
+                  if str(catalog) not in changed:
+                      changed.append(str(catalog))
+
+          if not changed:
+              print("No old key or old catalog URL found; nothing to change.")
+          else:
+              print("Updated files:")
+              print("\n".join(changed))
+          PY
+
+      - name: Verify and commit
+        shell: bash
+        run: |
+          if git grep -n "sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P" -- '*.html' '*.js' '*.mjs' '*.cjs' '*.json' '*.ts' '*.tsx'; then
+            echo "ERROR: old Supabase key remains in source files."
+            exit 1
+          fi
+          if git diff --quiet; then
+            echo "No source changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Fix Frankfurt Supabase publishable API key"
+          git push
