@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const SUPABASE_URL = 'https://vpuaihznkswrpsqxgcvm.supabase.co';
+  const SUPABASE_URL = 'https://yyqryyhrxnscvtyfcoqt.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P';
   const PRIVACY_VERSION = '2026-12-02-2';
   const AGREEMENT_VERSION = '2026-12-02-1';
@@ -1078,7 +1078,7 @@
   // remain blocked until a Supabase session AND legal acceptance are confirmed.
   window.fetch = async (input, init = {}) => {
     const rawUrl = typeof input === 'string' ? input : (input?.url || '');
-    const isKdsFunction = /vpuaihznkswrpsqxgcvm\.supabase\.co\/functions\/v1\//i.test(rawUrl);
+    const isKdsFunction = /yyqryyhrxnscvtyfcoqt\.supabase\.co\/functions\/v1\//i.test(rawUrl);
     if (!isKdsFunction) return nativeFetch(input, init);
 
     await window.__kdsAuthReady;

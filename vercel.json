@@ -2,19 +2,19 @@
   "rewrites": [
     {
       "source": "/api/public/store",
-      "destination": "https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-api-v9"
+      "destination": "https://yyqryyhrxnscvtyfcoqt.supabase.co/functions/v1/kds-api-v9"
     },
     {
       "source": "/api/public/marketplace",
-      "destination": "https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-marketplace"
+      "destination": "https://yyqryyhrxnscvtyfcoqt.supabase.co/functions/v1/kds-marketplace"
     },
     {
       "source": "/api/public/stats",
-      "destination": "https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-public-stats"
+      "destination": "https://yyqryyhrxnscvtyfcoqt.supabase.co/functions/v1/kds-public-stats"
     },
     {
       "source": "/api/web/:path*",
-      "destination": "https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-web/:path*"
+      "destination": "https://yyqryyhrxnscvtyfcoqt.supabase.co/functions/v1/kds-web/:path*"
     },
     {
       "source": "/admin",

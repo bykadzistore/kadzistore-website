@@ -44,7 +44,7 @@ async function api(method="GET",body,section){
  const d=await r.json(); if(!r.ok)throw new Error(d.error||"Ошибка запроса"); return d;
 }
 
-const KDS_SUPPORT_API="https://vpuaihznkswrpsqxgcvm.supabase.co/functions/v1/kds-support";
+const KDS_SUPPORT_API="https://yyqryyhrxnscvtyfcoqt.supabase.co/functions/v1/kds-support";
 let supportAdminTickets=[],supportAdminSelected=null;
 const supportStatusLabels={open:"Открыт",in_progress:"В работе",waiting_user:"Ожидает пользователя",closed:"Закрыт · можно открыть",closed_final:"Закрыт окончательно"};
 const supportCategoryLabels={order:"Проблема с заказом",payment:"Проблема с платежом",account:"Проблема с аккаунтом",other:"Другое"};
