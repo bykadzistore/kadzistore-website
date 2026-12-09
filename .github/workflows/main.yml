@@ -1,0 +1,77 @@
+name: KDS - fix Frankfurt Supabase publishable key
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/kds-fix-frankfurt-api-key.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  replace-frontend-key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Replace old Supabase key and URL
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+
+          old_key = b"sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P"
+          new_key = b"sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi"
+          old_url = b"https://vpuaihznkswrpsqxgcvm.supabase.co"
+          new_url = b"https://yyqryyhrxnscvtyfcoqt.supabase.co"
+
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          changed = []
+          for raw in tracked:
+              if not raw:
+                  continue
+              path = Path(raw.decode("utf-8", "surrogateescape"))
+              try:
+                  original = path.read_bytes()
+              except OSError:
+                  continue
+              if b"\0" in original:
+                  continue
+              updated = original.replace(old_key, new_key).replace(old_url, new_url)
+              if updated != original:
+                  path.write_bytes(updated)
+                  changed.append(str(path))
+
+          if not changed:
+              raise SystemExit("No old key or Seoul URL found; stopping safely.")
+
+          print("Changed files:")
+          print("\n".join(changed))
+          PY
+
+      - name: Verify old frontend credentials are gone
+        shell: bash
+        run: |
+          if git grep -n -I -E 'sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeK9P|vpuaihznkswrpsqxgcvm\.supabase\.co' -- '*.html' '*.js' '*.mjs' '*.cjs' '*.json' '*.ts' '*.tsx'; then
+            echo "ERROR: old frontend key or Seoul URL remains."
+            exit 1
+          fi
+          echo "PASS: old frontend key and Seoul URL are absent from tracked frontend files."
+
+      - name: Commit and push
+        shell: bash
+        run: |
+          if git diff --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Fix Frankfurt Supabase frontend credentials"
+          git push origin HEAD:main
