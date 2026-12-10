@@ -1102,13 +1102,26 @@
   // remain blocked until a Supabase session AND legal acceptance are confirmed.
   window.fetch = async (input, init = {}) => {
     const rawUrl = typeof input === 'string' ? input : (input?.url || '');
-    const isKdsFunction = /yyqryyhrxnscvtyfcoqt\.supabase\.co\/functions\/v1\//i.test(rawUrl);
+    const parsedUrl = new URL(rawUrl, location.href);
+    const sameOrigin = parsedUrl.origin === location.origin;
+    const path = parsedUrl.pathname;
+    const isProxyFunction = sameOrigin && (
+      /^\/api\/supabase\/functions\/v1\//i.test(path) ||
+      /^\/api\/public\/(store|marketplace|stats)\/?$/i.test(path)
+    );
+    const isDirectFunction = /yyqryyhrxnscvtyfcoqt\.supabase\.co\/functions\/v1\//i.test(rawUrl);
+    const isKdsFunction = isProxyFunction || isDirectFunction;
     if (!isKdsFunction) return nativeFetch(input, init);
 
     await window.__kdsAuthReady;
     const requestMethod = String(init.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
-    const parsedUrl = new URL(rawUrl, location.href);
-    const functionName = (parsedUrl.pathname.match(/\/functions\/v1\/([^/]+)/i) || [])[1] || '';
+    const functionPathMatch = path.match(/\/functions\/v1\/([^/]+)/i);
+    const publicRouteNames = {
+      '/api/public/store': 'kds-api-v9',
+      '/api/public/marketplace': 'kds-marketplace',
+      '/api/public/stats': 'kds-public-stats'
+    };
+    const functionName = functionPathMatch?.[1] || publicRouteNames[path.replace(/\/$/, '')] || '';
     const section = parsedUrl.searchParams.get('section') || '';
     const isPublicStats = functionName === 'kds-public-stats';
     const isPublicStoreBootstrap = functionName === 'kds-api-v9' && !section;
