@@ -256,3 +256,18 @@ begin
   return jsonb_build_object('issued', true, 'key', v_key.key_value, 'order_id', v_order.id);
 end;
 $function$;
+
+-- Security: order fulfillment modifies paid orders and exposes delivery secrets.
+-- Only the trusted server API may invoke these endpoints.
+REVOKE ALL ON FUNCTION public.kds_admin_fulfill_order(uuid,bigint,text,text,text,text)
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.kds_admin_fulfill_order(uuid,bigint,text,text,text,text,text)
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.kds_auto_fulfill_key(uuid,bigint)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.kds_admin_fulfill_order(uuid,bigint,text,text,text,text)
+  TO service_role;
+GRANT EXECUTE ON FUNCTION public.kds_admin_fulfill_order(uuid,bigint,text,text,text,text,text)
+  TO service_role;
+GRANT EXECUTE ON FUNCTION public.kds_auto_fulfill_key(uuid,bigint)
+  TO service_role;

@@ -1,0 +1,15 @@
+{
+  "description": "Merged archive: current GitHub main files take precedence; V101-only files are retained.",
+  "github_commit": "0057d6eb71cac0c34d2d7574bc58ac9832c62d9c",
+  "sources": {
+    "github_tracked_files": 71,
+    "v101_files": 183,
+    "v101_only_files_retained": 150,
+    "overlapping_files_using_github_version": 33
+  },
+  "frankfurt_region_replacements": {
+    "index.html": 2,
+    "test-index.html": 2
+  },
+  "note": "This is a source-code merge ZIP. It does not migrate live database/storage/auth data or prove production readiness."
+}

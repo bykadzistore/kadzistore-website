@@ -1,0 +1,7 @@
+/* KADZI STORE V60 - OAuth callback panel for tablet and desktop. */
+@media (min-width: 651px) {
+  body { padding: 32px !important; }
+  body > .panel { width: min(100%,560px) !important; padding: 38px !important; border-radius: 26px !important; }
+  body > .panel .brand { font-size: 30px !important; }
+  body > .panel #status { font-size: 16px !important; }
+}
