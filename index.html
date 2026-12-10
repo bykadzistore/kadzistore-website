@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- KADZI STORE V116: bounded startup waits prevent an endless boot overlay -->
 <!-- KADZI STORE V45: guest marketplace idle-prefetch, precise startup metrics and backend catalog cache -->
 <!-- KADZI STORE V40: profile-gated menu startup and verified account readiness -->
 <!-- KADZI STORE V35: private section warm-up, cached order navigation and non-blocking public stats -->
@@ -2773,13 +2774,18 @@ window.addEventListener("scroll",()=>{if($("notifications").classList.contains("
 if(tg?.initData){try{tg.ready();tg.expand();}catch(_){}}
 let hasCachedCatalog=false;
 function hideKdsBoot(){window.__kdsStartupHoldBoot=false;document.documentElement.classList.remove("kds-web-pending");if(!window.__kdsMenuUnlockedAt){window.__kdsMenuUnlockedAt=performance.now();window.kdsPerfMark?.("menu-unlock",window.__kdsMenuUnlockedAt-Number(window.__kdsBootStartedAt||window.__kdsMenuUnlockedAt));}const boot=$("kdsBoot");if(!boot)return;const message=$("kdsBootMessage");if(message)message.innerHTML="Профиль и меню <span>готовы к работе</span>";boot.classList.add("kdsBootOut");setTimeout(()=>boot.remove(),230);}
-function showKdsBootError(){const message=$("kdsBootMessage");if(message)message.textContent="Не удалось загрузить данные. Проверь соединение и повтори попытку.";const retry=$("kdsBootRetry");if(retry){retry.style.display="inline-flex";retry.disabled=false;}}
+function showKdsBootError(){const message=$("kdsBootMessage");if(message)message.innerHTML="Загрузка задерживается <span>проверь соединение и попробуй ещё раз</span>";const retry=$("kdsBootRetry");if(retry){retry.style.display="inline-flex";retry.disabled=false;}}
 async function prepareCurrency(){try{const saved=localStorage.getItem("kds_display_currency");if(saved==="USDT"){if(cachedUsdtRate()){displayCurrency="USDT";loadUsdtRubRate().then(()=>renderCurrency()).catch(()=>{});}else{try{await loadUsdtRubRate();}catch(e){if(!usdtRubRate)throw e;}displayCurrency="USDT";}}}catch(_){displayCurrency="RUB";}saveCurrency();renderCurrency();}
 async function keepBootVisibleForMinimum(){await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}
 function scheduleKdsPublicStatsWarmup(){
  const run=()=>loadPublicStats().catch(error=>console.warn('KADZI public stats warm-up:',error?.message||error));
  if('requestIdleCallback'in window)window.requestIdleCallback(run,{timeout:1600});
  else window.setTimeout(run,650);
+}
+function withKdsStartupTimeout(promise,ms,label){
+  let timer=0;
+  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" не ответил за "+Math.round(ms/1000)+" сек.")),ms);});
+  return Promise.race([Promise.resolve(promise),timeout]).finally(()=>clearTimeout(timer));
 }
 async function finishKdsBoot(){
   // Keep the startup screen in place until the authenticated profile and the
@@ -2793,7 +2799,8 @@ async function finishKdsBoot(){
   // only; guests load the public snapshot. This avoids downloading the same
   // catalogue twice during startup and keeps the menu behind the profile gate.
   if(window.__kdsWebReady){
-    try{await window.__kdsWebReady;}catch(error){console.warn("KADZI web session warm-up:",error?.message||error);}
+    try{await withKdsStartupTimeout(window.__kdsWebReady,10000,"Подготовка сессии");}
+    catch(error){console.warn("KADZI web session warm-up:",error?.message||error);}
   }
   const authReadyAt=performance.now();
   const authReadyElapsed=authReadyAt-Number(window.__kdsBootStartedAt||authReadyAt);
@@ -2807,7 +2814,8 @@ async function finishKdsBoot(){
 
   const storePromise=authenticated?refresh():refreshPublicStoreSnapshot().then(ok=>ok===true?true:refresh());
   let storeReady=false;
-  try{storeReady=await storePromise===true;}catch(error){console.warn("KADZI store bootstrap failed:",error?.message||error);}
+  try{storeReady=await withKdsStartupTimeout(storePromise,18000,"Загрузка каталога и профиля")===true;}
+  catch(error){console.warn("KADZI store bootstrap failed:",error?.message||error);}
   // Currency conversion is optional display data. It must never hold the profile/menu gate.
   Promise.resolve().then(prepareCurrency).catch(error=>console.warn("KADZI currency warm-up:",error?.message||error));
 
@@ -2856,13 +2864,14 @@ async function finishKdsBoot(){
 $("kdsBootRetry").onclick=async()=>{
   const retry=$("kdsBootRetry");retry.disabled=true;retry.textContent="Загружаем...";
   hasCachedCatalog=hydrateStoreCatalogCache();
-  if(window.__kdsWebReady){try{await window.__kdsWebReady;}catch(_){}}
+  if(window.__kdsWebReady){try{await withKdsStartupTimeout(window.__kdsWebReady,10000,"Подготовка сессии");}catch(error){console.warn("KADZI retry session wait:",error?.message||error);}}
   const authReady=window.__kdsWebMode!==true||(window.__kdsWebAuthenticated===true&&window.__kdsWebLegalAccepted===true);
   // Preserve marketplace retry initialization, but do not start it before the
   // website session/profile gate has resolved.
   const marketRetry=typeof window.__kdsMarketplaceReloadStartup==="function"?window.__kdsMarketplaceReloadStartup():window.__kdsMarketplaceStartupPromise||Promise.resolve();
   let storeReady=false;
-  try{storeReady=await (authReady?refresh():refreshPublicStoreSnapshot().then(ok=>ok===true?true:refresh()))===true;}catch(error){console.warn("KADZI retry bootstrap failed:",error?.message||error);}
+  try{storeReady=await withKdsStartupTimeout(authReady?refresh():refreshPublicStoreSnapshot().then(ok=>ok===true?true:refresh()),18000,"Повторная загрузка каталога")===true;}
+  catch(error){console.warn("KADZI retry bootstrap failed:",error?.message||error);}
   Promise.resolve().then(prepareCurrency).catch(error=>console.warn("KADZI currency warm-up:",error?.message||error));
   const ok=storeReady;
   const privacyPending=window.kdsDevicePrivacyPending===true;
