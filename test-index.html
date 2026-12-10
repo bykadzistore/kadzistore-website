@@ -1645,6 +1645,182 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
 @media(max-width:600px){#chats.page.active.kds-chat-open{top:calc(68px + env(safe-area-inset-top))!important;bottom:0!important;padding:0 1px 0!important}#chats.kds-chat-open .kds-chat-room-head{margin:2px 3px 0!important;padding:4px 6px 3px!important}#chats.kds-chat-open #kdsChatOrderLinks{margin:3px 6px 0!important}#chats.kds-chat-open .kds-chat-compose{margin:0 3px!important}}
 </style>
 
+<style id="kds-v125-scrollbar-button-motion">
+/* V125: keep scroll interaction, hide only the visual scrollbar outside filters/dropdowns. */
+*:not(select) { scrollbar-width:none !important; }
+*::-webkit-scrollbar { width:0 !important; height:0 !important; display:none !important; }
+/* Preserve visible scrollbars in filter rails and dropdown/list surfaces. */
+.kds-market-chips,
+.kds-finance-filters,
+.kds-market-filters,
+.kds-order-filters,
+.subcategories,
+.certificate-options,
+.kds-glass-select-popover,
+.kds-market-select-popover,
+.kds-market-menu,
+.kds-topup-select-menu,
+.kds-order-game-suggestions,
+.order-instruction-menu,
+.order-instruction-dropdown,
+.kds-withdrawal-dropdown,
+#kdsFullscreenSelect .kds-fs-list,
+[role="listbox"],
+[role="menu"],
+.dropdown-menu,
+.dropdown-content,
+.select-dropdown,
+.select-menu,
+.filter-dropdown,
+.filter-menu,
+.popover-menu,
+[class*="-suggestions"],
+[class*="-dropdown"],
+[class*="-popover"] {
+  scrollbar-width:thin !important;
+  scrollbar-color:rgba(255,92,121,.48) transparent !important;
+}
+.kds-market-chips::-webkit-scrollbar,
+.kds-finance-filters::-webkit-scrollbar,
+.kds-market-filters::-webkit-scrollbar,
+.kds-order-filters::-webkit-scrollbar,
+.subcategories::-webkit-scrollbar,
+.certificate-options::-webkit-scrollbar,
+.kds-glass-select-popover::-webkit-scrollbar,
+.kds-market-select-popover::-webkit-scrollbar,
+.kds-market-menu::-webkit-scrollbar,
+.kds-topup-select-menu::-webkit-scrollbar,
+.kds-order-game-suggestions::-webkit-scrollbar,
+.order-instruction-menu::-webkit-scrollbar,
+.order-instruction-dropdown::-webkit-scrollbar,
+.kds-withdrawal-dropdown::-webkit-scrollbar,
+#kdsFullscreenSelect .kds-fs-list::-webkit-scrollbar,
+[role="listbox"]::-webkit-scrollbar,
+[role="menu"]::-webkit-scrollbar,
+.dropdown-menu::-webkit-scrollbar,
+.dropdown-content::-webkit-scrollbar,
+.select-dropdown::-webkit-scrollbar,
+.select-menu::-webkit-scrollbar,
+.filter-dropdown::-webkit-scrollbar,
+.filter-menu::-webkit-scrollbar,
+.popover-menu::-webkit-scrollbar,
+[class*="-suggestions"]::-webkit-scrollbar,
+[class*="-dropdown"]::-webkit-scrollbar,
+[class*="-popover"]::-webkit-scrollbar {
+  display:block !important; width:4px !important; height:4px !important;
+}
+.kds-market-chips::-webkit-scrollbar-thumb,
+.kds-finance-filters::-webkit-scrollbar-thumb,
+.kds-market-filters::-webkit-scrollbar-thumb,
+.kds-order-filters::-webkit-scrollbar-thumb,
+.subcategories::-webkit-scrollbar-thumb,
+.certificate-options::-webkit-scrollbar-thumb,
+.kds-glass-select-popover::-webkit-scrollbar-thumb,
+.kds-market-select-popover::-webkit-scrollbar-thumb,
+.kds-market-menu::-webkit-scrollbar-thumb,
+.kds-topup-select-menu::-webkit-scrollbar-thumb,
+.kds-order-game-suggestions::-webkit-scrollbar-thumb,
+.order-instruction-menu::-webkit-scrollbar-thumb,
+.order-instruction-dropdown::-webkit-scrollbar-thumb,
+.kds-withdrawal-dropdown::-webkit-scrollbar-thumb,
+#kdsFullscreenSelect .kds-fs-list::-webkit-scrollbar-thumb,
+[role="listbox"]::-webkit-scrollbar-thumb,
+[role="menu"]::-webkit-scrollbar-thumb,
+.dropdown-menu::-webkit-scrollbar-thumb,
+.dropdown-content::-webkit-scrollbar-thumb,
+.select-dropdown::-webkit-scrollbar-thumb,
+.select-menu::-webkit-scrollbar-thumb,
+.filter-dropdown::-webkit-scrollbar-thumb,
+.filter-menu::-webkit-scrollbar-thumb,
+.popover-menu::-webkit-scrollbar-thumb,
+[class*="-suggestions"]::-webkit-scrollbar-thumb,
+[class*="-dropdown"]::-webkit-scrollbar-thumb,
+[class*="-popover"]::-webkit-scrollbar-thumb {
+  background:rgba(255,92,121,.48); border-radius:99px;
+}
+
+/* Lightweight premium button feedback. No continuous effects, blur, or animated shadows. */
+button:not(.kds-payout-method),
+[role="button"],
+a.btn,
+.btn {
+  transition:transform .18s cubic-bezier(.2,.75,.25,1),
+             box-shadow .2s ease,
+             border-color .2s ease,
+             background-color .2s ease,
+             color .2s ease !important;
+  -webkit-tap-highlight-color:transparent;
+}
+button:not(.kds-payout-method):not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active,
+a.btn:active,
+.btn:active {
+  transform:scale(.975);
+}
+@media (hover:hover) and (pointer:fine) {
+  button:not(.kds-payout-method):not(:disabled):hover,
+  [role="button"]:not([aria-disabled="true"]):hover,
+  a.btn:hover,
+  .btn:hover {
+    transform:translateY(-1px);
+    box-shadow:0 4px 14px rgba(0,0,0,.18);
+  }
+  header button:not(:disabled):hover,
+  .header-actions button:not(:disabled):hover {
+    box-shadow:0 3px 12px rgba(255,92,121,.13);
+  }
+}
+button:focus-visible:not(.kds-payout-method),
+[role="button"]:focus-visible,
+a.btn:focus-visible,
+.btn:focus-visible {
+  outline:2px solid rgba(255,92,121,.72);
+  outline-offset:2px;
+}
+/* Header and bottom navigation get the same restrained light sweep as the payout-card reference. */
+header .header-actions button,
+#kdsMainNav .navin > button {
+  position:relative; overflow:hidden; isolation:isolate;
+}
+header .header-actions button::before,
+#kdsMainNav .navin > button::before {
+  content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+  background:linear-gradient(110deg,transparent 18%,rgba(255,255,255,.12) 48%,transparent 76%);
+  transform:translateX(-125%); transition:transform .62s ease;
+}
+header .header-actions button > svg,
+header .header-actions button > span:not(.notification-dot),
+header .header-actions button > b,
+#kdsMainNav .navin > button > * { position:relative; z-index:1; }
+@media (hover:hover) and (pointer:fine) {
+  header .header-actions button:not(:disabled):hover::before,
+  #kdsMainNav .navin > button:not(:disabled):hover::before { transform:translateX(125%); }
+}
+/* Navigation gets a small animated active marker and responsive icon feedback. */
+#kdsMainNav .navin > button { position:relative; }
+#kdsMainNav .navin > button::after {
+  content:""; position:absolute; left:30%; right:30%; bottom:1px; height:2px;
+  border-radius:99px; background:var(--green,#49e8aa);
+  transform:scaleX(0); opacity:0;
+  transition:transform .22s ease,opacity .22s ease;
+}
+#kdsMainNav .navin > button.active::after { transform:scaleX(1); opacity:.9; }
+#kdsMainNav .navin > button .kds-nav-icon {
+  transition:transform .2s cubic-bezier(.2,.75,.25,1);
+}
+@media (hover:hover) and (pointer:fine) {
+  #kdsMainNav .navin > button:not(:disabled):hover .kds-nav-icon {
+    transform:translateY(-2px) scale(1.06);
+  }
+}
+/* The Gram/USDT payout cards are intentionally excluded and remain exactly as in V123. */
+@media (prefers-reduced-motion:reduce) {
+  button:not(.kds-payout-method), [role="button"], a.btn, .btn,
+  #kdsMainNav .navin > button::after, #kdsMainNav .navin > button .kds-nav-icon {
+    transition:none !important; animation:none !important;
+  }
+}
+</style>
 </head>
 <body>
 <div id="kdsBoot" role="status" aria-live="polite">
