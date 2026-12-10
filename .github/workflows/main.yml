@@ -36,6 +36,8 @@ jobs:
               if not raw:
                   continue
               path = Path(raw.decode("utf-8", "surrogateescape"))
+              if raw.startswith(b".github/workflows/"):
+    continue
               try:
                   original = path.read_bytes()
               except OSError:
@@ -57,7 +59,7 @@ jobs:
       - name: Verify old frontend credentials are gone
         shell: bash
         run: |
-          if git grep -n -I -E 'sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeK9P|vpuaihznkswrpsqxgcvm\.supabase\.co' -- '*.html' '*.js' '*.mjs' '*.cjs' '*.json' '*.ts' '*.tsx'; then
+          if git grep -n -I -E 'sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P|vpuaihznkswrpsqxgcvm\.supabase\.co' -- '*.html' '*.js' '*.mjs' '*.cjs' '*.json' '*.ts' '*.tsx'; then
             echo "ERROR: old frontend key or Seoul URL remains."
             exit 1
           fi
