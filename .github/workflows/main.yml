@@ -37,7 +37,7 @@ jobs:
                   continue
               path = Path(raw.decode("utf-8", "surrogateescape"))
               if raw.startswith(b".github/workflows/"):
-    continue
+               continue
               try:
                   original = path.read_bytes()
               except OSError:
