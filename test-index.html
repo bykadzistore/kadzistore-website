@@ -1474,6 +1474,40 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
     <button id="kdsBootRetry" type="button">Повторить загрузку</button>
   </div>
 </div>
+<script id="kds-v117-boot-failsafe">
+(()=>{
+ const boot=document.getElementById('kdsBoot');
+ const message=document.getElementById('kdsBootMessage');
+ const retry=document.getElementById('kdsBootRetry');
+ if(!boot||!message||!retry)return;
+ let shown=false;
+ const reveal=(reason)=>{
+  if(shown||!document.getElementById('kdsBoot'))return;
+  shown=true;
+  message.textContent=reason||'Запуск не завершился';
+  const detail=document.createElement('span');
+  detail.textContent='Похоже, один из этапов запуска не ответил. Перезагрузи страницу.';
+  message.appendChild(document.createTextNode(' '));
+  message.appendChild(detail);
+  retry.style.display='inline-flex';
+  retry.disabled=false;
+  retry.textContent='Перезагрузить страницу';
+  retry.onclick=()=>location.reload();
+ };
+ window.addEventListener('error',event=>{
+  if(!window.__kdsMenuUnlockedAt)reveal('Ошибка запуска KADZI STORE');
+  console.error('KADZI boot runtime error:',event.message||event.error||event);
+ });
+ window.addEventListener('unhandledrejection',event=>{
+  if(!window.__kdsMenuUnlockedAt)console.error('KADZI boot unhandled rejection:',event.reason);
+ });
+ // Independent guard: works even if the main application script fails before
+ // finishKdsBoot() is reached or its retry handler is never installed.
+ window.setTimeout(()=>{
+  if(document.getElementById('kdsBoot')&&!window.__kdsMenuUnlockedAt)reveal('Загрузка не завершилась');
+ },35000);
+})();
+</script>
 <div class="gate" id="gate" hidden>
   <div class="gatebox kds-preentry" role="dialog" aria-modal="true" aria-labelledby="kdsAuthTitle" style="width:min(100%,430px);max-width:430px;text-align:left">
     <button id="kdsAuthClose" class="kds-auth-close" type="button" aria-label="Закрыть окно входа">×</button>
@@ -2352,7 +2386,7 @@ async function createStarsTopupInvoice(){
    paymentTab=window.open("about:blank","_blank");
    if(paymentTab){
     paymentTab.document.open();
-    paymentTab.document.write('<!doctype html><html lang="ru"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KADZI STORE · Telegram Stars</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#10131a;color:#f4f6fb;font:15px system-ui;text-align:center"><main><div style="font-size:28px;margin-bottom:12px">⭐</div><b>Создаём счёт Telegram Stars…</b><p style="color:#9da6b5;font-size:12px">Не закрывай эту вкладку</p></main>
+    paymentTab.document.write(`<!doctype html><html lang="ru"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KADZI STORE · Telegram Stars</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#10131a;color:#f4f6fb;font:15px system-ui;text-align:center"><main><div style="font-size:28px;margin-bottom:12px">⭐</div><b>Создаём счёт Telegram Stars…</b><p style="color:#9da6b5;font-size:12px">Не закрывай эту вкладку</p></main>
 <style id="kds-v115-chat-icon-centering">
 /* Center both close/back glyphs optically and geometrically in their hit areas. */
 #chats.kds-chat-open .kds-chat-back{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;line-height:1!important;padding:0!important;position:relative!important;}
@@ -2366,9 +2400,9 @@ async function createStarsTopupInvoice(){
   // Expose a safe bridge so returning to Chats never throws a ReferenceError.
   if(typeof window.loadPublicStats!=='function')window.loadPublicStats=(...args)=>window.kdsLoadPublicStats?.(...args);
 })();
-</script>
+<\/script>
 
-</body></html>');
+</body></html>`);
     paymentTab.document.close();
    }
   }catch(_){paymentTab=null;}
