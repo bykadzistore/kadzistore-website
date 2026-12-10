@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const SUPABASE_URL = 'https://yyqryyhrxnscvtyfcoqt.supabase.co';
+  const SUPABASE_URL = `${location.origin}/api/supabase`;
   const SUPABASE_KEY = 'sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi';
   const PRIVACY_VERSION = '2026-12-02-2';
   const AGREEMENT_VERSION = '2026-12-02-1';
@@ -9,7 +9,31 @@
   try {
     const params = new URLSearchParams(location.search);
     const incomingReferral = params.get('ref') || '';
-    if (/^[A-Za-z0-9_-]{12,64}$/.test(incomingReferral)) sessionStorage.setItem(KDS_MEDIA_REFERRAL_KEY, incomingReferral);
+    if (/^[A-Za-z0-9_-]{12,64}$/.test(incomingReferral)) {
+      sessionStorage.setItem(KDS_MEDIA_REFERRAL_KEY, incomingReferral);
+      const trackedKey = `kds_media_visit_tracked:${incomingReferral}`;
+      const pendingKey = `kds_media_visit_pending:${incomingReferral}`;
+      if (!sessionStorage.getItem(trackedKey) && !sessionStorage.getItem(pendingKey)) {
+        sessionStorage.setItem(pendingKey, '1');
+        fetch(`${location.origin}/api/supabase/functions/v1/kds-media-track`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+          body: JSON.stringify({ referral_code: incomingReferral }),
+          cache: 'no-store',
+          credentials: 'omit',
+          keepalive: true
+        }).then(async response => {
+          const result = await response.json().catch(() => ({}));
+          if (response.ok && result.success === true && result.tracked === true) {
+            sessionStorage.setItem(trackedKey, '1');
+          }
+        }).catch(error => {
+          console.warn('KADZI media referral visit tracking unavailable:', error?.message || error);
+        }).finally(() => {
+          sessionStorage.removeItem(pendingKey);
+        });
+      }
+    }
     if (params.has('ref')) { params.delete('ref'); const cleanQuery = params.toString(); history.replaceState(history.state, '', location.pathname + (cleanQuery ? '?' + cleanQuery : '') + location.hash); }
   } catch (_) {}
   const app = document.getElementById('app');
@@ -508,7 +532,7 @@
     return;
   }
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
+    auth: { storageKey: 'sb-yyqryyhrxnscvtyfcoqt-auth-token', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
   });
   window.kdsSupabase = client;
 

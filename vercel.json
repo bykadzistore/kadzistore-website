@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/supabase/:path*",
+      "destination": "https://yyqryyhrxnscvtyfcoqt.supabase.co/:path*"
+    },
+    {
       "source": "/api/public/store",
       "destination": "https://yyqryyhrxnscvtyfcoqt.supabase.co/functions/v1/kds-api-v9"
     },
