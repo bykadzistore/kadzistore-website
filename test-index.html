@@ -4461,4 +4461,21 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important;}
 #kdsMainNav .navin button small{font-size:11px!important;font-weight:750!important;line-height:1.2!important}
 @media(min-width:650px){#kdsMainNav.nav{display:none!important}#kdsMainNav.nav.kds-nav-open{display:block!important}}
 </style>
+
+<style id="kds-v109-chat-room-offset-and-fixed-photo-preview">
+/* V109: the open conversation starts below the global site header. */
+#chats.page.active.kds-chat-open{top:calc(68px + env(safe-area-inset-top))!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;height:auto!important;min-height:0!important;z-index:3!important;padding:0 12px 8px!important;box-sizing:border-box!important}
+#chats.kds-chat-open #kdsChatRoom{height:100%!important;max-height:100%!important;min-height:0!important;margin:0!important}
+#chats.kds-chat-open .kds-chat-room-head{padding:8px 10px!important;min-height:56px!important;box-sizing:border-box!important;align-items:center!important;overflow:visible!important}
+/* Photo preview is a fixed, compact row: no internal vertical scrolling. */
+#chats.kds-chat-open #kdsChatAttachments{display:block!important;flex:0 0 76px!important;height:76px!important;min-height:76px!important;max-height:76px!important;padding:6px 10px!important;box-sizing:border-box!important;overflow:hidden!important}
+#chats.kds-chat-open #kdsChatAttachments[hidden]{display:none!important}
+#chats.kds-chat-open .kds-chat-attachment-preview{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;height:64px!important;min-height:64px!important;max-height:64px!important;padding:6px 9px!important;box-sizing:border-box!important;overflow:hidden!important}
+#chats.kds-chat-open .kds-chat-attachment-preview img{width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;flex:0 0 48px!important;object-fit:cover!important}
+#chats.kds-chat-open .kds-chat-attachment-preview>div{min-width:0!important;flex:1 1 auto!important;overflow:hidden!important}
+#chats.kds-chat-open .kds-chat-attachment-preview b,#chats.kds-chat-open .kds-chat-attachment-preview small{display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+#chats.kds-chat-open .kds-chat-attachment-preview button{display:grid!important;place-items:center!important;align-self:center!important;width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;flex:0 0 32px!important;margin:0!important;padding:0!important;box-sizing:border-box!important;line-height:1!important;text-align:center!important;font-size:21px!important}
+@media(max-width:600px){#chats.page.active.kds-chat-open{top:calc(68px + env(safe-area-inset-top))!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;padding:0 10px 8px!important}#chats.kds-chat-open .kds-chat-room-head{padding:8px!important}}
+</style>
+
 </body></html>
