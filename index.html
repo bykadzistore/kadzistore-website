@@ -1576,7 +1576,13 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
 }
 </style>
 
-<style id="kds-order-instruction-dropdown">.order-instruction-dropdown{position:relative;margin-top:10px;z-index:1}.order-instruction-dropdown summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;min-height:40px;padding:9px 12px;border:1px solid rgba(105,220,170,.28);border-radius:12px;background:linear-gradient(125deg,rgba(55,190,137,.15),rgba(255,255,255,.035));color:#c6f8df;font-size:12px;font-weight:800}.order-instruction-dropdown summary::-webkit-details-marker{display:none}.order-instruction-dropdown summary span{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:7px;background:rgba(72,218,157,.15);color:#71e9b2;font-size:10px}.order-instruction-dropdown summary i{margin-left:auto;font-style:normal;color:#7ce7b9;font-size:16px;transition:transform .18s}.order-instruction-dropdown[open] summary i{transform:rotate(180deg)}.order-instruction-menu{display:grid;gap:6px;margin-top:7px;padding:8px;border:1px solid rgba(120,220,180,.2);border-radius:12px;background:linear-gradient(145deg,#1b3029f5,#101b18f7);box-shadow:0 12px 28px #0006}.order-instruction-menu a{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 11px;border:1px solid rgba(255,255,255,.07);border-radius:9px;background:rgba(255,255,255,.035);color:#bdf5d9;text-decoration:none;font-size:12px;font-weight:700}.order-instruction-menu a span{color:#62dca3}</style></head>
+<style id="kds-order-instruction-dropdown">.order-instruction-dropdown{position:relative;margin-top:10px;z-index:1}.order-instruction-dropdown summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;min-height:40px;padding:9px 12px;border:1px solid rgba(105,220,170,.28);border-radius:12px;background:linear-gradient(125deg,rgba(55,190,137,.15),rgba(255,255,255,.035));color:#c6f8df;font-size:12px;font-weight:800}.order-instruction-dropdown summary::-webkit-details-marker{display:none}.order-instruction-dropdown summary span{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:7px;background:rgba(72,218,157,.15);color:#71e9b2;font-size:10px}.order-instruction-dropdown summary i{margin-left:auto;font-style:normal;color:#7ce7b9;font-size:16px;transition:transform .18s}.order-instruction-dropdown[open] summary i{transform:rotate(180deg)}.order-instruction-menu{display:grid;gap:6px;margin-top:7px;padding:8px;border:1px solid rgba(120,220,180,.2);border-radius:12px;background:linear-gradient(145deg,#1b3029f5,#101b18f7);box-shadow:0 12px 28px #0006}.order-instruction-menu a{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 11px;border:1px solid rgba(255,255,255,.07);border-radius:9px;background:rgba(255,255,255,.035);color:#bdf5d9;text-decoration:none;font-size:12px;font-weight:700}.order-instruction-menu a span{color:#62dca3}</style>
+<style id="kds-marketplace-field-validation-v1">
+.kds-field-validation-error{display:block!important;color:#e53945!important;font-size:15px!important;font-weight:800!important;line-height:1.35!important;margin:7px 0 0!important}
+.kds-field-validation-invalid{border:1.5px solid #e53945!important;outline:0!important;box-shadow:0 0 0 2px rgba(229,57,69,.12)!important}
+.kds-field-validation-label{display:block!important}
+</style>
+</head>
 <body>
 <div id="kdsBoot" role="status" aria-live="polite">
   <div class="kds-boot-shell">
@@ -3433,10 +3439,23 @@ function showEditLotModal(l){
    const description=gold?'':$('kdsEditDescription').value.trim();
    const purchaseTerms=$('kdsEditTerms').value.trim();
    const titleEn=$('kdsEditTitleEn').value.trim(),descriptionEn=$('kdsEditDescriptionEn').value.trim(),postPaymentRu=$('kdsEditPostPaymentRu').value.trim(),postPaymentEn=$('kdsEditPostPaymentEn').value.trim();
-   if(!gold){validateEnglishLotFields({'Short description / listing title':titleEn,'Full description':descriptionEn,'Message after payment':postPaymentEn});if(titleEn.length<3||descriptionEn.length<5)throw new Error('Заполни английское название и полное описание.');}
+   if(!gold){
+    if(titleEn&&!isLatinScriptText(titleEn))return kdsShowListingFieldError('kdsEditTitleEn',kdsListingValidationText('Используй латинские буквы в этом поле.','Use Latin characters in this field.'),v=>!String(v||'').trim()||isLatinScriptText(v),'en');
+    if(descriptionEn&&!isLatinScriptText(descriptionEn))return kdsShowListingFieldError('kdsEditDescriptionEn',kdsListingValidationText('Используй латинские буквы в этом поле.','Use Latin characters in this field.'),v=>!String(v||'').trim()||isLatinScriptText(v),'en');
+    if(titleEn.length<3)return kdsShowListingFieldError('kdsEditTitleEn',kdsListingValidationText('Заполни английское название. Минимум 3 символа.','Enter the English title. Minimum 3 characters.'),v=>String(v||'').trim().length>=3,'en');
+    if(descriptionEn.length<5)return kdsShowListingFieldError('kdsEditDescriptionEn',kdsListingValidationText('Заполни полное английское описание. Минимум 5 символов.','Enter the full English description. Minimum 5 characters.'),v=>String(v||'').trim().length>=5,'en');
+    if(postPaymentEn&&!isLatinScriptText(postPaymentEn))return kdsShowListingFieldError('kdsEditPostPaymentEn',kdsListingValidationText('Используй латинские буквы в этом поле.','Use Latin characters in this field.'),v=>!String(v||'').trim()||isLatinScriptText(v),'en');
+   }
    if(autoTitle&&!generatedTitle)throw new Error('Выбери все параметры объявления.');
-   if(!gold&&!autoTitle&&!donationFixed&&(title.length<3||short.length<5||description.length<5))throw new Error('Для обычного товара нужны название, краткое и полное описание.');
-   const priceRule=validateMarketplaceListingPrice(price,min,gold,requiresTenRubMinimum(g,c));if(priceRule)throw new Error(priceRule);if(!Number.isInteger(stock)||stock<1||!Number.isInteger(min)||min<1||min>stock)throw new Error('Проверь количество и минимальный заказ.');
+   if(!gold&&!autoTitle&&!donationFixed){
+    if(title.length<5)return kdsShowListingFieldError('kdsEditTitle',kdsListingValidationText('Минимальная длина названия — 5 символов.','Title must contain at least 5 characters.'),v=>String(v||'').trim().length>=5,'ru');
+    if(description.length<5)return kdsShowListingFieldError('kdsEditDescription',kdsListingValidationText('Минимальная длина описания — 5 символов.','Description must contain at least 5 characters.'),v=>String(v||'').trim().length>=5,'ru');
+   }
+   const priceRule=validateMarketplaceListingPrice(price,min,gold,requiresTenRubMinimum(g,c));if(priceRule)return kdsShowListingFieldError(gold?'kdsEditGoldPrice':'kdsEditPrice',kdsListingValidationText('Укажи корректную цену и проверь минимальную сумму заказа.', 'Enter a valid price and check the minimum order amount.'),v=>!validateMarketplaceListingPrice(parseRubInput(v),min,gold,requiresTenRubMinimum(g,c)));
+   if(!Number.isInteger(stock)||stock<1)return kdsShowListingFieldError(gold?'kdsEditGoldStock':'kdsEditStock',kdsListingValidationText('Количество должно быть целым числом не меньше 1.','Quantity must be a whole number of at least 1.'),v=>Number.isInteger(Number(v))&&Number(v)>=1);
+   if(!Number.isInteger(min)||min<1||min>stock)return kdsShowListingFieldError(gold?'kdsEditGoldMin':'kdsEditMin',kdsListingValidationText('Минимальный заказ должен быть от 1 и не превышать остаток.','Minimum order must be at least 1 and cannot exceed available stock.'),v=>Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=Number(gold?$('kdsEditGoldStock').value:$('kdsEditStock').value));
+   if(postPaymentRu.length>3000)return kdsShowListingFieldError('kdsEditPostPaymentRu',kdsListingValidationText('Максимальная длина — 3000 символов.','Maximum length — 3000 characters.'),v=>String(v||'').length<=3000,'ru');
+   if(purchaseTerms.length>3000)return kdsShowListingFieldError('kdsEditTerms',kdsListingValidationText('Максимальная длина — 3000 символов.','Maximum length — 3000 characters.'),v=>String(v||'').length<=3000);
    if(purchaseTerms.length>3000)throw new Error('Условия передачи не должны превышать 3000 символов.');
    save.disabled=true;save.innerHTML='<span class="kds-market-action-spinner"></span>Сохраняем…';status.textContent='Загружаем фотографии и сохраняем лот…';
    const imagePaths=[];
@@ -3780,6 +3799,59 @@ function generatePlatformNickname(){return 'user_'+String(Math.floor(Math.random
 function registeredPlatformNickname(){return String(window.__kdsAuthProfile?.platform_username||m.user?.platform_username||'').trim();}
 function defaultMarketplaceNickname(){const registered=registeredPlatformNickname();if(registered)return registered;if(window.__kdsWebMode&&window.__kdsWebAuthenticated)return '';return generatePlatformNickname();}
 async function ensureProfile(){if(m.profile)return true;const field=$('kdsSellSellerNickname'),nickname=(defaultMarketplaceNickname()||field?.value||'').trim();if(!nickname){toast('Сначала выбери никнейм KADZI при регистрации.');window.kdsStartWebLogin?.('Для завершения регистрации выбери никнейм KADZI.');return false;}if(!/^(?:[A-Za-z0-9]{3,20}|user_[0-9]{1,9})$/.test(nickname)){toast('Никнейм должен быть выбран при регистрации.');return false;}try{const d=await api('POST',{action:'save_profile',seller_nickname:nickname});m.profile=d.profile;renderNicknameSettings();$('kdsSellSellerNicknameWrap').hidden=true;return true;}catch(e){toast(e.message||'Не удалось автоматически создать профиль продавца.');return false;}}
+
+function kdsShowListingFieldError(fieldId,message,validWhenFixed,locale){
+ const field=$(fieldId);if(!field)return false;
+ const label=field.closest('label')||field.parentElement;
+ if(!label)return false;
+ const group=field.closest('[data-kds-locale-switch]');
+ if(group&&locale&&['ru','en'].includes(locale)){
+  group.dataset.activeLocale=locale;
+  group.querySelectorAll('[data-kds-locale-tab]').forEach(tab=>{const active=tab.dataset.kdsLocaleTab===locale;tab.classList.toggle('active',active);tab.setAttribute('aria-selected',active?'true':'false');});
+  group.querySelectorAll('[data-kds-locale-panel]').forEach(panel=>{panel.hidden=panel.dataset.kdsLocalePanel!==locale;});
+ }
+ let error=label.querySelector(':scope > .kds-field-validation-error');
+ if(!error){error=document.createElement('div');error.className='kds-field-validation-error';error.setAttribute('role','alert');field.insertAdjacentElement('afterend',error);}
+ error.textContent=message;field.classList.add('kds-field-validation-invalid');field.setAttribute('aria-invalid','true');
+ field.__kdsValidationPredicate=typeof validWhenFixed==='function'?validWhenFixed:()=>false;
+ field.scrollIntoView?.({behavior:'smooth',block:'center'});
+ setTimeout(()=>{try{field.focus({preventScroll:true});}catch(_){field.focus?.();}},250);
+ return false;
+}
+function kdsClearListingFieldError(field){
+ if(!field)return;
+ const label=field.closest('label')||field.parentElement;
+ label?.querySelector(':scope > .kds-field-validation-error')?.remove();
+ field.classList.remove('kds-field-validation-invalid');field.removeAttribute('aria-invalid');field.__kdsValidationPredicate=null;
+}
+if(!window.__kdsListingFieldValidationBound){
+ window.__kdsListingFieldValidationBound=true;
+ document.addEventListener('input',event=>{
+  const field=event.target;if(!field?.classList?.contains('kds-field-validation-invalid'))return;
+  try{if(field.__kdsValidationPredicate?.(field.value)){kdsClearListingFieldError(field);}}catch(_){}
+ },true);
+ document.addEventListener('change',event=>{
+  const field=event.target;if(!field?.classList?.contains('kds-field-validation-invalid'))return;
+  try{if(field.__kdsValidationPredicate?.(field.value)){kdsClearListingFieldError(field);}}catch(_){}
+ },true);
+}
+
+function kdsShowMetaListingError(containerId,message){
+ const box=$(containerId),field=box?[...box.querySelectorAll('select.meta-native')].find(x=>!String(x.value||'').trim())||box.querySelector('select.meta-native'):null;
+ if(!field)return false;
+ const label=field.closest('label'),trigger=label?.querySelector('.meta-trigger');
+ let error=label?.querySelector('.kds-field-validation-error');
+ if(!error&&label){error=document.createElement('div');error.className='kds-field-validation-error';error.setAttribute('role','alert');label.appendChild(error);}
+ if(error)error.textContent=message;
+ trigger?.classList.add('kds-field-validation-invalid');
+ const clear=()=>{if(field.value){error?.remove();trigger?.classList.remove('kds-field-validation-invalid');field.removeEventListener('change',clear);}};
+ field.addEventListener('change',clear);
+ trigger?.scrollIntoView?.({behavior:'smooth',block:'center'});trigger?.focus?.();
+ return false;
+}
+
+function kdsListingValidationText(ru,en){return marketInterfaceLanguage()==='en'?en:ru;}
+
 function setSellLocale(locale){
  const group=document.querySelector('[data-kds-locale-switch="sell"]');
  if(!group)return;
@@ -3842,8 +3914,8 @@ async function createListing(){
   const gameId=String($('kdsSellGame')?.value||m.gameId||'');
   const categoryId=String($('kdsSellCategory')?.value||m.categoryId||'');
   const game=m.games.find(g=>g.id===gameId),category=m.categories.find(c=>c.id===categoryId);
-  if(!game){setStatus('Ошибка: выбери категорию.');toast('Выбери категорию перед публикацией.');return;}
-  if(!category||category.game_id!==gameId||category.is_active===false){setStatus('Ошибка: выбери доступную категорию.');toast('Выбери доступную категорию для выбранной категории.');return;}
+  if(!game)return kdsShowListingFieldError('kdsSellGame',kdsListingValidationText('Выбери игру.','Select a game.'),v=>!!String(v||'').trim());
+  if(!category||category.game_id!==gameId||category.is_active===false)return kdsShowListingFieldError('kdsSellCategory',kdsListingValidationText('Выбери доступную подкатегорию.','Select an available category.'),v=>{const c=m.categories.find(x=>x.id===String(v||''));return !!c&&c.game_id===String($('kdsSellGame')?.value||'')&&c.is_active!==false;});
   m.gameId=gameId;m.categoryId=categoryId;
   const gold=isGoldCategory(gameId,categoryId);
   const auto=!gold&&$('kdsSellAuto').checked;
@@ -3855,14 +3927,22 @@ async function createListing(){
   const shortEn=$('kdsSellShortEn').value.trim(),descriptionEn=$('kdsSellDescriptionEn').value.trim();
   const postPaymentRu=$('kdsSellPostPaymentRu').value.trim(),postPaymentEn=$('kdsSellPostPaymentEn').value.trim();
   const meta=readMetaFields('kdsStandoffSellerFields'),kind=standoffKind(gameId,categoryId),donationFixed=kind==='donation'&&meta.donation_product&&meta.donation_product!=='Прочее',autoTitle=isAutoTitleKind(kind),generatedTitle=autoMetaTitle(kind,meta),title=gold?`${stock} ${currencyUnit(gameId,categoryId)}`:(short||generatedTitle||(donationFixed?meta.donation_product:''));
-  if(!gold){validateEnglishLotFields({'Short description / listing title':shortEn,'Full description':descriptionEn,'Message after payment':postPaymentEn});if(shortEn.length<3||descriptionEn.length<5){showEnglishLotValidation(shortEn,descriptionEn);return;}clearEnglishLotValidation();}
-  if(autoTitle&&!generatedTitle){setStatus('Выбери параметры объявления.');toast('Выбери все параметры объявления.');return;}
-  if(!gold&&!donationFixed&&!autoTitle&&short.length<5){setStatus('Ошибка: краткое описание — минимум 5 символов.');toast('Краткое описание / название лота должно содержать минимум 5 символов.');$('kdsSellShort').focus();return;}
-  if(!gold&&!donationFixed&&!autoTitle&&description.length<5){setStatus('Ошибка: полное описание — минимум 5 символов.');toast('Полное описание должно содержать минимум 5 символов.');$('kdsSellDescription').focus();return;}
-  const priceRule=validateMarketplaceListingPrice(price,min,gold,requiresTenRubMinimum(gameId,categoryId));if(priceRule){setStatus('Ошибка: '+priceRule);toast(priceRule);return;}
-  if(!Number.isInteger(stock)||stock<1){setStatus('Ошибка: количество товара должно быть от 1.');toast('Количество товара должно быть не меньше 1.');return;}
-  if(!Number.isInteger(min)||min<1||min>stock){setStatus('Ошибка: минимальный заказ превышает остаток.');toast('Минимальный заказ не может быть больше остатка.');return;}
-  if(auto&&!autoItems.length){setStatus('Ошибка: добавь товары для автовыдачи.');toast('Добавь строки товара для автоматической выдачи.');$('kdsSellAutoItems').focus();return;}
+  if(!gold){
+   if(shortEn&&!isLatinScriptText(shortEn))return kdsShowListingFieldError('kdsSellShortEn',kdsListingValidationText('Используй латинские буквы в этом поле.','Use Latin characters in this field.'),v=>!String(v||'').trim()||isLatinScriptText(v),'en');
+   if(descriptionEn&&!isLatinScriptText(descriptionEn))return kdsShowListingFieldError('kdsSellDescriptionEn',kdsListingValidationText('Используй латинские буквы в этом поле.','Use Latin characters in this field.'),v=>!String(v||'').trim()||isLatinScriptText(v),'en');
+   if(shortEn.length<3)return kdsShowListingFieldError('kdsSellShortEn',kdsListingValidationText('Заполни английское название. Минимум 3 символа.','Enter the English title. Minimum 3 characters.'),v=>String(v||'').trim().length>=3,'en');
+   if(descriptionEn.length<5)return kdsShowListingFieldError('kdsSellDescriptionEn',kdsListingValidationText('Заполни полное английское описание. Минимум 5 символов.','Enter the full English description. Minimum 5 characters.'),v=>String(v||'').trim().length>=5,'en');
+   if(postPaymentRu.length>3000)return kdsShowListingFieldError('kdsSellPostPaymentRu',kdsListingValidationText('Максимальная длина — 3000 символов.','Maximum length — 3000 characters.'),v=>String(v||'').length<=3000,'ru');
+   if(postPaymentEn&&!isLatinScriptText(postPaymentEn))return kdsShowListingFieldError('kdsSellPostPaymentEn',kdsListingValidationText('Используй латинские буквы в этом поле.','Use Latin characters in this field.'),v=>!String(v||'').trim()||isLatinScriptText(v),'en');
+  }
+  if(autoTitle&&!generatedTitle)return kdsShowMetaListingError('kdsStandoffSellerFields',kdsListingValidationText('Выбери обязательные параметры объявления.','Select the required listing options.'));
+  if(!gold&&!donationFixed&&!autoTitle&&short.length<5)return kdsShowListingFieldError('kdsSellShort',kdsListingValidationText('Минимальная длина — 5 символов.','Minimum length — 5 characters.'),v=>String(v||'').trim().length>=5,'ru');
+  if(!gold&&!donationFixed&&!autoTitle&&description.length<5)return kdsShowListingFieldError('kdsSellDescription',kdsListingValidationText('Минимальная длина — 5 символов.','Minimum length — 5 characters.'),v=>String(v||'').trim().length>=5,'ru');
+  const priceField=gold?'kdsSellGoldPrice':'kdsSellPrice';
+  const priceRule=validateMarketplaceListingPrice(price,min,gold,requiresTenRubMinimum(gameId,categoryId));if(priceRule)return kdsShowListingFieldError(priceField,marketInterfaceLanguage()==='en'?'Enter a valid price and check the minimum order amount.':priceRule,v=>{const n=parseRubInput(v);return !validateMarketplaceListingPrice(n,min,gold,requiresTenRubMinimum(gameId,categoryId));});
+  if(!Number.isInteger(stock)||stock<1)return kdsShowListingFieldError(gold?'kdsSellGoldStock':'kdsSellStock',kdsListingValidationText('Количество должно быть целым числом не меньше 1.','Quantity must be a whole number of at least 1.'),v=>Number.isInteger(Number(v))&&Number(v)>=1);
+  if(!Number.isInteger(min)||min<1||min>stock)return kdsShowListingFieldError(gold?'kdsSellGoldMin':'kdsSellMin',kdsListingValidationText('Минимальный заказ должен быть от 1 и не превышать остаток.','Minimum order must be at least 1 and cannot exceed available stock.'),v=>Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=Number(gold?$('kdsSellGoldStock').value:$('kdsSellStock').value));
+  if(auto&&!autoItems.length)return kdsShowListingFieldError('kdsSellAutoItems',kdsListingValidationText('Добавь хотя бы одну строку товара для автовыдачи.','Add at least one item for automatic delivery.'),v=>String(v||'').split(/\r?\n/).some(x=>x.trim()));
   if(m.images.length>6){setStatus('Ошибка: максимум 6 фото.');toast('Можно добавить не более 6 фотографий.');return;}
   btn.textContent='Подготавливаем…';setStatus('Проверка данных пройдена.');
   if(!await ensureProfile()){setStatus('Не удалось создать профиль продавца.');return;}
