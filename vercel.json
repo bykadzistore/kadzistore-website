@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/vendor/supabase.js",
+      "destination": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+    },
+    {
       "source": "/api/supabase/:path*",
       "destination": "https://yyqryyhrxnscvtyfcoqt.supabase.co/:path*"
     },
