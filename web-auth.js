@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const SUPABASE_URL = 'https://yyqryyhrxnscvtyfcoqt.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P';
+  const SUPABASE_KEY = 'sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi';
   const PRIVACY_VERSION = '2026-12-02-2';
   const AGREEMENT_VERSION = '2026-12-02-1';
   const KDS_WEB_URL = `${SUPABASE_URL}/functions/v1/kds-web`;

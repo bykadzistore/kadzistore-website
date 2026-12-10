@@ -26,7 +26,7 @@ jobs:
           from pathlib import Path
           import subprocess
 
-          old = "sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P"
+          old = "sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi"
           new = "sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi"
 
           result = subprocess.run(
@@ -50,7 +50,7 @@ jobs:
           if catalog.exists():
               content = catalog.read_text(encoding="utf-8")
               updated = content.replace(
-                  "https://vpuaihznkswrpsqxgcvm.supabase.co",
+                  "https://yyqryyhrxnscvtyfcoqt.supabase.co",
                   "https://yyqryyhrxnscvtyfcoqt.supabase.co"
               )
               if updated != content:
@@ -68,7 +68,7 @@ jobs:
       - name: Verify and commit
         shell: bash
         run: |
-          if git grep -n "sb_publishable_MwVrOiMsgKJU5XBNaAsy_Q_xeE-kY9P" -- '*.html' '*.js' '*.mjs' '*.cjs' '*.json' '*.ts' '*.tsx'; then
+          if git grep -n "sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi" -- '*.html' '*.js' '*.mjs' '*.cjs' '*.json' '*.ts' '*.tsx'; then
             echo "ERROR: old Supabase key remains in source files."
             exit 1
           fi
