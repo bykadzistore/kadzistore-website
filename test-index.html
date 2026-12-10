@@ -3031,6 +3031,8 @@ function renderChatNotificationButton(){const button=$('kdsChatNotificationsTogg
 async function toggleChatNotifications(){if(!m.chatGroup)return;const button=$('kdsChatNotificationsToggle'),next=m.chatNotificationEnabled===false;const ids=(m.chatOrders||[]).map(o=>o.id);if(button)button.disabled=true;try{const d=await api('POST',{action:'set_chat_notification_settings',order_ids:ids,enabled:next},'');if(!d.success)throw new Error('Не удалось сохранить настройки уведомлений');m.chatNotificationEnabled=next;renderChatNotificationButton();toast(next?'Уведомления чата включены':'Уведомления чата отключены');}catch(e){toast(e.message||'Ошибка настроек уведомлений');}finally{if(button)button.disabled=false;}}
 function renderChatOrderLinks(group){const host=$('kdsChatOrderLinks');if(!host)return;if(host._kdsOrderCycleTimer){clearInterval(host._kdsOrderCycleTimer);host._kdsOrderCycleTimer=null;}const active=(group?.orders||[]).filter(o=>['paid','delivered','disputed'].includes(o.status)).sort((a,b)=>new Date(b.updated_at||b.created_at||0)-new Date(a.updated_at||a.created_at||0));host.innerHTML='';if(!active.length){host.hidden=true;return;}host.hidden=false;const roleFor=o=>o.role==='seller'?'seller':'buyer';const visible=active.slice(0,5);visible.forEach(o=>{const b=document.createElement('button');b.type='button';b.className='kds-chat-order-chip';b.dataset.chatOrderRole=roleFor(o);b.dataset.chatOrderCode=o.order_code||'';b.textContent='#'+String(o.order_code||'—').slice(-5);b.title=(roleFor(o)==='seller'?'Мои продажи':'Мои покупки')+' · заказ #'+String(o.order_code||'');host.appendChild(b);});if(active.length>5){let index=5;const timer=setInterval(()=>{if(!host.isConnected||!document.getElementById('kdsChatRoom')?.classList.contains('show')){clearInterval(timer);return;}const chips=[...host.querySelectorAll('.kds-chat-order-chip')];if(!chips.length)return;const slot=(index-5)%5,order=active[index%active.length];const chip=chips[slot];chip.dataset.chatOrderRole=roleFor(order);chip.dataset.chatOrderCode=order.order_code||'';chip.textContent='#'+String(order.order_code||'—').slice(-5);chip.title=(roleFor(order)==='seller'?'Мои продажи':'Мои покупки')+' · заказ #'+String(order.order_code||'');index++;},4500);host._kdsOrderCycleTimer=timer;}}
 async function openChat(id,order=null){if(window.__kdsWebMode===true&&(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted)){window.kdsStartWebLogin?.('Войди или создай аккаунт, чтобы открыть чаты.');return;}let group=m.chatGroups?.find(g=>g.id===id);if(!group){const o=order||m.orders.find(x=>x.id===id);if(!o)return;group=m.chatGroups?.find(g=>g.id===partnerIdFor(o))||{id:partnerIdFor(o),partner:o.partner,orders:[o],active:o,latest:o};}const o=order||group.active||group.latest;if(!o)return;stopChatPolling(true);m.chatLastMessageAt=null;m.chatHasOlderMessages=false;m.chatGroup=group;m.chatOrders=group.orders;m.order=o;setKdsRoutePath('/chat?id='+encodeURIComponent(group.id));const orderIds=new Set(group.orders.map(x=>x.id));m.chatMessages=(m.chatOutbox||[]).filter(x=>orderIds.has(x.order_id));$('kdsChatList').style.display='none';$('chats').classList.add('kds-chat-open');$('kdsChatRoom').classList.add('show');$('kdsChatName').textContent=group.partner?.seller_nickname||'Участник сделки';$('kdsChatName').dataset.openPublicProfile=group.partner?.user_id||group.id||'';const chatAvatar=group.partner?.avatar_url||group.partner?.profile_avatar_url||group.partner?.photo_url||group.partner?.profile?.avatar_url||'';$('kdsChatAvatar').innerHTML=chatAvatar?'<img src="'+esc(chatAvatar)+'" alt="" loading="lazy" decoding="async">':esc(($('kdsChatName').textContent||'K').slice(0,1).toUpperCase());renderChatOrderLinks(group);const orderLinks=$('kdsChatOrderLinks'),chatHead=$('kdsChatRoom')?.querySelector('.kds-chat-room-head');if(orderLinks&&chatHead&&orderLinks.parentElement===chatHead)chatHead.insertAdjacentElement('afterend',orderLinks);const presence=$('kdsChatPresence');if(presence)presence.innerHTML=presenceHtml(group.partner);const canSend=group.orders.some(x=>['paid','delivered','confirmed','disputed','refunded'].includes(x.status));$('kdsChatRoom').querySelector('.kds-chat-compose').hidden=!canSend;const roomCache=getChatRoomCache(group.id);if(roomCache?.messages?.length){m.chatMessages=roomCache.messages.slice();m.chatLastMessageAt=roomCache.lastMessageAt||null;m.chatHasOlderMessages=roomCache.hasOlderMessages===true;renderMessages(m.chatMessages);refreshChatMessages(group.id,true,false).catch(()=>{});}else{showChatLoading();const token=m.chatLoadToken;const loaded=await refreshChatMessages(group.id,false,true);if(!loaded&&token===m.chatLoadToken)showChatError('Проверь соединение и попробуй ещё раз.');}m.chatPoll=setInterval(()=>{if(document.visibilityState==='visible')refreshChatMessages(group.id,true,false);},4000);}
+window.__kdsOpenChatById=async id=>{await loadChatList();return openChat(id);};window.__kdsLoadChatList=loadChatList;Object.defineProperty(window,'__kdsChatCurrentGroupId',{configurable:true,get:()=>m.chatGroup?.id||''});
+
 function renderMessages(rows,preserveScroll=false){const box=$('kdsChatMessages');const previousHeight=box.scrollHeight,previousTop=box.scrollTop,wasNearBottom=(previousHeight-previousTop-box.clientHeight)<48;box.innerHTML='';if(!rows.length){box.innerHTML='<div class="kds-chat-empty">Сообщений пока нет. Напиши первым.</div>';return;}for(const msg of rows){const type=msg.message_type||'user';const el=document.createElement('div');el.style.contentVisibility='auto';el.style.containIntrinsicSize='auto 86px';el.className='kds-chat-msg'+(msg.sender_id===m.user.id?' mine':'')+(type==='system'?' system kds-system-purchase':type==='delivery'?' delivery':'')+(msg.status==='sending'?' pending':'')+(msg.status==='error'?' failed':'');if(type!=='system'&&type!=='delivery'){const nick=document.createElement('small');nick.className='kds-chat-sender';const own=msg.sender_id===m.user.id;const partnerId=m.chatGroup?.partner?.user_id;const partnerNick=m.chatGroup?.partner?.seller_nickname;const ownNick=m.profile?.seller_nickname||generatePlatformNickname()||'Вы';nick.textContent=own?ownNick:(partnerId&&msg.sender_id===partnerId?(partnerNick||'Собеседник'):(partnerNick||'Собеседник'));el.appendChild(nick);}if(msg.message_text){if(type==='system'){const head=document.createElement('div');head.className='kds-system-brand-head';const badge=document.createElement('span');badge.className='kds-system-brand-badge';badge.innerHTML='<i>KD</i><b>S</b>';const brand=document.createElement('b');brand.textContent='KADZI DIGITAL STORE';head.append(badge,brand);const label=document.createElement('small');label.className='kds-system-label';label.textContent='Системное уведомление';head.appendChild(label);el.appendChild(head);const body=document.createElement('div');body.className='kds-system-purchase-body';String(msg.message_text).split('\n').forEach((line,i)=>{if(i)body.appendChild(document.createElement('br'));const span=document.createElement('span');span.textContent=line;body.appendChild(span);});el.appendChild(body);}else{const t=document.createElement('div');t.textContent=msg.message_text;el.appendChild(t);}}if(msg.image_url){const im=document.createElement('img');im.src=msg.image_url;im.alt='Изображение в чате';im.loading='lazy';im.decoding='async';im.fetchPriority='low';if(!String(msg.image_url).startsWith('data:'))im.setAttribute('data-view-photo',msg.image_url);el.appendChild(im);}if(msg.order_id&&m.chatOrders?.length>1){const orderTag=document.createElement('small');orderTag.className='kds-chat-order-tag';const linked=m.chatOrders.find(x=>x.id===msg.order_id);orderTag.textContent=linked?'Заказ #'+linked.order_code:'Заказ';el.appendChild(orderTag);}if(msg.status==='sending'){const st=document.createElement('small');st.className='kds-chat-send-status';st.textContent='Отправляется…';el.appendChild(st);}else if(msg.status==='error'){const st=document.createElement('small');st.className='kds-chat-send-status';st.textContent='Ошибка отправки';el.appendChild(st);const retry=document.createElement('button');retry.type='button';retry.className='kds-chat-retry-message';retry.dataset.retryMessage=msg.client_message_id;retry.textContent='Повторить';el.appendChild(retry);}else if(msg.client_message_id&&msg.status==='sent'){const st=document.createElement('small');st.className='kds-chat-send-status';st.textContent='Отправлено';el.appendChild(st);}const tm=document.createElement('small');tm.className='kds-chat-msg-time';tm.textContent=new Date(msg.created_at).toLocaleString('ru-RU');el.appendChild(tm);box.appendChild(el);}if(preserveScroll)box.scrollTop=previousTop+(box.scrollHeight-previousHeight);else if(wasNearBottom){const target=box.scrollHeight;box.scrollTo({top:target,behavior:'smooth'});}}
 async function sendPendingMessage(pending){if(!pending||pending.status==='sending')return false;const chatBox=$('kdsChatMessages'),savedChatTop=chatBox?.scrollTop||0;pending.status='sending';renderMessages(m.chatMessages,true);if(chatBox)chatBox.scrollTop=savedChatTop;try{if(pending.file&&!pending.image_path){const uploaded=await api('POST',{action:'upload_chat_image',order_id:pending.order_id,file:pending.file},'');pending.image_path=uploaded.storage_path;}const d=await api('POST',{action:'send_message',order_id:pending.order_id,message_text:pending.message_text,image_path:pending.image_path||null,client_message_id:pending.client_message_id},'');if(!d.message)throw new Error('Сервер не подтвердил отправку сообщения.');if(d.warning==='UNAPPROVED_LINK')toast('Сообщение отправлено и отмечено для проверки администрацией. Не передавай внешние контакты.');m.chatOutbox=m.chatOutbox.filter(x=>x.client_message_id!==pending.client_message_id);pending.file=null;pending.image_url=null;if(m.chatOrders.some(x=>x.id===pending.order_id))mergeChatMessages([d.message],false,true);return true;}catch(e){pending.status='error';pending.error=e.message||'Ошибка отправки';renderMessages(m.chatMessages,true);if(chatBox)chatBox.scrollTop=savedChatTop;toast(pending.error);return false;}}
 async function sendMessage(){if(!m.order||m.chatSending)return;if((m.chatOutbox||[]).length>=4){toast('В очереди уже 4 сообщения. Дождись отправки или повтори неудачные.');return;}const input=$('kdsChatInput'),message=input.value.trim(),file=m.chatImage;if(!message&&!file)return;const clientId=newClientMessageId(),pending={id:'local-'+clientId,client_message_id:clientId,order_id:m.order.id,sender_id:m.user.id,recipient_id:null,thread_type:'deal',message_type:'user',message_text:message,image_path:null,image_url:file?`data:${file.mime};base64,${file.base64}`:null,created_at:new Date().toISOString(),status:'queued',file};const chatBox=$('kdsChatMessages'),wasAtBottom=chatBox?(chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight)<48:true;m.chatOutbox.push(pending);m.chatMessages.push(pending);renderMessages(m.chatMessages,true);if(chatBox&&!wasAtBottom){requestAnimationFrame(()=>chatBox.scrollTo({top:chatBox.scrollHeight,behavior:'smooth'}));}input.value='';m.chatImage=null;$('kdsChatFile').value='';$('kdsChatAttachments').hidden=true;$('kdsChatAttachments').innerHTML='';m.chatSending=true;$('kdsChatSend').disabled=true;try{await sendPendingMessage(pending);}finally{m.chatSending=false;$('kdsChatSend').disabled=false;}}
@@ -3514,7 +3516,7 @@ function bind(){
  sortTrigger?.addEventListener('click',()=>{if(window.kdsOpenFullscreenSelect)window.kdsOpenFullscreenSelect(sortSelect,'Сортировка');});
  sortPopover?.addEventListener('click',e=>{const option=e.target.closest('[data-sort-value]');if(!option)return;sortSelect.value=option.dataset.sortValue;sortTrigger.innerHTML=option.textContent+' <span aria-hidden="true">⌄</span>';sortPopover.querySelectorAll('[data-sort-value]').forEach(x=>x.classList.toggle('active',x===option));sortPopover.hidden=true;sortTrigger.setAttribute('aria-expanded','false');sortSelect.dispatchEvent(new Event('change',{bubbles:true}));});
  document.addEventListener('click',e=>{if(sortWrap&&!sortWrap.contains(e.target)){sortPopover.hidden=true;sortTrigger?.setAttribute('aria-expanded','false');}});
- document.addEventListener('click',e=>{const navItem=e.target.closest('#kdsMainNav [data-go]');if(navItem){const nav=$('kdsMainNav');nav?.classList.remove('kds-nav-open');$('kdsNavToggle')?.setAttribute('aria-expanded','false');if($('kdsNavToggle'))$('kdsNavToggle').innerHTML='<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg>'; }const navToggle=e.target.closest('#kdsNavToggle');if(navToggle){const nav=$('kdsMainNav'),open=!nav.classList.contains('kds-nav-open');nav.classList.toggle('kds-nav-open',open);navToggle.setAttribute('aria-expanded',String(open));navToggle.innerHTML=open?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';return;}if(!e.target.closest('#kdsMainNav')&&!e.target.closest('#kdsNavToggle')){const nav=$('kdsMainNav');nav?.classList.remove('kds-nav-open');$('kdsNavToggle')?.setAttribute('aria-expanded','false');if($('kdsNavToggle'))$('kdsNavToggle').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'; }const p=e.target.closest('[data-open-public-profile]');if(p&&p.dataset.openPublicProfile){if(p.id==='kdsChatName'){goPage('market');}loadPublicProfile(p.dataset.openPublicProfile);}});
+ document.addEventListener('click',e=>{const navItem=e.target.closest('#kdsMainNav [data-go]');if(navItem){const nav=$('kdsMainNav');nav?.classList.remove('kds-nav-open');$('kdsNavToggle')?.setAttribute('aria-expanded','false');if($('kdsNavToggle'))$('kdsNavToggle').innerHTML='<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg>'; }const navToggle=e.target.closest('#kdsNavToggle');if(navToggle){const nav=$('kdsMainNav'),open=!nav.classList.contains('kds-nav-open');nav.classList.toggle('kds-nav-open',open);navToggle.setAttribute('aria-expanded',String(open));navToggle.innerHTML=open?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';return;}if(!e.target.closest('#kdsMainNav')&&!e.target.closest('#kdsNavToggle')){const nav=$('kdsMainNav');nav?.classList.remove('kds-nav-open');$('kdsNavToggle')?.setAttribute('aria-expanded','false');if($('kdsNavToggle'))$('kdsNavToggle').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'; }const p=e.target.closest('[data-open-public-profile]');if(p&&p.dataset.openPublicProfile){if(p.id==='kdsChatName'){try{sessionStorage.setItem('kds_chat_profile_return',m.chatGroup?.id||'');}catch(_){}goPage('market');}loadPublicProfile(p.dataset.openPublicProfile);}});
  $('kdsMarketLots').addEventListener('click',e=>{const b=e.target.closest('[data-open-lot]');if(b)openLot(b.dataset.openLot);});
  $('kdsMarketPagination')?.addEventListener('click',e=>{const b=e.target.closest('[data-market-page]');if(!b||b.disabled)return;const page=Number(b.dataset.marketPage);if(!Number.isInteger(page)||page<1)return;m.listingsPage=page;renderLots();$('kdsMarketLots')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});
  $('kdsMarketPublicProfile').addEventListener('click',e=>{const b=e.target.closest('[data-open-lot]');if(b){openLot(b.dataset.openLot);}});
@@ -4543,5 +4545,130 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important;}
 #chats.kds-chat-open .kds-chat-attachment-preview button{display:grid!important;place-items:center!important;align-self:center!important;width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;flex:0 0 32px!important;margin:0!important;padding:0!important;box-sizing:border-box!important;line-height:1!important;text-align:center!important;font-size:21px!important}
 @media(max-width:600px){#chats.page.active.kds-chat-open{top:calc(68px + env(safe-area-inset-top))!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;padding:0 10px 8px!important}#chats.kds-chat-open .kds-chat-room-head{padding:8px!important}}
 </style>
+
+
+<style id="kds-v114-chat-bottom-profile-return">
+/* V114: keep the conversation below the global header and use the full remaining height. */
+#chats.page.active.kds-chat-open{
+  top:calc(70px + env(safe-area-inset-top))!important;
+  bottom:0!important;
+  height:calc(100dvh - 70px - env(safe-area-inset-top))!important;
+  min-height:0!important;max-height:none!important;
+  padding:0 10px 0!important;margin:0!important;box-sizing:border-box!important;
+  overflow:hidden!important;z-index:20!important;
+}
+#chats.kds-chat-open #kdsChatRoom{
+  display:flex!important;position:relative!important;flex:1 1 auto!important;
+  flex-direction:column!important;width:100%!important;height:100%!important;
+  min-height:0!important;max-height:none!important;margin:0!important;
+  border-radius:18px 18px 0 0!important;overflow:hidden!important;
+}
+/* Compact single-line identity row; order chips remain in their own row below the header. */
+#chats.kds-chat-open .kds-chat-room-head{
+  display:flex!important;flex-direction:column!important;gap:5px!important;
+  flex:0 0 auto!important;margin:10px 7px 0!important;
+  padding:6px 8px!important;min-height:0!important;
+  border-radius:13px!important;box-sizing:border-box!important;
+}
+#chats.kds-chat-open .kds-chat-room-top{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:flex-start!important;gap:7px!important;width:100%!important;min-height:34px!important;
+}
+#chats.kds-chat-open .kds-chat-back{
+  display:grid!important;place-items:center!important;align-self:center!important;
+  flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important;
+  margin:0!important;padding:0!important;line-height:1!important;text-align:center!important;
+  font-size:19px!important;box-sizing:border-box!important;
+}
+#chats.kds-chat-open .kds-chat-avatar{
+  flex:0 0 30px!important;width:30px!important;height:30px!important;
+  min-width:30px!important;min-height:30px!important;margin:0!important;
+}
+#chats.kds-chat-open .kds-chat-identity{
+  display:flex!important;flex:1 1 auto!important;flex-direction:row!important;
+  align-items:center!important;justify-content:flex-start!important;gap:6px!important;
+  min-width:0!important;height:30px!important;overflow:hidden!important;
+}
+#chats.kds-chat-open #kdsChatName{
+  flex:0 1 auto!important;min-width:0!important;max-width:100%!important;
+  margin:0!important;padding:0!important;font-size:12px!important;line-height:1.15!important;
+  text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#chats.kds-chat-open #kdsChatPresence{
+  flex:0 1 auto!important;min-width:0!important;margin:0!important;
+  font-size:9px!important;line-height:1.1!important;white-space:nowrap!important;
+}
+#chats.kds-chat-open .kds-chat-notifications{
+  flex:0 0 auto!important;align-self:center!important;margin:0 0 0 2px!important;
+  padding:5px 7px!important;font-size:9px!important;line-height:1!important;
+}
+#chats.kds-chat-open #kdsChatOrderLinks{
+  display:flex!important;flex:0 0 auto!important;align-items:center!important;
+  gap:5px!important;margin:5px 7px 0!important;padding:0 1px!important;
+  width:auto!important;min-height:0!important;overflow:hidden!important;
+}
+#chats.kds-chat-open #kdsChatOrderLinks[hidden]{display:none!important}
+#chats.kds-chat-open .kds-chat-order-chip{height:26px!important;min-height:26px!important;font-size:9px!important}
+#chats.kds-chat-open #kdsChatMessages{
+  display:flex!important;flex:1 1 0!important;min-height:0!important;height:0!important;
+  max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+}
+#chats.kds-chat-open #kdsChatAttachments{flex:0 0 auto!important;margin:0!important}
+#chats.kds-chat-open .kds-chat-compose{
+  position:relative!important;inset:auto!important;bottom:0!important;
+  display:flex!important;flex:0 0 auto!important;align-self:stretch!important;
+  width:auto!important;margin:0!important;padding:8px 9px 0!important;
+  padding-bottom:0!important;box-sizing:border-box!important;z-index:5!important;
+}
+#chats.kds-chat-open .kds-chat-compose[hidden]{display:none!important}
+@media(max-width:600px){
+  #chats.page.active.kds-chat-open{top:calc(70px + env(safe-area-inset-top))!important;bottom:0!important;padding:0 8px 0!important}
+  #chats.kds-chat-open .kds-chat-room-head{margin:10px 6px 0!important;padding:6px 7px!important}
+  #chats.kds-chat-open #kdsChatOrderLinks{margin:5px 6px 0!important}
+  #chats.kds-chat-open .kds-chat-compose{padding:7px 8px 0!important;padding-bottom:0!important}
+}
+</style>
+
+
+<script id="kds-v114-chat-profile-return">
+(()=>{
+  // Remember the active conversation before opening the public profile.
+  const previousClick=document.addEventListener;
+  document.addEventListener('click',event=>{
+    const profile=event.target.closest('#kdsChatName[data-open-public-profile]');
+    if(!profile)return;
+    const groupId=window.__kdsChatCurrentGroupId||'';
+    if(groupId){try{sessionStorage.setItem('kds_chat_profile_return',groupId);}catch(_){} }
+  },true);
+  // The existing route handler first resolves the intermediate marketplace route.
+  // Restore the originating conversation instead of leaving the user in the market.
+  window.addEventListener('popstate',()=>{
+    let groupId='';try{groupId=sessionStorage.getItem('kds_chat_profile_return')||'';}catch(_){}
+    if(!groupId)return;
+    const path=location.pathname.replace(/\/+$/,'')||'/';
+    if(path!=='/marketplace')return;
+    try{sessionStorage.removeItem('kds_chat_profile_return');}catch(_){}
+    setTimeout(async()=>{
+      try{
+        const chats=document.getElementById('chats');
+        if(!chats)return;
+        window.kdsChatReturnPending=groupId;
+        const nav=document.querySelector('[data-go="chats"]');
+        if(nav)nav.click();
+        else{
+          document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='chats'));
+          await window.__kdsLoadChatList?.();
+        }
+        // Existing page navigation loads the list; wait for it, then reopen this conversation.
+        for(let i=0;i<30;i++){
+          if(window.__kdsOpenChatById){await window.__kdsOpenChatById(groupId);break;}
+          await new Promise(resolve=>setTimeout(resolve,100));
+        }
+        window.kdsChatReturnPending=null;
+      }catch(error){console.warn('KADZI chat profile return:',error);}
+    },80);
+  });
+})();
+</script>
 
 </body></html>
