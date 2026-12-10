@@ -3450,7 +3450,7 @@ function bind(){
  sortTrigger?.addEventListener('click',()=>{if(window.kdsOpenFullscreenSelect)window.kdsOpenFullscreenSelect(sortSelect,'Сортировка');});
  sortPopover?.addEventListener('click',e=>{const option=e.target.closest('[data-sort-value]');if(!option)return;sortSelect.value=option.dataset.sortValue;sortTrigger.innerHTML=option.textContent+' <span aria-hidden="true">⌄</span>';sortPopover.querySelectorAll('[data-sort-value]').forEach(x=>x.classList.toggle('active',x===option));sortPopover.hidden=true;sortTrigger.setAttribute('aria-expanded','false');sortSelect.dispatchEvent(new Event('change',{bubbles:true}));});
  document.addEventListener('click',e=>{if(sortWrap&&!sortWrap.contains(e.target)){sortPopover.hidden=true;sortTrigger?.setAttribute('aria-expanded','false');}});
- document.addEventListener('click',e=>{const navToggle=e.target.closest('#kdsNavToggle');if(navToggle){const nav=$('kdsMainNav'),open=!nav.classList.contains('kds-nav-open');nav.classList.toggle('kds-nav-open',open);navToggle.setAttribute('aria-expanded',String(open));navToggle.textContent=open?'×':'☰';return;}if(!e.target.closest('#kdsMainNav')&&!e.target.closest('#kdsNavToggle')){$('kdsMainNav')?.classList.remove('kds-nav-open');$('kdsNavToggle')?.setAttribute('aria-expanded','false');if($('kdsNavToggle'))$('kdsNavToggle').textContent='☰';}const p=e.target.closest('[data-open-public-profile]');if(p&&p.dataset.openPublicProfile){if(p.id==='kdsChatName'){goPage('market');}loadPublicProfile(p.dataset.openPublicProfile);}});
+ document.addEventListener('click',e=>{const navItem=e.target.closest('#kdsMainNav [data-go]');if(navItem){const nav=$('kdsMainNav');nav?.classList.remove('kds-nav-open');$('kdsNavToggle')?.setAttribute('aria-expanded','false');if($('kdsNavToggle'))$('kdsNavToggle').innerHTML='<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg>'; }const navToggle=e.target.closest('#kdsNavToggle');if(navToggle){const nav=$('kdsMainNav'),open=!nav.classList.contains('kds-nav-open');nav.classList.toggle('kds-nav-open',open);navToggle.setAttribute('aria-expanded',String(open));navToggle.innerHTML=open?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';return;}if(!e.target.closest('#kdsMainNav')&&!e.target.closest('#kdsNavToggle')){const nav=$('kdsMainNav');nav?.classList.remove('kds-nav-open');$('kdsNavToggle')?.setAttribute('aria-expanded','false');if($('kdsNavToggle'))$('kdsNavToggle').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'; }const p=e.target.closest('[data-open-public-profile]');if(p&&p.dataset.openPublicProfile){if(p.id==='kdsChatName'){goPage('market');}loadPublicProfile(p.dataset.openPublicProfile);}});
  $('kdsMarketLots').addEventListener('click',e=>{const b=e.target.closest('[data-open-lot]');if(b)openLot(b.dataset.openLot);});
  $('kdsMarketPagination')?.addEventListener('click',e=>{const b=e.target.closest('[data-market-page]');if(!b||b.disabled)return;const page=Number(b.dataset.marketPage);if(!Number.isInteger(page)||page<1)return;m.listingsPage=page;renderLots();$('kdsMarketLots')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});
  $('kdsMarketPublicProfile').addEventListener('click',e=>{const b=e.target.closest('[data-open-lot]');if(b){openLot(b.dataset.openLot);}});
@@ -4436,4 +4436,29 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important;}
 </style>
 
 <link rel="stylesheet" href="responsive.css?v=20261205-v64-profile-shortcuts">
+
+
+
+
+<style id="kds-v108-chat-header-and-compact-side-nav">
+/* Keep the chats workspace completely below the fixed site header. */
+#chats.page.active{top:calc(68px + env(safe-area-inset-top))!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;z-index:3!important;padding-top:8px!important}
+#chats .kds-market-head{position:relative!important;z-index:1!important;flex:0 0 auto!important;margin:4px 0 10px!important}
+#chats #kdsChatList{position:relative!important;z-index:1!important;padding-top:4px!important;scroll-padding-top:8px!important}
+#chats #kdsChatRoom{position:relative!important;z-index:1!important}
+#chats .kds-chat-room-head{position:relative!important;z-index:2!important;flex-wrap:wrap!important;padding-top:10px!important}
+/* Do not hide the global header when a conversation is open; the chat page remains below it. */
+@media(max-width:600px){body:has(#chats.kds-chat-open) header{display:flex!important}#chats.page.active{top:calc(68px + env(safe-area-inset-top))!important;padding-top:8px!important}#chats.kds-chat-open #kdsChatRoom{margin-top:0!important}#chats.kds-chat-open .kds-chat-room-head{padding-top:10px!important}}
+/* Small, individual navigation tiles in a vertical stack at the upper-right. */
+.kds-nav-toggle{display:inline-grid!important;place-items:center!important;width:36px!important;height:36px!important;padding:8px!important;border:1px solid #ffffff25!important;border-radius:11px!important;background:#171a21!important;color:#fff!important;font-size:0!important;line-height:1!important}
+.kds-nav-toggle svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#kdsMainNav.nav{display:none!important;position:fixed!important;top:calc(68px + env(safe-area-inset-top) + 7px)!important;right:10px!important;left:auto!important;bottom:auto!important;width:auto!important;max-width:calc(100vw - 20px)!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;z-index:100001!important}
+#kdsMainNav.nav.kds-nav-open{display:block!important}
+#kdsMainNav .navin{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;width:132px!important}
+#kdsMainNav .navin button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:9px!important;width:100%!important;min-height:38px!important;padding:7px 10px!important;border:1px solid rgba(255,255,255,.13)!important;border-radius:12px!important;background:rgba(20,23,31,.97)!important;color:#e9edf5!important;box-shadow:0 5px 16px rgba(0,0,0,.24)!important}
+#kdsMainNav .navin button.active{border-color:rgba(243,61,82,.55)!important;background:linear-gradient(110deg,rgba(243,61,82,.2),rgba(20,23,31,.98))!important;color:#fff!important}
+#kdsMainNav .navin button .kds-nav-icon{flex:0 0 18px!important;width:18px!important;height:18px!important;margin:0!important}
+#kdsMainNav .navin button small{font-size:11px!important;font-weight:750!important;line-height:1.2!important}
+@media(min-width:650px){#kdsMainNav.nav{display:none!important}#kdsMainNav.nav.kds-nav-open{display:block!important}}
+</style>
 </body></html>
