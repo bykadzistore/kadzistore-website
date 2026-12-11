@@ -214,7 +214,7 @@ button,.btn,.announcement-cta{transition:transform .22s cubic-bezier(.2,.8,.2,1)
 .kds-notice-skeleton i{display:block;height:9px;border-radius:9px;background:#ffffff16}
 .kds-notice-skeleton i:first-child{width:48%;height:13px;background:#ffffff22}
 .kds-notice-skeleton i:last-child{width:28%;height:7px}
-.kds-action-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;background:#050509bd;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
+.kds-action-overlay{position:fixed;inset:0;z-index:100030;display:flex;align-items:center;justify-content:center;padding:24px;background:#050509bd;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
 .kds-action-overlay.show{opacity:1;visibility:visible}
 .kds-action-card{width:min(100%,340px);padding:27px 22px 24px;text-align:center;border:1px solid #ffffff30;border-radius:25px;background:linear-gradient(145deg,#ffffff1b,#ffffff08 58%,#ff233b14);box-shadow:0 25px 80px #000b,inset 0 1px #ffffff2c;transform:translateY(12px) scale(.97);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .kds-action-overlay.show .kds-action-card{transform:translateY(0) scale(1)}
@@ -5325,6 +5325,9 @@ document.addEventListener('kds:languagechange',()=>{
 @media(max-width:600px){body:has(#chats.kds-chat-open) header{display:flex!important}#chats.page.active{top:0!important;padding-top:env(safe-area-inset-top)!important}#chats.kds-chat-open #kdsChatRoom{margin-top:0!important}#chats.kds-chat-open .kds-chat-room-head{padding-top:calc(8px + env(safe-area-inset-top))!important}}
 .modal-backdrop,.topup-modal-backdrop{z-index:100010!important}
 .kds-photo-viewer{z-index:100020!important}
+/* Purchase feedback must stay above the open product/top-up modal. */
+.kds-action-overlay{z-index:100030!important}
+#toast{z-index:100040!important}
 </style>
 <script id="kds-interface-i18n-v1">
 (function(){
