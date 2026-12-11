@@ -1858,6 +1858,35 @@ header .header-actions button > b,
 @keyframes kdsStoreConfirmCardOut{to{opacity:0;transform:translate3d(0,4px,0) scale(.99)}}
 @media(prefers-reduced-motion:reduce){.kds-store-purchase-confirm,.kds-store-purchase-confirm .kds-order-action-card,.kds-store-confirm-mark,.kds-store-purchase-confirm .kds-order-action-card:before{animation:none!important;transition:none!important}}
 
+
+/* V15.10.73: ultra-light purchase confirmation for low-end Android/WebView.
+   No blur, animated shadows, scaling, rotation, or perpetual effects. */
+.kds-store-purchase-confirm{
+  animation:none!important;transition:opacity .08s linear!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  background:rgba(3,5,10,.78)!important;
+}
+.kds-store-purchase-confirm .kds-order-action-card{
+  animation:none!important;will-change:auto!important;
+  transform:none!important;filter:none!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.08)!important;
+  background:linear-gradient(155deg,#222630 0%,#171a23 48%,#10131b 100%)!important;
+}
+.kds-store-confirm-mark{animation:none!important;will-change:auto!important;box-shadow:none!important}
+.kds-store-confirm-kicker,.kds-store-confirm-total b{text-shadow:none!important}
+.kds-store-confirm-total{box-shadow:none!important}
+.kds-store-purchase-confirm .kds-order-action-buttons button{transition:none!important}
+.kds-store-purchase-confirm .kds-order-action-buttons button:active{transform:none!important;filter:brightness(.94)}
+.kds-store-purchase-confirm.kds-confirm-closing{animation:none!important;opacity:0!important}
+.kds-store-purchase-confirm.kds-confirm-closing .kds-order-action-card{animation:none!important;opacity:0!important}
+.kds-boot-network-note{
+  display:grid;gap:5px;margin:0 0 19px;padding:11px 13px;
+  border:1px solid rgba(255,83,107,.34);border-left:3px solid #ff536b;
+  border-radius:12px;background:rgba(255,83,107,.075);text-align:left;
+}
+.kds-boot-network-note b{color:#ff8798;font-size:11px;font-weight:900;letter-spacing:.15px}
+.kds-boot-network-note span{color:#d5d9e2;font-size:10px;line-height:1.5;font-weight:550}
+@media(prefers-reduced-motion:reduce){.kds-store-purchase-confirm{transition:none!important}}
 </style>
 
 <style id="kds-compact-cards-and-touch-fix">
@@ -1885,6 +1914,10 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, .card:focu
 <body>
 <div id="kdsBoot" role="status" aria-live="polite">
   <div class="kds-boot-shell">
+    <div class="kds-boot-network-note" role="note">
+      <b>Проблемы с загрузкой?</b>
+      <span>Попробуйте включить VPN. Если VPN уже включён — отключите его и обновите страницу.</span>
+    </div>
     <div class="kds-boot-brand"><div class="kds-boot-monogram"><b>KD</b><i>S</i></div></div>
     <div class="kds-boot-name">KADZI <span>STORE</span></div>
     <div class="kds-boot-tag">DIGITAL GOODS · PREMIUM EXPERIENCE</div>
