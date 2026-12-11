@@ -1098,6 +1098,17 @@ header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px;overf
 .kds-notify-feedback{min-width:0;margin-top:9px;color:#9faabd;font-size:9.5px;line-height:1.45;overflow-wrap:anywhere;word-break:break-word}
 .kds-notify-pref{display:flex;align-items:flex-start;gap:9px;min-width:0;margin:0;padding:10px 2px;border-top:1px solid rgba(255,255,255,.065);color:#d4d9e2;font-size:10.5px!important;line-height:1.4!important;overflow-wrap:anywhere}
 .kds-notify-pref:first-of-type{border-top:0}
+
+.kds-notify-pref:has(.kds-volume-range){align-items:center;gap:12px;padding-top:13px;padding-bottom:13px}
+.kds-notify-pref input[type=range].kds-volume-range{width:100%!important;height:24px!important;flex:1 1 auto!important;min-width:90px!important}
+.kds-volume-range{--range-progress:65%;-webkit-appearance:none!important;appearance:none!important;display:block;flex:1 1 auto!important;width:100%!important;min-width:90px;height:24px!important;margin:0!important;padding:0 9px!important;border:0!important;border-radius:999px!important;background:transparent!important;accent-color:#ef4965;cursor:pointer;touch-action:pan-y;outline:none}
+.kds-volume-range::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(to right,#ef4965 0%,#ef4965 var(--range-progress),rgba(255,255,255,.15) var(--range-progress),rgba(255,255,255,.15) 100%);box-shadow:inset 0 1px 2px rgba(0,0,0,.28)}
+.kds-volume-range::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border:3px solid #fff;border-radius:50%;background:#ef4965;box-shadow:0 0 0 3px rgba(239,73,101,.18),0 3px 9px rgba(0,0,0,.38)}
+.kds-volume-range::-moz-range-track{height:6px;border-radius:999px;background:rgba(255,255,255,.15);box-shadow:inset 0 1px 2px rgba(0,0,0,.28)}
+.kds-volume-range::-moz-range-progress{height:6px;border-radius:999px;background:#ef4965}
+.kds-volume-range::-moz-range-thumb{width:12px;height:12px;border:3px solid #fff;border-radius:50%;background:#ef4965;box-shadow:0 0 0 3px rgba(239,73,101,.18),0 3px 9px rgba(0,0,0,.38)}
+.kds-volume-range:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(239,73,101,.25),0 3px 9px rgba(0,0,0,.38)}
+.kds-volume-range:focus-visible::-moz-range-thumb{box-shadow:0 0 0 5px rgba(239,73,101,.25),0 3px 9px rgba(0,0,0,.38)}
 @media(max-width:420px){#gate .gatebox.kds-preentry{padding:20px 15px 15px!important;border-radius:21px!important;max-height:calc(100dvh - 24px)}#gate .kds-preentry-docs a{font-size:8.5px!important;padding:8px!important}.kds-notify-channels,.kds-notify-preferences{padding:12px!important;border-radius:16px!important}.kds-notify-channel-card{padding:10px}.kds-notify-channel-row{grid-template-columns:minmax(0,1fr)}.kds-notify-channel-row .kds-notify-action{width:100%}.kds-notify-channel-toggle{font-size:9.5px!important}}
 @media(prefers-reduced-motion:no-preference){.kds-notify-channel-card{transition:border-color .2s,transform .2s,box-shadow .2s}.kds-notify-channel-card:focus-within{border-color:rgba(255,104,128,.4);box-shadow:0 0 20px rgba(243,61,82,.08),inset 0 1px rgba(255,255,255,.07)}#gate .kds-auth-close{transition:background .2s,border-color .2s}#gate .kds-auth-close:active{background:rgba(243,61,82,.2)}}
 </style>
@@ -2065,7 +2076,7 @@ header .header-actions button > b,
  <div class="kds-notify-heading" style="margin-top:14px"><span>ЗВУКОВЫЕ УВЕДОМЛЕНИЯ</span><small>Звуки воспроизводятся, когда сайт открыт.</small></div>
  <label class="kds-notify-pref"><input id="prefSoundPayment" type="checkbox"><span>Звук при подтверждении оплаты</span></label>
  <label class="kds-notify-pref"><input id="prefSoundChat" type="checkbox"><span>Звук нового сообщения в чате</span></label>
- <label class="kds-notify-pref" style="align-items:center"><span>Громкость</span><input id="prefSoundVolume" type="range" min="0" max="100" step="5" value="65" style="width:100%!important;height:4px!important;flex:1 1 auto!important;min-width:90px;accent-color:var(--accent)"><output id="prefSoundVolumeValue" style="min-width:38px;text-align:right">65%</output></label>
+ <label class="kds-notify-pref" style="align-items:center"><span>Громкость</span><input id="prefSoundVolume" class="kds-volume-range" type="range" min="0" max="100" step="1" value="65" aria-label="Громкость звуковых уведомлений"><output id="prefSoundVolumeValue" style="min-width:38px;text-align:right">65%</output></label>
  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px"><button class="kds-notify-action" id="previewPaymentSound" type="button" hidden>▶ Прослушать оплату</button><button class="kds-notify-action" id="previewChatSound" type="button" hidden>▶ Прослушать чат</button></div>
  <div class="kds-notify-feedback" id="notificationSettingsMsg" aria-live="polite"></div>
 </div>
@@ -2420,15 +2431,31 @@ window.kdsPlayNotificationSound=function(kind){
   const ctx=kdsNotificationAudioContext;
   if(ctx.state==="suspended")ctx.resume().catch(()=>{});
   const volume=Math.max(0,Math.min(100,Number(prefs.sound_volume??65)))/100;if(volume<=0)return;
-  const notes=kind==="payment"?[{f:660,t:0,d:.15},{f:880,t:.16,d:.22}]:[{f:880,t:0,d:.18}];
+  // Soft, bell-like arpeggios. Each notification has a distinct 3.2–3.5 second melody.
+  const melodies={
+   payment:[{f:523.25,t:0,d:.46},{f:659.25,t:.43,d:.48},{f:783.99,t:.88,d:.52},{f:1046.5,t:1.36,d:.58},{f:783.99,t:1.92,d:.48},{f:880,t:2.38,d:.48},{f:1046.5,t:2.84,d:.62}],
+   chat:[{f:587.33,t:0,d:.43},{f:739.99,t:.40,d:.46},{f:880,t:.82,d:.52},{f:1174.66,t:1.30,d:.58},{f:987.77,t:1.86,d:.48},{f:880,t:2.32,d:.48},{f:739.99,t:2.78,d:.62}],
+   general:[{f:659.25,t:0,d:.44},{f:783.99,t:.42,d:.48},{f:987.77,t:.86,d:.52},{f:783.99,t:1.34,d:.52},{f:880,t:1.84,d:.50},{f:1046.5,t:2.32,d:.66}]
+  };
+  const notes=melodies[kind]||melodies.general;
+  const master=ctx.createGain();master.gain.setValueAtTime(Math.min(1,volume*1.12),ctx.currentTime);master.connect(ctx.destination);
   for(const note of notes){
-   const osc=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+note.t;
-   osc.type="sine";osc.frequency.setValueAtTime(note.f,start);
-   if(kind==="chat")osc.frequency.exponentialRampToValueAtTime(660,start+.12);
-   gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.16*volume,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+note.d);
-   osc.connect(gain);gain.connect(ctx.destination);osc.start(start);osc.stop(start+note.d+.015);
+   const start=ctx.currentTime+note.t,finish=start+note.d;
+   const voice=(frequency,wave,level,detune=0)=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=wave;osc.frequency.setValueAtTime(frequency,start);osc.detune.setValueAtTime(detune,start);
+    gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,level),start+.035);gain.gain.setValueAtTime(Math.max(.0002,level*.62),Math.max(start+.04,finish-.12));gain.gain.exponentialRampToValueAtTime(.0001,finish+.12);
+    osc.connect(gain);gain.connect(master);osc.start(start);osc.stop(finish+.14);
+   };
+   voice(note.f,"sine",.105);
+   voice(note.f*2,"sine",.018,-4);
+   voice(note.f,"triangle",.018,3);
   }
- }catch(_){}
+  const end=ctx.currentTime+notes[notes.length-1].t+notes[notes.length-1].d+.2;
+  master.gain.setValueAtTime(Math.min(1,volume*1.12),ctx.currentTime);
+  master.gain.setValueAtTime(Math.min(1,volume*1.12),Math.max(ctx.currentTime,end-.18));
+  master.gain.linearRampToValueAtTime(.0001,end);
+  setTimeout(()=>{try{master.disconnect();}catch(_){}},Math.max(500,(end-ctx.currentTime)*1000+300));
+ }catch(error){console.warn("KDS_NOTIFICATION_AUDIO_FAILED",error);}
 };
 function kdsIsPaymentNotification(n){const type=String(n?.notification_type||"").toLowerCase(),label=(String(n?.title||"")+" "+String(n?.body||"")).toLowerCase();return type.includes("payment")||/оплат|paid|payment/.test(label);}
 function kdsHandleRealtimeNotification(row){
@@ -2674,7 +2701,8 @@ document.addEventListener('click',async e=>{if(e.target.closest('#kdsAvatarChoos
 document.addEventListener('change',async e=>{if(e.target?.id!=='kdsAvatarInput')return;const file=e.target.files?.[0];e.target.value='';if(!file)return;try{await saveKdsAvatar(file);}catch(err){$('kdsAvatarStatus').textContent=err.message||'Не удалось загрузить фото.';toast(err.message||'Не удалось загрузить фото.');}});
 window.addEventListener("kds:balance-updated",e=>{if(state.user&&e.detail){state.user.balance_rub=e.detail.balance_rub;state.user.topup_balance_rub=e.detail.topup_balance_rub;state.user.earnings_balance_rub=e.detail.earnings_balance_rub;state.user.frozen_balance_rub=e.detail.frozen_balance_rub;renderUser();}});
 function updateNotificationBadge(){const count=Number(state.unread_count||0);$("notificationDot").hidden=count===0;$("notificationEntryDot").hidden=count===0;$("notificationSummary").textContent=count?`Новых сообщений: ${count}`:"Все важные сообщения магазина";}
-function renderNotifications(){const s=state.notification_settings||{};for(const [id,key] of [["prefPayment","payment_confirmation"],["prefStatus","order_status"],["prefFulfilled","order_fulfilled"],["prefAnnouncements","announcements"]])$(id).checked=s[key]!==false;const soundPayment=$("prefSoundPayment"),soundChat=$("prefSoundChat"),soundVolume=$("prefSoundVolume"),soundVolumeValue=$("prefSoundVolumeValue");if(soundPayment)soundPayment.checked=s.sound_payment_enabled!==false;if(soundChat)soundChat.checked=s.sound_chat_enabled!==false;if(soundVolume){soundVolume.value=String(Math.max(0,Math.min(100,Number(s.sound_volume??65))));if(soundVolumeValue)soundVolumeValue.textContent=soundVolume.value+"%";}const rows=state.notifications||[];$("notificationList").innerHTML=rows.length?rows.map((n,i)=>`<article class="order notification-item ${n.read_at?"":"unread"}" data-notification-id="${esc(n.id)}" style="padding:12px;margin:8px 0;--notification-index:${i}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(n.title)}</b>${n.read_at?"":"<span style=\"color:var(--red)\">●</span>"}</div><div class="muted" style="margin-top:5px">${esc(n.body||"")}</div><div class="muted" style="font-size:10px;margin-top:6px">${new Date(n.created_at).toLocaleString("ru-RU")}</div></article>`).join(""):`<div class="empty">Уведомлений пока нет</div>`;$("notificationCountLabel").textContent=rows.length?`Показано: ${rows.length}`:"Пока сообщений нет";$("notificationEnd").hidden=notificationHasMore||!rows.length;updateNotificationBadge();}
+function updateKdsVolumeRange(input){if(!input)return;const min=Number(input.min||0),max=Number(input.max||100),value=Math.max(min,Math.min(max,Number(input.value)||0));input.style.setProperty("--range-progress",((value-min)/(max-min||1)*100)+"%");}
+function renderNotifications(){const s=state.notification_settings||{};for(const [id,key] of [["prefPayment","payment_confirmation"],["prefStatus","order_status"],["prefFulfilled","order_fulfilled"],["prefAnnouncements","announcements"]])$(id).checked=s[key]!==false;const soundPayment=$("prefSoundPayment"),soundChat=$("prefSoundChat"),soundVolume=$("prefSoundVolume"),soundVolumeValue=$("prefSoundVolumeValue");if(soundPayment)soundPayment.checked=s.sound_payment_enabled!==false;if(soundChat)soundChat.checked=s.sound_chat_enabled!==false;if(soundVolume){soundVolume.value=String(Math.max(0,Math.min(100,Number(s.sound_volume??65))));if(soundVolumeValue)soundVolumeValue.textContent=soundVolume.value+"%";updateKdsVolumeRange(soundVolume);}const rows=state.notifications||[];$("notificationList").innerHTML=rows.length?rows.map((n,i)=>`<article class="order notification-item ${n.read_at?"":"unread"}" data-notification-id="${esc(n.id)}" style="padding:12px;margin:8px 0;--notification-index:${i}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(n.title)}</b>${n.read_at?"":"<span style=\"color:var(--red)\">●</span>"}</div><div class="muted" style="margin-top:5px">${esc(n.body||"")}</div><div class="muted" style="font-size:10px;margin-top:6px">${new Date(n.created_at).toLocaleString("ru-RU")}</div></article>`).join(""):`<div class="empty">Уведомлений пока нет</div>`;$("notificationCountLabel").textContent=rows.length?`Показано: ${rows.length}`:"Пока сообщений нет";$("notificationEnd").hidden=notificationHasMore||!rows.length;updateNotificationBadge();}
 
 let kdsNotificationChannelsLoaded=false;
 let kdsNotificationStatusBusy=false;
@@ -2687,8 +2715,8 @@ async function kdsNotificationApi(action,extra={}){
   method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi",Authorization:"Bearer "+token},
   body:JSON.stringify({action,...extra})
  });
- const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.error||"NOTIFICATION_SETTINGS_FAILED");
+ const data=await response.json().catch(async()=>({error:(await response.text().catch(()=>""))||"NOTIFICATION_SETTINGS_FAILED"}));
+ if(!response.ok){const detail=data.error||data.message||("HTTP_"+response.status);throw new Error(String(detail)+" [HTTP "+response.status+"]");}
  return data;
 }
 function kdsNotificationErrorText(error){const code=String(error?.message||error||"");const map={AUTH_REQUIRED:"Войди в аккаунт KADZI STORE.",PUSH_NOT_CONFIGURED:"Push пока не настроен на сервере: требуется добавить VAPID-ключи в Supabase.",BROWSER_PUSH_NOT_SUBSCRIBED:"Сначала подключи Push на этом устройстве.",TELEGRAM_NOT_LINKED:"Сначала подключи Telegram.",TELEGRAM_ALREADY_LINKED:"Telegram уже подключён к аккаунту.",EMAIL_NOT_VERIFIED:"Сначала подтверди адрес электронной почты.",EMAIL_ALREADY_VERIFIED:"Почта уже подтверждена. Для смены адреса обратись в поддержку.",EMAIL_DELIVERY_NOT_CONFIGURED:"Отправка email-кодов пока не настроена на сервере.",EMAIL_SEND_FAILED:"Не удалось отправить письмо. Проверь адрес и попробуй позже.",EMAIL_CODE_EXPIRED:"Код истёк. Запроси новый код.",EMAIL_CODE_INVALID:"Неверный код подтверждения.",EMAIL_CODE_ATTEMPTS_EXCEEDED:"Лимит попыток исчерпан. Запроси новый код.",INVALID_EMAIL:"Введи корректный адрес электронной почты."};return map[code]||code||"Не удалось обновить настройки уведомлений.";}
@@ -2705,7 +2733,7 @@ async function loadNotificationChannels(force=false){
   state.notification_settings={...(state.notification_settings||{}),...settings};
   if($("prefSoundPayment"))$("prefSoundPayment").checked=settings.sound_payment_enabled!==false;
   if($("prefSoundChat"))$("prefSoundChat").checked=settings.sound_chat_enabled!==false;
-  if($("prefSoundVolume")){$("prefSoundVolume").value=String(Math.max(0,Math.min(100,Number(settings.sound_volume??65))));if($("prefSoundVolumeValue"))$("prefSoundVolumeValue").textContent=$("prefSoundVolume").value+"%";}
+  if($("prefSoundVolume")){$("prefSoundVolume").value=String(Math.max(0,Math.min(100,Number(settings.sound_volume??65))));if($("prefSoundVolumeValue"))$("prefSoundVolumeValue").textContent=$("prefSoundVolume").value+"%";updateKdsVolumeRange($("prefSoundVolume"));}
   const telegramLinked=data.telegram?.linked===true;
   const emailVerified=data.email?.verified===true;
   const pushActive=data.browser_push===true;
@@ -2750,7 +2778,7 @@ async function connectKdsBrowserPush(){
   if(!keyData.public_key)throw new Error("PUSH_NOT_CONFIGURED");
   const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
   if(permission!=="granted")throw new Error(permission==="denied"?"PUSH_PERMISSION_DENIED":"PUSH_PERMISSION_NOT_GRANTED");
-  const registration=await navigator.serviceWorker.register("/service-worker.js?v=20261211-v129",{scope:"/"});
+  const registration=await navigator.serviceWorker.register("/service-worker.js?v=20261211-v131",{scope:"/"});
   await navigator.serviceWorker.ready;
   let subscription=await registration.pushManager.getSubscription();
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:kdsBase64UrlToBytes(keyData.public_key)});
@@ -2775,8 +2803,8 @@ $("prefSoundPayment")?.addEventListener("change",saveKdsSoundPreferences);
 $("prefSoundChat")?.addEventListener("change",saveKdsSoundPreferences);
 $("previewPaymentSound")?.addEventListener("click",()=>{state.notification_settings={...(state.notification_settings||{}),sound_volume:Number($("prefSoundVolume")?.value??65)};window.kdsPlayNotificationSound?.("payment",true);});
 $("previewChatSound")?.addEventListener("click",()=>{state.notification_settings={...(state.notification_settings||{}),sound_volume:Number($("prefSoundVolume")?.value??65)};window.kdsPlayNotificationSound?.("chat",true);});
-$("prefSoundVolume")?.addEventListener("input",event=>{const output=$("prefSoundVolumeValue");if(output)output.textContent=event.currentTarget.value+"%";state.notification_settings={...(state.notification_settings||{}),sound_volume:Number(event.currentTarget.value)};});
-$("prefSoundVolume")?.addEventListener("change",saveKdsSoundPreferences);
+$("prefSoundVolume")?.addEventListener("input",event=>{const output=$("prefSoundVolumeValue");if(output)output.textContent=event.currentTarget.value+"%";updateKdsVolumeRange(event.currentTarget);state.notification_settings={...(state.notification_settings||{}),sound_volume:Number(event.currentTarget.value)};});
+$("prefSoundVolume")?.addEventListener("change",saveKdsSoundPreferences);updateKdsVolumeRange($("prefSoundVolume"));
 function unlockKdsNotificationAudio(){try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!kdsNotificationAudioContext&&Ctx)kdsNotificationAudioContext=new Ctx();if(kdsNotificationAudioContext?.state==="suspended")kdsNotificationAudioContext.resume().catch(()=>{});}catch(_){}}
 document.addEventListener("pointerdown",unlockKdsNotificationAudio,{once:true,passive:true});
 document.addEventListener("keydown",unlockKdsNotificationAudio,{once:true});
