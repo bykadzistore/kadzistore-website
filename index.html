@@ -1832,6 +1832,11 @@ header .header-actions button > b,
   }
 }
 </style>
+
+<style id="kdsArrowIconStyles">
+.kds-inline-arrow-icon{display:inline-flex;align-items:center;justify-content:center;width:1em;height:1em;vertical-align:-.14em;margin-inline:.035em;flex:0 0 auto;line-height:1;color:currentColor}
+.kds-inline-arrow-icon svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
 </head>
 <body>
 <div id="kdsBoot" role="status" aria-live="polite">
@@ -2787,7 +2792,7 @@ async function loadNotificationChannels(force=false){
  finally{kdsNotificationStatusBusy=false;}
 }
 function kdsBase64UrlToBytes(value){const normalized=String(value||"").replace(/-/g,"+").replace(/_/g,"/");const padded=normalized+"=".repeat((4-normalized.length%4)%4);const raw=atob(padded);return Uint8Array.from(raw,c=>c.charCodeAt(0));}
-async function connectKdsBrowserPush(){
+async function connectKdsBrowserPush(forceRenew=false){
  const button=$("kdsBrowserPushConnect"),message=$("kdsNotificationChannelsMessage");
  if(button)button.disabled=true;
  if(message)message.textContent="Подключаем Push на этом устройстве…";
@@ -2805,7 +2810,7 @@ async function connectKdsBrowserPush(){
    const currentKey=subscription.options?.applicationServerKey;
    const currentBytes=currentKey?new Uint8Array(currentKey):null;
    const sameKey=!!currentBytes&&currentBytes.length===applicationServerKey.length&&currentBytes.every((byte,index)=>byte===applicationServerKey[index]);
-   if(!sameKey){
+   if(forceRenew||!sameKey){
     const oldEndpoint=subscription.endpoint;
     const removed=await subscription.unsubscribe();
     if(!removed)throw new Error("PUSH_OLD_SUBSCRIPTION_REMOVE_FAILED");
@@ -2818,10 +2823,12 @@ async function connectKdsBrowserPush(){
   await kdsNotificationApi("save_push_subscription",{subscription:subscription.toJSON()});
   await loadNotificationChannels(true);
   if(message)message.textContent="Push подключён с актуальным ключом. Теперь можно проверить тестовое уведомление.";
+  return true;
  }catch(error){
   const code=String(error?.message||error);
   const map={BROWSER_PUSH_UNSUPPORTED:"Этот браузер не поддерживает Web Push. Открой сайт в Chrome или Samsung Internet.",PUSH_PERMISSION_DENIED:"Разрешение на уведомления заблокировано. Разреши уведомления для kadzistore.com в настройках сайта.",PUSH_PERMISSION_NOT_GRANTED:"Браузер не разрешил уведомления. Попробуй ещё раз и выбери «Разрешить».",PUSH_OLD_SUBSCRIPTION_REMOVE_FAILED:"Не удалось обновить старую Push-подписку. Повтори попытку."};
   if(message)message.textContent=map[code]||kdsNotificationErrorText(error);
+  return false;
  }finally{if(button)button.disabled=false;}
 }
 $("kdsBrowserPushConnect")?.addEventListener("click",connectKdsBrowserPush);
@@ -2845,6 +2852,17 @@ $("kdsCreatorPushTest")?.addEventListener("click",async()=>{
   if(status)status.textContent=result?.sent===true||result?.success===true?"Тестовый PUSH отправлен. Проверь уведомление на устройстве.":(result?.message||"Запрос выполнен. Проверь устройство.");
  }catch(error){
   const code=String(error?.message||error);
+  if(code.includes("PUSH_SUBSCRIPTION_VAPID_MISMATCH")){
+   if(status)status.textContent="Обнаружено несовпадение ключа PUSH. Обновляем подписку…";
+   const refreshed=await connectKdsBrowserPush(true);
+   if(refreshed){
+    try{
+     const retry=await kdsNotificationApi("send_test_push");
+     if(status)status.textContent=retry?.sent===true||retry?.success===true?"PUSH исправлен: тестовое уведомление отправлено. Проверь устройство.":"Подписка обновлена. Повтори тестовую отправку.";
+    }catch(retryError){if(status)status.textContent="Подписка обновлена, но тестовая отправка снова не прошла: "+kdsNotificationErrorText(retryError);}
+   }else if(status)status.textContent="Не удалось автоматически обновить PUSH-подписку. Нажми «Обновить подключение» в настройках уведомлений.";
+   return;
+  }
   const message=code.includes("BROWSER_PUSH_NOT_SUBSCRIBED")?"Сначала подключи Push на этом устройстве в настройках уведомлений.":code.includes("PUSH_NOT_CONFIGURED")?"Push не настроен на сервере.":code.includes("send_test_push")||code.includes("UNKNOWN_ACTION")?"Сервер пока не поддерживает отправку тестового PUSH. Нужна реализация действия send_test_push в функции kds-notifications.":kdsNotificationErrorText(error);
   if(status)status.textContent=message;
  }finally{if(button)button.disabled=false;}
@@ -3110,6 +3128,7 @@ async function createStarsTopupInvoice(){
   if(typeof window.loadPublicStats!=='function')window.loadPublicStats=(...args)=>window.kdsLoadPublicStats?.(...args);
 })();
 <\/script>
+
 
 </body></html>`);
     paymentTab.document.close();
@@ -6998,6 +7017,30 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+
+<script id="kdsArrowGlyphRenderer">
+(()=>{
+ const makeIcon=(kind)=>{
+  const wrap=document.createElement("span");wrap.className="kds-inline-arrow-icon";wrap.setAttribute("aria-hidden","true");
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("focusable","false");
+  const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+  path.setAttribute("d",kind==="out"?"M7 17 17 7M7 7h10v10":"M19 12H5m7 7-7-7 7-7");svg.appendChild(path);wrap.appendChild(svg);return wrap;
+ };
+ const skip=(el)=>!el||/^(SCRIPT|STYLE|TEXTAREA|INPUT|CODE|PRE|SVG)$/.test(el.tagName);
+ const convert=(node)=>{
+  if(!node)return;
+  if(node.nodeType===Node.TEXT_NODE){
+   const value=node.nodeValue||"";if(!value.includes("↗")&&!value.includes("←"))return;
+   if(skip(node.parentElement)||node.parentElement?.closest("script,style,textarea,input,code,pre,svg"))return;
+   const fragment=document.createDocumentFragment();let last=0;
+   for(let i=0;i<value.length;i++){const ch=value[i];if(ch!=="↗"&&ch!=="←")continue;if(i>last)fragment.appendChild(document.createTextNode(value.slice(last,i)));fragment.appendChild(makeIcon(ch==="↗"?"out":"left"));last=i+1;}
+   if(last<value.length)fragment.appendChild(document.createTextNode(value.slice(last)));node.replaceWith(fragment);return;
+  }
+  if(node.nodeType===Node.ELEMENT_NODE){if(skip(node))return;for(const child of Array.from(node.childNodes))convert(child);}
+ };
+ if(document.body){convert(document.body);new MutationObserver(records=>{for(const record of records){if(record.type==="characterData")convert(record.target);else for(const node of record.addedNodes)convert(node);}}).observe(document.body,{subtree:true,childList:true,characterData:true});}
+})();
+</script>
 </body></html>
 
 <style id="kds-v119-chat-scroll-and-centering">
