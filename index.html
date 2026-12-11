@@ -1930,6 +1930,65 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, .card:focu
 .kds-announcement-counter b{color:#ff7587;font-size:11px;}.kds-announcement-counter i{font-style:normal;color:#55515b;}
 @media(min-width:650px){.kds-announcement-shell{max-width:100%;}.kds-announcement-slide>.announcement{min-height:190px;}.kds-announcement-slide .announcement.banner{min-height:190px;}.kds-announcement-slide .announcement-content{padding:22px;}.kds-announcement-slide .announcement.banner .announcement-content{padding:22px 8px 22px 22px;}.kds-announcement-slide .announcement b{font-size:18px;}.kds-announcement-slide .announcement p{font-size:13px;}}
 @media(prefers-reduced-motion:reduce){.kds-announcement-track{transition:none!important;}.kds-announcement-dot{transition:none!important;}}
+
+/* KADZI compact announcement cards: image above, text below. */
+.kds-announcement-slide>.announcement,
+.kds-announcement-slide>.announcement.banner,
+.kds-announcement-slide>.announcement:not(.banner){
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  min-height:0!important;height:100%!important;padding:0!important;gap:0!important;
+  border-radius:16px!important;overflow:hidden!important;
+  border:1px solid #ffffff20!important;
+  background:linear-gradient(155deg,#201720 0%,#151820 62%,#1b1119 100%)!important;
+  box-shadow:0 6px 16px #0005,inset 0 1px #ffffff12!important;
+}
+.kds-announcement-slide>.announcement:after{display:none!important;}
+.kds-announcement-slide .announcement-image,
+.kds-announcement-slide .announcement.banner .announcement-image,
+.kds-announcement-slide .announcement:not(.banner) .announcement-image{
+  display:block!important;order:0!important;grid-column:auto!important;grid-row:auto!important;
+  flex:0 0 104px!important;width:100%!important;height:104px!important;min-height:104px!important;
+  max-height:104px!important;margin:0!important;border-radius:0!important;overflow:hidden!important;
+  background:#11151d!important;
+}
+.kds-announcement-slide .announcement-image:after{display:none!important;}
+.kds-announcement-slide .announcement-image img{
+  display:block!important;width:100%!important;height:104px!important;min-height:104px!important;
+  max-height:104px!important;object-fit:cover!important;object-position:center!important;
+  filter:none!important;
+}
+.kds-announcement-slide .announcement-content,
+.kds-announcement-slide .announcement.banner .announcement-content{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:flex-start!important;
+  grid-column:auto!important;grid-row:auto!important;align-self:stretch!important;
+  width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  padding:10px 11px 11px!important;margin:0!important;gap:0!important;
+}
+.kds-announcement-slide .announcement-kicker{font-size:7px!important;letter-spacing:1.35px!important;margin:0 0 4px!important;line-height:1.2!important;}
+.kds-announcement-slide .announcement b{font-size:13px!important;line-height:1.2!important;letter-spacing:-.15px!important;margin:0!important;}
+.kds-announcement-slide .announcement p{
+  display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:normal!important;
+  font-size:10px!important;line-height:1.35!important;margin:5px 0 0!important;color:#bcb5c1!important;
+}
+.kds-announcement-slide .announcement-actions{display:flex!important;flex-wrap:wrap!important;gap:5px!important;margin:8px 0 0!important;}
+.kds-announcement-slide .announcement-cta{
+  padding:6px 9px!important;min-height:27px!important;border-radius:9px!important;
+  font-size:9px!important;line-height:1.1!important;gap:5px!important;box-shadow:0 3px 9px #ff1c3d20!important;
+}
+.kds-announcement-slide .announcement-cta span{font-size:11px!important;}
+.kds-announcement-controls{padding-top:8px!important;min-height:31px!important;}
+@media(min-width:650px){
+  .kds-announcement-slide .announcement-image,
+  .kds-announcement-slide .announcement.banner .announcement-image,
+  .kds-announcement-slide .announcement:not(.banner) .announcement-image,
+  .kds-announcement-slide .announcement-image img{height:118px!important;min-height:118px!important;max-height:118px!important;flex-basis:118px!important;}
+  .kds-announcement-slide .announcement-content,.kds-announcement-slide .announcement.banner .announcement-content{padding:11px 13px 12px!important;}
+  .kds-announcement-slide .announcement b{font-size:14px!important;}
+  .kds-announcement-slide .announcement p{font-size:11px!important;}
+}
+
 </style>
 </head>
 <body>
