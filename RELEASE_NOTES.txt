@@ -1,0 +1,22 @@
+KADZI STORE V129
+
+- Added browser Web Push connection UI in profile settings.
+- Added service worker registration and Push subscription save through existing authenticated kds-notifications API.
+- Added per-device Push enable/disable control and permission error messages.
+- Restricted sound preview buttons to the creator account using the same Telegram ID check as the existing admin panel; hidden by default for everyone else.
+- Server kds-notifications deployed as version 23.
+- Push is now the primary external channel; Telegram is sent only as fallback if browser Push is not delivered.
+- Email is restricted server-side to payment confirmation and order fulfillment; marketplace chat messages no longer generate email.
+- Existing 60-second marketplace chat batching retained.
+- Existing sound generation and store animations retained.
+
+Deployment requirements:
+- Publish service-worker.js at the website root (scope /).
+- Add KDS_VAPID_PUBLIC_KEY, KDS_VAPID_PRIVATE_JWK and KDS_VAPID_SUBJECT as Supabase Edge Function secrets. See PUSH_SETUP_GUIDE.txt and the separately supplied KADZI_VAPID_SETUP_PRIVATE.txt.
+- Do not commit the private VAPID setup file to GitHub.
+
+
+KADZI STORE V130
+- Added immediate sound for every non-chat notification type (including payment and all other store events); no artificial cooldown or rate limit.
+- Marketplace chat sound is throttled to at most once per 60 seconds across incoming chat notifications. Notifications themselves continue to arrive and be recorded normally; only the sound is rate-limited.
+- Existing creator-only sound preview buttons and sound preferences retained.

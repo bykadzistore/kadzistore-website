@@ -1,0 +1,15 @@
+KADZI STORE V129 — ВКЛЮЧЕНИЕ WEB PUSH
+
+1. Размести index.html, test-index.html и service-worker.js из этого архива на сайте. Важно: service-worker.js должен открываться по адресу https://kadzistore.com/service-worker.js и иметь область действия /.
+2. Открой Supabase Dashboard → проект KDS → Project Settings → Edge Functions → Secrets.
+3. Добавь три секрета из отдельного файла KADZI_VAPID_SETUP_PRIVATE.txt:
+   - KDS_VAPID_PUBLIC_KEY
+   - KDS_VAPID_PRIVATE_JWK
+   - KDS_VAPID_SUBJECT
+4. Не загружай KADZI_VAPID_SETUP_PRIVATE.txt в GitHub и не вставляй приватный ключ в HTML/JS.
+5. После публикации сайта открой kadzistore.com в Chrome или Samsung Internet, войди в аккаунт, открой Профиль → Уведомления → Подключить Push и нажми «Разрешить» в запросе браузера.
+6. Включи переключатель получения Push. Для теста можно попросить другого аккаунта отправить сообщение в чат или выполнить тестовое уведомление через уже существующий механизм.
+
+Серверная функция kds-notifications уже содержит отправку Web Push и после обновления работает по схеме: Push — основной канал; Telegram — резервный и отправляется, если Push не доставлен; Email — только для подтверждения оплаты и выполнения заказа. Чатовые письма отключены.
+
+Если браузер ранее запретил уведомления: Android → Настройки → Приложения → Chrome/Samsung Internet → Уведомления; также проверь разрешение сайта kadzistore.com в настройках сайта браузера.
