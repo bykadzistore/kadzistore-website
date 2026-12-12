@@ -6,86 +6,45 @@
   const AGREEMENT_VERSION = '2026-12-02-1';
   const KDS_WEB_URL = `${SUPABASE_URL}/functions/v1/kds-web`;
   const KDS_MEDIA_REFERRAL_KEY = 'kds_pending_media_referral';
-  const KDS_MEDIA_REFERRAL_COOKIE = 'kds_media_first_touch';
-  const KDS_MEDIA_REFERRAL_TTL = 30 * 24 * 60 * 60 * 1000;
-  const KDS_MEDIA_VISITOR_KEY = 'kds_media_visitor_id';
-  function readCookie(name) {
-    const prefix = encodeURIComponent(name) + '=';
-    const item = document.cookie.split(';').map(x => x.trim()).find(x => x.startsWith(prefix));
-    return item ? decodeURIComponent(item.slice(prefix.length)) : '';
-  }
-  function writeFirstTouch(code) {
-    let value = String(code || '').trim();
-    if (!/^[A-Za-z0-9_-]{12,64}$/.test(value)) return '';
-    const existing = readCookie(KDS_MEDIA_REFERRAL_COOKIE);
-    if (existing && /^[A-Za-z0-9_-]{12,64}$/.test(existing)) return existing;
-    let expiresAt = Date.now() + KDS_MEDIA_REFERRAL_TTL;
-    // Preserve the saved first touch and its original expiry if cookies were cleared or blocked.
-    let hasSavedFirstTouch = false;
-    try {
-      const saved = JSON.parse(localStorage.getItem(KDS_MEDIA_REFERRAL_KEY) || 'null');
-      if (saved && saved.expires_at > Date.now() && /^[A-Za-z0-9_-]{12,64}$/.test(saved.code || '')) {
-        value = saved.code;
-        expiresAt = Number(saved.expires_at);
-        hasSavedFirstTouch = true;
-      }
-    } catch (_) {}
-    // Migrate a referral captured by the previous sessionStorage implementation before considering a newer URL.
-    if (!hasSavedFirstTouch) {
-      try {
-        const legacy = sessionStorage.getItem(KDS_MEDIA_REFERRAL_KEY) || '';
-        if (/^[A-Za-z0-9_-]{12,64}$/.test(legacy)) value = legacy;
-      } catch (_) {}
-    }
-    const maxAge = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
-    document.cookie = `${encodeURIComponent(KDS_MEDIA_REFERRAL_COOKIE)}=${encodeURIComponent(value)}; expires=${new Date(expiresAt).toUTCString()}; Max-Age=${maxAge}; Path=/; SameSite=Lax; Secure`;
-    try { localStorage.setItem(KDS_MEDIA_REFERRAL_KEY, JSON.stringify({ code: value, expires_at: expiresAt })); } catch (_) {}
-    return value;
-  }
-  function readFirstTouch() {
-    const cookie = readCookie(KDS_MEDIA_REFERRAL_COOKIE);
-    if (/^[A-Za-z0-9_-]{12,64}$/.test(cookie)) return cookie;
-    try {
-      const legacy = sessionStorage.getItem(KDS_MEDIA_REFERRAL_KEY) || '';
-      if (/^[A-Za-z0-9_-]{12,64}$/.test(legacy)) return writeFirstTouch(legacy);
-      const saved = JSON.parse(localStorage.getItem(KDS_MEDIA_REFERRAL_KEY) || 'null');
-      if (saved && saved.expires_at > Date.now() && /^[A-Za-z0-9_-]{12,64}$/.test(saved.code || '')) return writeFirstTouch(saved.code);
-      localStorage.removeItem(KDS_MEDIA_REFERRAL_KEY);
-    } catch (_) {}
-    return '';
-  }
-  function getMediaVisitorId() {
-    try {
-      let id = localStorage.getItem(KDS_MEDIA_VISITOR_KEY) || '';
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
-        id = crypto.randomUUID();
-        localStorage.setItem(KDS_MEDIA_VISITOR_KEY, id);
-      }
-      return id;
-    } catch (_) { return ''; }
-  }
+  const KDS_MEDIA_REFERRAL_TOKEN_KEY = 'kds_pending_media_referral_token';
   try {
     const params = new URLSearchParams(location.search);
     const incomingReferral = params.get('ref') || '';
     if (/^[A-Za-z0-9_-]{12,64}$/.test(incomingReferral)) {
-      // First-touch wins for 30 days: a later partner URL cannot replace it.
-      writeFirstTouch(incomingReferral);
-      const visitorId = getMediaVisitorId();
+      sessionStorage.setItem(KDS_MEDIA_REFERRAL_KEY, incomingReferral);
       const trackedKey = `kds_media_visit_tracked:${incomingReferral}`;
       const pendingKey = `kds_media_visit_pending:${incomingReferral}`;
-      if (visitorId && !sessionStorage.getItem(trackedKey) && !sessionStorage.getItem(pendingKey)) {
+      const visitTokenKey = `${KDS_MEDIA_REFERRAL_TOKEN_KEY}:${incomingReferral}`;
+      const visitorKey = 'kds_media_visitor_id';
+      if (!sessionStorage.getItem(visitTokenKey) && !sessionStorage.getItem(pendingKey)) {
         sessionStorage.setItem(pendingKey, '1');
+        let visitorId = '';
+        try {
+          visitorId = localStorage.getItem(visitorKey) || '';
+          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId)) {
+            visitorId = crypto.randomUUID();
+            localStorage.setItem(visitorKey, visitorId);
+          }
+        } catch (_) { visitorId = crypto.randomUUID(); }
         fetch(`${location.origin}/api/supabase/functions/v1/kds-media-track`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
           body: JSON.stringify({ referral_code: incomingReferral, visitor_id: visitorId }),
-          cache: 'no-store', credentials: 'omit', keepalive: true
+          cache: 'no-store',
+          credentials: 'omit',
+          keepalive: true
         }).then(async response => {
           const result = await response.json().catch(() => ({}));
-          if (response.ok && result.success === true && result.tracked === true) sessionStorage.setItem(trackedKey, '1');
+          if (response.ok && result.success === true && result.tracked === true && /^[a-f0-9]{64}$/i.test(String(result.referral_visit_token || ''))) {
+            sessionStorage.setItem(trackedKey, '1');
+            sessionStorage.setItem(visitTokenKey, result.referral_visit_token);
+            window.dispatchEvent(new CustomEvent('kds:media-referral-token-ready'));
+          }
         }).catch(error => {
           console.warn('KADZI media referral visit tracking unavailable:', error?.message || error);
-        }).finally(() => sessionStorage.removeItem(pendingKey));
+        }).finally(() => {
+          sessionStorage.removeItem(pendingKey);
+        });
       }
     }
     if (params.has('ref')) { params.delete('ref'); const cleanQuery = params.toString(); history.replaceState(history.state, '', location.pathname + (cleanQuery ? '?' + cleanQuery : '') + location.hash); }
@@ -591,21 +550,34 @@
   window.kdsSupabase = client;
 
   async function attachPendingMediaReferral() {
-    const code = readFirstTouch();
-    if (!code || !session?.access_token) return;
+    let code = '', visitToken = '';
+    try {
+      code = sessionStorage.getItem(KDS_MEDIA_REFERRAL_KEY) || '';
+      visitToken = sessionStorage.getItem(`${KDS_MEDIA_REFERRAL_TOKEN_KEY}:${code}`) || '';
+    } catch (_) { return; }
+    if (!code || !visitToken || !session?.access_token) return;
     try {
       const { data, error } = await client.functions.invoke('kds-marketplace', {
-        body: { action: 'media_partner_attach_referral', referral_code: code }
+        body: { action: 'media_partner_attach_referral', referral_code: code, referral_visit_token: visitToken }
       });
       if (error) throw error;
-      if (data?.success === true || ['already_attributed','not_eligible','partner_not_found','partner_not_active','self_referral','existing_buyer','invalid_code'].includes(data?.reason)) {
-        // Keep the first-touch marker for its 30-day lifetime; the server-side account attribution is immutable.
+      const finalReasons = [
+        'already_attributed','not_eligible','partner_not_found','partner_not_active',
+        'self_referral','existing_buyer','invalid_code','referral_visit_required',
+        'referral_visit_after_signup_or_already_attributed','account_creation_time_unavailable'
+      ];
+      if (data?.success === true || finalReasons.includes(data?.reason)) {
+        sessionStorage.removeItem(KDS_MEDIA_REFERRAL_KEY);
+        sessionStorage.removeItem(`${KDS_MEDIA_REFERRAL_TOKEN_KEY}:${code}`);
       }
       if (data?.success === true) window.dispatchEvent(new CustomEvent('kds:media-referral-attached'));
     } catch (error) {
       console.warn('KADZI partner referral attribution:', error?.message || error);
     }
   }
+  window.addEventListener('kds:media-referral-token-ready', () => {
+    if (session?.access_token) attachPendingMediaReferral().catch(() => {});
+  });
 
   async function fetchProfile() {
     const started = performance.now();
@@ -1056,7 +1028,24 @@
     }
     profile = result;
     window.__kdsAuthProfile = profile;
-    try { if (localStorage.getItem('kds_signup_legal_pending') === '1') { await saveLegalAcceptance(); localStorage.removeItem('kds_signup_legal_pending'); profile = await fetchProfile(); window.__kdsAuthProfile = profile; } } catch (acceptError) { showStatus(acceptError.message || 'Не удалось сохранить подтверждение документов.', true); }
+    // The registration checkbox is the user's legal consent. Keep that intent in
+    // Supabase Auth metadata so email confirmation can finish on another browser/device.
+    // Persist the consent server-side before enabling the account; never show a second
+    // legal-confirmation screen after successful registration.
+    const signupLegalAccepted = session?.user?.user_metadata?.kds_signup_legal_accepted === true;
+    let signupLegalPending = false;
+    try { signupLegalPending = localStorage.getItem('kds_signup_legal_pending') === '1'; } catch (_) {}
+    if (signupLegalPending || signupLegalAccepted) {
+      try {
+        await saveLegalAcceptance();
+        try { localStorage.removeItem('kds_signup_legal_pending'); } catch (_) {}
+        profile = await fetchProfile();
+        window.__kdsAuthProfile = profile;
+      } catch (acceptError) {
+        showStatus(acceptError.message || 'Не удалось сохранить согласие, данное при регистрации.', true);
+        return null;
+      }
+    }
     webAppShim.initDataUnsafe.user = {
       id: Number(profile.telegram_user_id) || 0,
       first_name: profile.platform_username || 'KADZI User',
@@ -1326,7 +1315,10 @@
           options: {
             emailRedirectTo: `${location.origin}/`,
             data: {
-              platform_username: username
+              platform_username: username,
+              kds_signup_legal_accepted: true,
+              kds_signup_privacy_version: PRIVACY_VERSION,
+              kds_signup_agreement_version: AGREEMENT_VERSION
             }
           }
         });
