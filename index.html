@@ -4348,14 +4348,11 @@ async function loadReferralCard(force=false){
      : `<button type="button" class="primary" data-media-join style="width:100%;margin-top:9px">Подключиться к START · 1%</button>`;
   const rubFmt=n=>Number(n||0).toLocaleString('ru-RU',{minimumFractionDigits:0,maximumFractionDigits:2})+' ₽';
   const tierColor=t=>t==='VIP'?'#ff7183':t==='PRO'?'#d5d8df':'#e4aa69';
-  const visitNotificationsEnabled=media.media_referral_visits_enabled!==false;
-  const mediaVisitSettingsPanel=partner?`<div style="border:1px solid #30323b;border-radius:12px;padding:11px;margin:10px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>Переходы по ссылке</b><small style="display:block;color:#9ca3af;margin-top:3px">Всего переходов</small></div><b style="font-size:20px;color:#fff">${Number(partner.referral_visits_total||0).toLocaleString('ru-RU')}</b></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px"><div><b>Активные рефералы</b></div><b style="font-size:20px;color:#fff">${Number(st.invited||0).toLocaleString('ru-RU')}</b></div>${mediaPartnerActive?`<button type="button" class="subcat" data-media-visits-toggle data-enabled="${visitNotificationsEnabled?'true':'false'}" style="width:100%;margin-top:10px">${visitNotificationsEnabled?'Отключить уведомления':'Включить уведомления'}</button>`:'<small style="display:block;color:#9ca3af;margin-top:8px">Настройка доступна активным партнёрам.</small>'}<small style="display:block;color:#9ca3af;margin-top:7px">Нужны подключённый Telegram и включённые общие уведомления. Также доступно через /notifications.</small></div>`:'';
   const partnerPanel=partner?`<section class="kds-partner-dashboard">
     <div class="kds-partner-dashboard-head"><div><span class="kds-partner-kicker">ЛИЧНЫЙ КАБИНЕТ</span><b>Твоя партнёрская панель</b></div><span class="kds-partner-tier" style="color:${tierColor(partner.tier)}">${esc(partner.status==='active'?partner.tier||'START':partner.status)}</span></div>
     <div class="kds-partner-current-rate"><strong>${Number(partner.commission_percent||1)}%</strong><span>Твоя ставка · ${esc(partner.tier||'START')}</span></div>
     <div class="kds-partner-meta"><span>Подписчики подтверждены</span><b>${Number(partner.verified_subscribers||0).toLocaleString('ru-RU')}</b></div>
     ${partner.subscribers_verified_at?`<div class="kds-partner-meta"><span>Дата проверки</span><b>${esc(new Date(partner.subscribers_verified_at).toLocaleDateString('ru-RU'))}</b></div>`:''}
-    ${mediaVisitSettingsPanel}
     <div class="kds-partner-group-title">ФИНАНСЫ</div>
     <div class="kds-partner-metrics kds-partner-finance">
       <div class="kds-partner-metric"><small>Всего начислено</small><b>${rubFmt(st.accrued_rub)}</b></div>
@@ -4403,21 +4400,6 @@ async function loadReferralCard(force=false){
   const inviteBox=el.querySelector('#kdsMediaInvitees');if(inviteBox){const invitees=media.invited_users||[];inviteBox.innerHTML=invitees.length?invitees.map(x=>{const name=x.username?'@'+x.username:(x.first_name||'Пользователь'),date=x.joined_at?new Date(x.joined_at).toLocaleDateString('ru-RU'):'—',buyer=x.is_buyer;return `<div style="padding:8px 0;border-top:1px solid #2b2e33;display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b style="font-size:13px">${esc(name)}</b><small style="display:block;color:#9ca3af">Регистрация: ${esc(date)}${x.is_seller?' · Продавец':''}</small></div><div style="text-align:right"><b style="color:${buyer?'#35d49a':'#9ca3af'}">${buyer?'Покупатель':'Без покупок'}</b><small style="display:block;color:#9ca3af">${Number(x.orders_count||0)} успешных покупок · ${rubFmt(x.total_spent_rub||0)}</small></div></div>`;}).join(''):'<div style="color:#9ca3af;font-size:13px">Пока никто не зарегистрировался по твоей ссылке.</div>';}
   window.kdsApplyPublicMediaStats(el,window.__kdsPublicStatsCache||{});
   const publicFetch=async()=>{try{const cached=window.__kdsPublicStatsCache||{};const r=await fetch(location.origin+'/api/supabase/functions/v1/kds-public-stats',{method:'GET',headers:{apikey:'sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi',Accept:'application/json'},cache:'no-store',credentials:'omit'});const payload=await r.json();if(!r.ok)throw new Error(payload.error||'HTTP_'+r.status);const q=window.kdsPublicStatsPayload(payload);const values=window.kdsApplyPublicMediaStats(el,q,cached);window.__kdsPublicStatsCache={...cached,...q,...values,updated_at:Date.now()};if(values.media_paid===null||values.media_accrued===null||values.media_partners_count===null)console.warn('KADZI public media stats are incomplete:',Object.keys(q));}catch(error){console.warn('KADZI public partner stats unavailable:',error?.message||error);}};publicFetch();
-  const visitToggle=el.querySelector('[data-media-visits-toggle]');
-  visitToggle?.addEventListener('click',async e=>{
-   const button=e.currentTarget,enabled=button.dataset.enabled!=='true';
-   button.disabled=true;button.textContent='Сохраняем…';
-   try{
-    const result=await api('POST',{action:'media_partner_set_referral_visit_notifications',enabled});
-    if(result?.success!==true||result.enabled!==enabled)throw new Error('Не удалось сохранить настройку уведомлений.');
-    toast(enabled?'Уведомления о переходах включены':'Уведомления о переходах отключены');
-    await loadReferralCard(true);
-   }catch(error){
-    toast(error.message||'Не удалось изменить настройку');
-    button.disabled=false;button.dataset.enabled=enabled?'false':'true';
-    button.textContent=enabled?'Включить уведомления':'Отключить уведомления';
-   }
-  });
   const subscribers=el.querySelector('#kdsMediaSubscribers'),preview=el.querySelector('#kdsMediaTierPreview');subscribers?.addEventListener('input',()=>{const t=tierFor(subscribers.value);preview.textContent=`Предварительно по числу подписчиков: ${t.name} · ${t.rate}%. Это не автоматическое назначение: администратор вручную проверит канал и установит уровень. Просмотры необязательны.`;});
   const mediaJoinControl=el.querySelector('[data-media-join]');
   if(mediaJoinControl&&!mediaJoinControl.disabled)mediaJoinControl.addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Подключаем…';try{await api('POST',{action:'media_partner_join'});b.textContent='✓ Партнёрство START · 1% подключено';b.classList.remove('primary');b.classList.add('subcat');b.setAttribute('aria-disabled','true');toast('Партнёрство START · 1% подключено');await loadReferralCard(true);}catch(err){toast(err.message||'Не удалось подключиться');b.disabled=false;b.textContent='Подключиться к START · 1%';}});
@@ -6950,9 +6932,6 @@ Object.assign(DICT,{
  "Партнёрство подключено":"Partnership activated",
  "Уровень START · вознаграждение 1% от полной суммы успешно завершённой сделки Маркетплейса":"START tier · 1% of the full amount of each successfully completed Marketplace deal",
  "Выплачено партнёрам":"Paid to partners",
- "Переходы по ссылке":"Link visits",
- "Всего переходов":"Total visits",
- "Нужны подключённый Telegram и включённые общие уведомления. Также доступно через /notifications.":"Telegram must be connected and general notifications enabled. Also available via /notifications."
 });
 
 const STORAGE_KEY='kds_interface_language_v1';
