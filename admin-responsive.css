@@ -190,3 +190,21 @@
     grid-template-columns: repeat(3,minmax(0,1fr)) !important;
   }
 }
+
+
+/* KADZI STORE V132 — desktop-first admin composition, tablet-safe columns. */
+@media (min-width: 768px) {
+  main { width: min(calc(100% - 40px),960px) !important; max-width: 960px !important; margin-inline: auto !important; }
+  main :where(.panel,.order,.stat,.product,.card) { min-width: 0 !important; height: auto !important; align-self: stretch !important; overflow-wrap: anywhere !important; }
+  .stats, #legacyAdminTabs, #adminMainNav, #adminSectionNav { align-items: stretch !important; }
+  #orders, #productsList, #announcementsList, #gamesList, #inventoryProductsList, #marketplaceListings, #marketplaceOrders, #withdrawalsList, #mediaAdminPartners, #supportAdminList { align-items: stretch !important; grid-auto-rows: 1fr !important; }
+  #orders > *, #productsList > *, #announcementsList > *, #gamesList > *, #inventoryProductsList > *, #marketplaceListings > *, #marketplaceOrders > *, #withdrawalsList > *, #mediaAdminPartners > *, #supportAdminList > * { height: auto !important; align-self: stretch !important; }
+}
+@media (min-width: 1024px) {
+  main { width: min(calc(100% - 48px),1152px) !important; max-width: 1152px !important; }
+  .stats { grid-template-columns: repeat(4,minmax(0,1fr)) !important; }
+  #legacyAdminTabs { grid-template-columns: repeat(5,minmax(0,1fr)) !important; }
+  #productsList, #gamesList, #announcementsList, #inventoryProductsList { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+  #marketplaceListings, #marketplaceOrders, #withdrawalsList, #mediaAdminPartners, #supportAdminList { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  #analyticsSection, #marketplaceSection { grid-template-columns: repeat(2,minmax(0,1fr)) !important; align-items: start !important; }
+}

@@ -980,3 +980,185 @@
   #market.page.active:not(.kds-chat-open) { width: min(calc(100% - 96px),1500px) !important; max-width: 1500px !important; }
   #chats.page.active:not(.kds-chat-open) { grid-template-columns: minmax(320px,400px) minmax(0,1fr) !important; }
 }
+
+/* KADZI STORE V132 — purpose-built tablet and desktop layouts.
+   Mobile selectors (unprefixed/base rules and <=649px media) remain untouched. */
+@media (min-width: 768px) {
+  #app.wrap { width: min(calc(100% - 40px), 960px) !important; max-width: 960px !important; margin-inline: auto !important; }
+  #app > header { width: 100% !important; max-width: 960px !important; }
+  .page.active:not(.kds-chat-open), #market.page.active:not(.kds-chat-open) {
+    width: min(calc(100% - 40px),960px) !important;
+    max-width: 960px !important;
+    margin-inline: auto !important;
+    min-width: 0 !important;
+  }
+  .page.active :where(.card,.order,.profile-link,.kds-support-action-card,.kds-market-lot,.kds-market-rule) {
+    min-width: 0 !important;
+    height: auto !important;
+    align-self: stretch !important;
+    overflow-wrap: anywhere !important;
+  }
+  .page.active :where(.grid,.announcements,.kds-market-lots,.kds-market-game-list,.kds-market-favorite-games,.kds-market-categories,#orders,#notificationList) {
+    align-items: stretch !important;
+    grid-auto-rows: 1fr;
+  }
+
+  /* HOME — news and partner panel become balanced columns, with stats across the top. */
+  #home.page.active { display: grid !important; grid-template-columns: repeat(12,minmax(0,1fr)) !important; gap: 16px !important; align-content: start !important; }
+  #home > #kdsPublicStats, #home > .announcement-heading, #home > .kds-site-footer { grid-column: 1 / -1 !important; }
+  #home > #announcements { grid-column: 1 / span 7 !important; min-width: 0 !important; }
+  #home > .kds-media-home-card { grid-column: 8 / span 5 !important; grid-row: 3 !important; align-self: stretch !important; margin: 0 !important; }
+  #home .announcements { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important; align-items: stretch !important; gap: 14px !important; }
+  #home .announcements > * { height: auto !important; min-width: 0 !important; }
+  #home .kds-public-stats-grid { grid-template-columns: repeat(4,minmax(0,1fr)) !important; }
+
+  /* STORE — category navigation sits beside the product results after a category is chosen. */
+  #catalog.page.active { display: grid !important; grid-template-columns: repeat(12,minmax(0,1fr)) !important; gap: 14px 18px !important; align-content: start !important; }
+  #catalog > h2, #catalog > #gameCategories, #catalog > .game-categories, #catalog > .back-games { grid-column: 1 / -1 !important; }
+  #catalog > #subcategories, #catalog > #subsubcategories, #catalog > #platforms { grid-column: 1 / span 4 !important; width: 100% !important; align-self: start !important; }
+  #catalog > #search { grid-column: 5 / span 8 !important; width: 100% !important; align-self: end !important; }
+  #catalog > #catalogProducts { grid-column: 5 / span 8 !important; width: 100% !important; min-width: 0 !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 14px !important; align-items: stretch !important; }
+  #catalog .game-categories { grid-template-columns: repeat(3,minmax(0,1fr)) !important; align-items: stretch !important; }
+  #catalog .game-categories > *, #catalog #catalogProducts > * { height: auto !important; min-width: 0 !important; }
+  #catalog :where(#subcategories,#subsubcategories,#platforms):empty { display: none !important; }
+
+  /* PROFILE — identity/security on the left, balance/actions on the right. */
+  #profile.page.active { display: block !important; }
+  #profile > .profile-heading, #profile > .profile-card, #profile > .kds-profile-header-actions { width: 100% !important; max-width: none !important; }
+  #profile .kds-profile-columns { display: grid !important; grid-template-columns: repeat(12,minmax(0,1fr)) !important; gap: 18px !important; align-items: start !important; width: 100% !important; }
+  #profile .kds-profile-left { display: grid !important; grid-column: 1 / span 7 !important; gap: 14px !important; align-content: start !important; min-width: 0 !important; }
+  #profile .kds-profile-right { display: grid !important; grid-column: 8 / span 5 !important; gap: 12px !important; align-content: start !important; min-width: 0 !important; }
+  #profile .kds-profile-left > *, #profile .kds-profile-right > * { width: 100% !important; max-width: none !important; margin-block: 0 !important; }
+  #profile .kds-profile-header-actions { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 12px !important; }
+  #profile .kds-profile-header-action { height: auto !important; min-height: 72px !important; }
+  #profile #favoriteProducts { grid-template-columns: repeat(2,minmax(0,1fr)) !important; align-items: stretch !important; }
+
+  /* SETTINGS, PURCHASES, NOTIFICATIONS — true dashboard grids with equal-height cards. */
+  #settings.page.active { grid-template-columns: repeat(2,minmax(0,1fr)) !important; align-items: stretch !important; }
+  #settings > .section-head { grid-column: 1 / -1 !important; }
+  #settings > :where(#kdsSettingsCurrency,#kdsSettingsSecurity,#kdsSettingsChannels,#kdsSettingsPreferences) { height: auto !important; align-self: stretch !important; }
+  #orders, #notificationList { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 14px !important; align-items: stretch !important; }
+  #orders > *, #notificationList > * { height: auto !important; align-self: stretch !important; }
+  #purchases > .section-head, #notifications > .section-head, #notifications > .notification-toolbar { grid-column: 1 / -1 !important; }
+
+  /* SUPPORT — compact entry cards and readable, bounded ticket/form columns. */
+  #support .kds-support-home { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 14px !important; align-items: stretch !important; }
+  #support .kds-support-action-card { height: auto !important; min-height: 100px !important; }
+  #support #kdsSupportForm { grid-template-columns: repeat(2,minmax(0,1fr)) !important; align-items: start !important; }
+  #support #kdsSupportForm > :where(label,div,button) { min-width: 0 !important; }
+  #support #kdsSupportForm textarea, #support #kdsSupportFormStatus, #support #kdsSupportOrderFields, #support #kdsSupportFilePreviews, #support #kdsSupportSubmit { grid-column: 1 / -1 !important; }
+  #support .kds-support-thread { height: auto !important; max-height: none !important; }
+
+  /* MARKET — persistent left navigation and a right-side working canvas. */
+  #market.page.active:not(.kds-chat-open) { display: grid !important; grid-template-columns: repeat(12,minmax(0,1fr)) !important; gap: 14px 18px !important; align-content: start !important; }
+  #market > .kds-market-topbar { grid-column: 1 / -1 !important; }
+  #market > #kdsMarketMenu, #market #kdsMarketMenu[hidden] { grid-column: 1 / span 3 !important; display: grid !important; grid-template-columns: minmax(0,1fr) !important; align-content: start !important; gap: 7px !important; position: static !important; width: 100% !important; height: auto !important; margin: 0 !important; padding: 10px !important; }
+  #market > #kdsMarketMenu button { min-height: 48px !important; height: auto !important; justify-content: flex-start !important; white-space: normal !important; }
+  #market > .kds-market-view.active { grid-column: 4 / span 9 !important; grid-row: 2 !important; width: 100% !important; min-width: 0 !important; margin: 0 !important; padding: 0 0 28px !important; }
+  #market .kds-market-favorite-games { grid-template-columns: repeat(3,minmax(0,1fr)) !important; align-items: stretch !important; }
+  #market .kds-market-game-list { grid-template-columns: repeat(2,minmax(0,1fr)) !important; align-items: stretch !important; }
+  #market .kds-market-categories { grid-template-columns: repeat(2,minmax(0,1fr)) !important; align-items: stretch !important; }
+  #market .kds-market-lots { grid-template-columns: repeat(2,minmax(0,1fr)) !important; align-items: stretch !important; }
+  #market .kds-market-lot { height: auto !important; min-height: 0 !important; }
+  #market .kds-market-lots-head { grid-template-columns: minmax(0,1fr) minmax(180px,42%) !important; align-items: end !important; }
+  #market .kds-market-filters { grid-template-columns: repeat(2,minmax(0,1fr)) !important; align-items: stretch !important; }
+  #market .kds-order-filters { grid-template-columns: repeat(2,minmax(0,1fr)) !important; align-items: end !important; }
+  #market .kds-market-section-head { align-items: end !important; }
+  #market #kdsMarketFinanceBalance, #market #kdsMarketWithdrawalPanel { min-width: 0 !important; }
+  #market #kdsMarketFinanceHistory { width: 100% !important; min-width: 0 !important; }
+
+  /* CHATS — conversation list and active conversation share the available workspace. */
+  #chats.page.active:not(.kds-chat-open) { display: grid !important; grid-template-columns: minmax(240px,34%) minmax(0,1fr) !important; grid-template-rows: auto minmax(420px,auto) !important; gap: 14px 18px !important; align-items: stretch !important; }
+  #chats:not(.kds-chat-open) > .kds-market-head { grid-column: 1 / -1 !important; }
+  #chats:not(.kds-chat-open) #kdsChatList { grid-column: 1 !important; grid-row: 2 !important; max-height: none !important; height: auto !important; align-self: stretch !important; }
+  #chats:not(.kds-chat-open) #kdsChatRoom.show { grid-column: 2 !important; grid-row: 2 !important; height: auto !important; max-height: none !important; min-height: 520px !important; align-self: stretch !important; }
+  #chats #kdsChatMessages { min-height: 320px !important; max-height: 58vh !important; }
+
+  /* Modals and generated detail content reflow rather than relying on positioned text. */
+  .product-modal, .modal-card, .modal-content, .dialog { width: min(100%,900px) !important; max-width: 900px !important; height: auto !important; max-height: calc(100dvh - 40px) !important; overflow-x: hidden !important; overflow-y: auto !important; }
+  #productDetail, #kdsMarketFullDetail, #kdsMarketOwnProfile, #kdsMarketPublicProfileContent { min-width: 0 !important; max-width: 100% !important; }
+}
+
+@media (min-width: 1024px) {
+  #app.wrap { width: min(calc(100% - 48px),1152px) !important; max-width: 1152px !important; }
+  #app > header { max-width: 1152px !important; }
+  .page.active:not(.kds-chat-open), #market.page.active:not(.kds-chat-open) { width: min(calc(100% - 48px),1152px) !important; max-width: 1152px !important; }
+  .nav { width: min(calc(100% - 48px),1152px) !important; max-width: 1152px !important; }
+
+  /* Desktop store: wider product cards and a clear 4/8 information hierarchy. */
+  #catalog > #subcategories, #catalog > #subsubcategories, #catalog > #platforms { grid-column: 1 / span 4 !important; }
+  #catalog > #search, #catalog > #catalogProducts { grid-column: 5 / span 8 !important; }
+  #catalog > #catalogProducts { grid-template-columns: repeat(3,minmax(0,1fr)) !important; gap: 16px !important; }
+  #catalog .game-categories { grid-template-columns: repeat(4,minmax(0,1fr)) !important; gap: 16px !important; }
+
+  /* Profile uses a 7/5 split matching the content/financial hierarchy. */
+  #profile .kds-profile-columns { grid-template-columns: repeat(12,minmax(0,1fr)) !important; gap: 24px !important; }
+  #profile .kds-profile-left { grid-column: 1 / span 7 !important; }
+  #profile .kds-profile-right { grid-column: 8 / span 5 !important; }
+  #profile #favoriteProducts { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+
+  /* Marketplace desktop shell uses a fixed 3/9 navigation/content split. */
+  #market > #kdsMarketMenu, #market #kdsMarketMenu[hidden] { grid-column: 1 / span 3 !important; grid-template-columns: minmax(0,1fr) !important; position: sticky !important; top: 160px !important; align-self: start !important; }
+  #market > .kds-market-view.active { grid-column: 4 / span 9 !important; }
+  #market .kds-market-menu button { min-height: 52px !important; padding: 11px 13px !important; }
+  #market #kdsMarketHome .kds-market-favorite-games { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+  #market #kdsMarketHome .kds-market-game-list { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+  #market #kdsMarketGameView { display: grid !important; grid-template-columns: repeat(12,minmax(0,1fr)) !important; gap: 14px !important; align-content: start !important; }
+  #market #kdsMarketGameView > #kdsMarketBackGames,
+  #market #kdsMarketGameView > #kdsMarketGameBanner { grid-column: 1 / -1 !important; }
+  #market #kdsMarketGameView > .kds-market-section-head { grid-column: 1 / span 4 !important; }
+  #market #kdsMarketGameView > #kdsMarketCategories { grid-column: 1 / span 4 !important; grid-row: 4 / span 2 !important; grid-template-columns: minmax(0,1fr) !important; align-content: start !important; }
+  #market #kdsMarketGameView > #kdsMarketSellFromGame { grid-column: 1 / span 4 !important; grid-row: 6 !important; align-self: start !important; }
+  #market #kdsMarketGameView > .kds-market-lots-head,
+  #market #kdsMarketGameView > .kds-market-filters,
+  #market #kdsMarketGameView > #kdsStandoffBuyerFilters,
+  #market #kdsMarketGameView > #kdsMarketLots,
+  #market #kdsMarketGameView > #kdsMarketPagination { grid-column: 5 / span 8 !important; }
+  #market #kdsMarketGameView > .kds-market-lots-head { grid-row: 3 !important; }
+  #market #kdsMarketGameView > .kds-market-filters { grid-row: 4 !important; }
+  #market #kdsMarketGameView > #kdsMarketLots { grid-row: 5 !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  #market .kds-market-lots { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 14px !important; }
+  #market .kds-order-filters { grid-template-columns: repeat(4,minmax(0,1fr)) !important; }
+  #market .kds-finance-filters { grid-template-columns: repeat(4,minmax(0,1fr)) !important; }
+  #market .kds-market-legal-docs { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+
+  /* All multi-card rows stretch evenly; content determines height, never a fixed card height. */
+  #orders, #notificationList, #catalogProducts, #favoriteProducts,
+  #market .kds-market-lots, #market .kds-market-game-list,
+  #market .kds-market-favorite-games, #market .kds-market-categories {
+    align-items: stretch !important;
+    grid-auto-rows: 1fr !important;
+  }
+  #orders > *, #notificationList > *, #catalogProducts > *, #favoriteProducts > *,
+  #market .kds-market-lots > *, #market .kds-market-game-list > *,
+  #market .kds-market-favorite-games > *, #market .kds-market-categories > * { height: auto !important; align-self: stretch !important; }
+
+  /* Admin workspace: readable max-width, balanced dashboard cards and two-column editors. */
+  body.admin-page main, body > main, main { width: min(calc(100% - 48px),1152px) !important; max-width: 1152px !important; margin-inline: auto !important; }
+  #legacyAdminTabs { grid-template-columns: repeat(5,minmax(0,1fr)) !important; }
+  .stats { grid-template-columns: repeat(4,minmax(0,1fr)) !important; align-items: stretch !important; }
+  #orders, #productsList, #gamesList, #announcementsList, #inventoryProductsList,
+  #marketplaceListings, #marketplaceOrders, #withdrawalsList, #mediaAdminPartners,
+  #supportAdminList { align-items: stretch !important; grid-auto-rows: 1fr !important; }
+  #analyticsSection, #marketplaceSection { grid-template-columns: repeat(2,minmax(0,1fr)) !important; align-items: start !important; }
+  #analyticsSection > *, #marketplaceSection > * { min-width: 0 !important; }
+  #analyticsSection > .filters, #marketplaceSection > .filters,
+  #marketplaceSection > #marketplaceDisputes, #marketplaceSection > #marketplaceListings,
+  #marketplaceSection > #marketplaceOrders { grid-column: 1 / -1 !important; }
+  #productEditor, #announcementEditor, #gameEditor { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 12px !important; align-items: start !important; }
+  #productEditor > *, #announcementEditor > *, #gameEditor > * { min-width: 0 !important; }
+  #productEditor textarea, #announcementEditor textarea, #gameEditor textarea,
+  #productEditor .actions, #announcementEditor .actions, #gameEditor .actions { grid-column: 1 / -1 !important; }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  #market > #kdsMarketMenu, #market #kdsMarketMenu[hidden] { grid-template-columns: minmax(0,1fr) !important; }
+  #market > #kdsMarketMenu button { justify-content: flex-start !important; }
+  #market > .kds-market-view.active { grid-column: 4 / span 9 !important; }
+  #market #kdsMarketGameView > #kdsMarketCategories { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  #market #kdsMarketGameView > #kdsMarketLots { grid-template-columns: minmax(0,1fr) !important; }
+  #catalog > #catalogProducts { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  #home .announcements { grid-template-columns: minmax(0,1fr) !important; }
+  #home > #announcements { grid-column: 1 / span 7 !important; }
+  #home > .kds-media-home-card { grid-column: 8 / span 5 !important; }
+}
