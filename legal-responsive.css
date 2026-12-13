@@ -17,3 +17,12 @@ p, li { font-size: clamp(14px,1.25vw,16px) !important; line-height: 1.75 !import
 @media (min-width: 651px) and (max-width: 900px) {
   body > .wrap, main.wrap { width: 100% !important; }
 }
+
+/* KADZI STORE V131 — legal pages: readable line length and safe embedded content. */
+*,*::before,*::after { box-sizing: border-box; }
+body > .wrap, main.wrap { overflow-wrap: anywhere !important; }
+body > .wrap :where(img,video,iframe,table) { max-width: 100% !important; }
+body > .wrap table { display: block !important; overflow-x: auto !important; }
+@media (min-width: 901px) {
+  body > .wrap, main.wrap { width: min(100%,1040px) !important; max-width: 1040px !important; }
+}

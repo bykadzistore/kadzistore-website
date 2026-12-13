@@ -31,3 +31,25 @@
   .wrap { width: min(calc(100% - 80px),1440px) !important; max-width: 1440px !important; }
   .grid { grid-template-columns: repeat(5,minmax(0,1fr)) !important; }
 }
+
+/* KADZI STORE V131 — tablet/desktop refinement for every public catalog state. */
+@media (min-width: 650px) {
+  .wrap, main.wrap, header, main { box-sizing: border-box !important; min-width: 0 !important; }
+  header .head { flex-wrap: wrap !important; align-items: center !important; }
+  .top, .filters, .toolbar { min-width: 0 !important; flex-wrap: wrap !important; }
+  .top input, .filters input, .filters select { min-width: 0 !important; max-width: 100% !important; }
+  .grid > *, .stats > *, .filters > * { min-width: 0 !important; }
+  .modal, .dialog { box-sizing: border-box !important; max-width: min(100%,900px) !important; max-height: calc(100dvh - 48px) !important; overflow-y: auto !important; }
+  .card :where(h2,h3,p,small,b,strong) { overflow-wrap: anywhere !important; }
+}
+@media (min-width: 650px) and (max-width: 900px) {
+  .top { align-items: stretch !important; }
+  .top input { width: 100% !important; max-width: none !important; }
+  .filters { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .filters > * { min-width: 0 !important; }
+  .grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+}
+@media (min-width: 901px) {
+  .top { align-items: end !important; }
+  .filters { display: flex !important; align-items: center !important; }
+}

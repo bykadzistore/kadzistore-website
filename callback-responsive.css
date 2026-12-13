@@ -5,3 +5,10 @@
   body > .panel .brand { font-size: 30px !important; }
   body > .panel #status { font-size: 16px !important; }
 }
+
+/* KADZI STORE V131 — callback layout guard for tablet and desktop. */
+@media (min-width: 650px) {
+  html, body { min-width: 0 !important; max-width: 100% !important; overflow-x: hidden !important; }
+  body > .panel { box-sizing: border-box !important; max-width: min(100%,640px) !important; }
+  body > .panel :where(input,button,a) { max-width: 100% !important; min-width: 0 !important; }
+}
