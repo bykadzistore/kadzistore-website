@@ -2530,7 +2530,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, .card:focu
   <p class="muted" style="margin:0 0 12px">Заявка успешно отправлена. Чтобы продолжить пополнение, открой обращение в центре поддержки и сообщи необходимые данные перевода.</p>
   <button type="button" class="primary" id="openTopupSupportLegacy" style="width:100%">Открыть поддержку</button>
   <button type="button" class="modal-close" id="closeTopupSuccess" style="width:100%;margin-top:8px">Закрыть</button>
-</div></div></div><nav class="nav kds-unified-menu" id="kdsMainNav" aria-label="Общая навигация"><div class="kds-unified-menu-title">РАЗДЕЛЫ</div><button class="kds-unified-account" type="button" data-go="profile" aria-label="Открыть аккаунт KADZI"><span class="kds-unified-avatar" id="kdsUnifiedAvatar">K</span><span class="kds-unified-account-copy"><b id="kdsUnifiedNickname">Покупатель</b><small>Аккаунт KADZI</small></span><span class="kds-unified-account-open">Профиль</span></button><div class="navin"><button data-go="home"><span class="kds-nav-icon"><iconify-icon icon="lucide:house"></iconify-icon></span><small>Главная</small></button><button data-go="catalog"><span class="kds-nav-icon"><iconify-icon icon="lucide:shopping-bag"></iconify-icon></span><small>Магазин</small></button><button data-go="market"><span class="kds-nav-icon"><iconify-icon icon="lucide:shopping-cart"></iconify-icon></span><small>Маркет</small></button><button data-go="favorites"><span class="kds-nav-icon"><iconify-icon icon="lucide:heart"></iconify-icon></span><small>Избранное</small></button><button data-market-view="buys"><span class="kds-nav-icon"><iconify-icon icon="lucide:receipt"></iconify-icon></span><small>Мои покупки</small></button><button data-market-view="sales"><span class="kds-nav-icon"><iconify-icon icon="lucide:store"></iconify-icon></span><small>Мои продажи</small></button><button data-market-view="profile"><span class="kds-nav-icon"><iconify-icon icon="lucide:package"></iconify-icon></span><small>Мои лоты</small></button><button data-market-view="finance"><span class="kds-nav-icon"><iconify-icon icon="lucide:wallet"></iconify-icon></span><small>Финансы</small></button><button data-market-view="referrals"><span class="kds-nav-icon"><iconify-icon icon="lucide:users"></iconify-icon></span><small>Партнёрка</small></button><button data-go="support"><span class="kds-nav-icon"><iconify-icon icon="lucide:headphones"></iconify-icon></span><small>Поддержка</small></button><button data-go="settings"><span class="kds-nav-icon"><iconify-icon icon="lucide:settings"></iconify-icon></span><small>Настройки</small></button></div><div class="kds-unified-locale"><button type="button" id="kdsUnifiedLanguage">EN</button></div></nav><div class="toast" id="toast"></div>
+</div></div></div><nav class="nav kds-unified-menu" id="kdsMainNav" aria-label="Общая навигация"><div class="kds-unified-menu-title">РАЗДЕЛЫ</div><button class="kds-unified-account" type="button" data-go="profile" aria-label="Открыть аккаунт KADZI"><span class="kds-unified-avatar" id="kdsUnifiedAvatar">K</span><span class="kds-unified-account-copy"><b id="kdsUnifiedNickname">Покупатель</b><small>Аккаунт KADZI</small></span><span class="kds-unified-account-open">Профиль</span></button><div class="navin"><button data-go="home"><span class="kds-nav-icon"><iconify-icon icon="lucide:house"></iconify-icon></span><small>Главная</small></button><button data-go="catalog"><span class="kds-nav-icon"><iconify-icon icon="lucide:shopping-bag"></iconify-icon></span><small>Магазин</small></button><button data-go="market"><span class="kds-nav-icon"><iconify-icon icon="lucide:shopping-cart"></iconify-icon></span><small>Маркет</small></button><button data-go="favorites"><span class="kds-nav-icon"><iconify-icon icon="lucide:heart"></iconify-icon></span><small>Избранное</small></button><button data-market-view="buys"><span class="kds-nav-icon"><iconify-icon icon="lucide:receipt"></iconify-icon></span><small>Мои покупки</small></button><button data-market-view="sales"><span class="kds-nav-icon"><iconify-icon icon="lucide:store"></iconify-icon></span><small>Мои продажи</small></button><button data-market-view="profile"><span class="kds-nav-icon"><iconify-icon icon="lucide:package"></iconify-icon></span><small>Мои лоты</small></button><button data-market-view="finance"><span class="kds-nav-icon"><iconify-icon icon="lucide:wallet"></iconify-icon></span><small>Финансы</small></button><button data-market-view="referrals"><span class="kds-nav-icon"><iconify-icon icon="lucide:users"></iconify-icon></span><small>Партнёрка</small></button><button data-go="support"><span class="kds-nav-icon"><iconify-icon icon="lucide:headphones"></iconify-icon></span><small>Поддержка</small></button><button data-go="settings"><span class="kds-nav-icon"><iconify-icon icon="lucide:settings"></iconify-icon></span><small>Настройки</small></button></div></nav><div class="toast" id="toast"></div>
 <style>
 
 /* KADZI V15.10.2 — readability, brand palette, finance and navigation fixes */
@@ -3496,6 +3496,8 @@ async function createStarsTopupInvoice(){
  #kdsMainNav .kds-unified-account{height:46px!important;min-height:46px!important}
 }
 </style>
+
+
 
 </body></html>`);
     paymentTab.document.close();
@@ -7084,6 +7086,24 @@ function detectLanguage(){
 let language=detectLanguage();
 const originalText=new WeakMap();
 const originalAttrs=new WeakMap();
+Object.assign(DICT,{
+ "Показатели платформы":"Platform statistics","Пользователей":"Users","Продаж":"Sales","Товаров":"Products","Выводов":"Withdrawals",
+ "Партнёрская программа":"Affiliate program","Зарабатывай на аудитории, которую приводишь в KADZI MARKET.":"Earn from the audience you bring to KADZI MARKET.",
+ "Начислено партнёрам":"Earned by partners","Партнёров":"Partners","Подробнее о программе":"Learn more about the program","Подробнее о программе ↗":"Learn more about the program ↗",
+ "Избранное":"Favorites","Мои лоты":"My listings","Партнёрка":"Partnership","Настройки":"Settings","Главная":"Home","Магазин":"Store","Поддержка":"Support",
+ "Показано":"Showing","Показано:":"Showing:","К получению":"You receive","Текущая почта":"Current email","От":"From","комиссия 1%":"1% fee","Новое предложение цены":"New price offer","Цена достигла желаемого уровня":"Target price reached","Поступило новое анонимное предложение по лоту":"A new anonymous price offer was received for listing",
+ "Лот":"Listing","Покупок пока нет":"No purchases yet","Избранное пока пустое":"Your favourites list is empty","История сделок покупателя":"Buyer transaction history",
+ "Поиск категории":"Search categories","Начни вводить название категории...":"Start typing a category name...","Ник продавца":"Seller nickname","Номер заказа":"Order number","Сбросить фильтры":"Reset filters",
+ "Подробности заказа":"Order details","Открыть чат":"Open chat","К получению:":"You receive:","Был":"Last seen","От:":"From:","Возврат":"Refund","Возврат выполнен":"Refunded",
+ "Сумма вводится в рублях.":"The amount is entered in RUB.","Адрес Gram в сети TON должен начинаться строго с UQ или EQ и содержать 48 символов.":"A Gram address on TON must start with UQ or EQ and contain exactly 48 characters.",
+ "Отправить данные на ручную проверку":"Submit details for manual review","Уровень подтвердит администратор":"Your level will be verified by an administrator","Реферальная привязка возможна до первой покупки или публикации лота, если пригласивший ещё не назначен.":"Referral attribution is available before the first purchase or listing publication, if no referrer has been assigned yet.","Вывод — в разделе «Финансы».":"Withdrawals are available in the Finance section.",
+ "Раздел поддержки":"Support section","Обновить подключение":"Refresh connection","Уведомления браузера":"Browser notifications","Подключено. Push-уведомления включены на этом устройстве.":"Connected. Browser push notifications are enabled on this device.","Получать Push-уведомления на этом устройстве":"Receive push notifications on this device",
+ "Email только для важных событий (оплата и выполнение заказа)":"Email only for important events (payment and order completion)","Валюта отображения":"Display currency","Выбери валюту для сумм в магазине и профиле":"Choose the currency used to display amounts in the store and profile",
+ "Переключение валюты меняет только отображение сумм. Фактические балансы и расчёты не меняются.":"Changing the currency only changes how amounts are displayed. Actual balances and calculations remain unchanged.",
+ "Текущая почта:":"Current email:","Звуковые уведомления":"Sound notifications","Звуки воспроизводятся, когда сайт открыт.":"Sounds play while the website is open.","Звук при подтверждении оплаты":"Sound on payment confirmation","Звук нового сообщения в чате":"Sound for new chat messages","Громкость":"Volume","Выкл.":"Off","Прослушать оплату":"Preview payment sound","Прослушать чат":"Preview chat sound","Настройки звука сохранены.":"Sound settings saved.","Проверить PUSH-уведомления":"Test push notifications",
+ "Отправить данные на ручную проверку":"Submit details for manual review","Уровень подтвердит администратор @ByKadzi.":"Your level will be verified by administrator @ByKadzi."
+});
+
 function translateValue(value){
   const key=String(value??'');
   if(language==='ru') return key;
@@ -7120,6 +7140,10 @@ function translateValue(value){
       [/^Комиссия неизвестна$/u,()=>`Fee not yet determined`],
       [/^Код отправлен на (.+)$/u,(_,address)=>`Code sent to ${address}`],
       [/^Почта подтверждена\s*·\s*(.+)$/u,(_,email)=>`Email verified · ${email}`],
+      [/^Был (\d+) часа? назад$/u,(_,n)=>`Last seen ${n} hour${Number(n)===1?'':'s'} ago`],
+      [/^Был (\d+) минут(?:у|ы)? назад$/u,(_,n)=>`Last seen ${n} minute${Number(n)===1?'':'s'} ago`],
+      [/^Был вчера$/u,()=>`Last seen yesterday`],
+      [/^Был сегодня$/u,()=>`Last seen today`],
       [/^Все · (\d+)$/u,(_,n)=>`All · ${n}`],
       [/^Пополнения · (\d+)$/u,(_,n)=>`Deposits · ${n}`],
       [/^Выводы · (\d+)$/u,(_,n)=>`Withdrawals · ${n}`],
@@ -7484,7 +7508,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js" defer></script>
 <script id="kds-unified-navigation-behavior-v128">
-(()=>{const menu=document.getElementById('kdsMainNav');if(!menu)return;const close=()=>{menu.classList.remove('kds-nav-open');document.getElementById('kdsNavToggle')?.setAttribute('aria-expanded','false');const t=document.getElementById('kdsNavToggle');if(t)t.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';};menu.addEventListener('click',e=>{if(e.target.closest('[data-market-view],[data-go]'))close();});const lang=document.getElementById('kdsUnifiedLanguage');lang?.addEventListener('click',()=>{const api=window.KDS_I18N;if(api?.setLanguage){const next=api.language==='ru'?'en':'ru';api.setLanguage(next);lang.textContent=next==='ru'?'EN':'RU';}});const name=document.getElementById('kdsUnifiedNickname'),avatar=document.getElementById('kdsUnifiedAvatar'),sourceName=document.getElementById('profileName'),sourceAvatar=document.getElementById('profileAvatar');const syncAccount=()=>{const n=sourceName?.textContent?.trim();if(name&&n&&n!=='Покупатель')name.textContent=n;if(avatar&&sourceAvatar){const img=sourceAvatar.querySelector('img');if(img){avatar.innerHTML='';const copy=img.cloneNode();avatar.appendChild(copy);}else avatar.textContent=(sourceAvatar.textContent||'K').trim().slice(0,2).toUpperCase();}};syncAccount();document.addEventListener('kds:profile-updated',syncAccount);if(sourceAvatar&&window.MutationObserver)new MutationObserver(syncAccount).observe(sourceAvatar,{childList:true,subtree:true,attributes:true,characterData:true});const security=document.querySelector('[data-settings-security]');security?.addEventListener('click',()=>{window.kdsRouteMainPage?.('profile');setTimeout(()=>document.getElementById('kdsAccountPasswordCard')?.scrollIntoView({behavior:'smooth',block:'center'}),180);});})();
+(()=>{const menu=document.getElementById('kdsMainNav');if(!menu)return;const close=()=>{menu.classList.remove('kds-nav-open');document.getElementById('kdsNavToggle')?.setAttribute('aria-expanded','false');const t=document.getElementById('kdsNavToggle');if(t)t.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';};menu.addEventListener('click',e=>{if(e.target.closest('[data-market-view],[data-go]'))close();});const name=document.getElementById('kdsUnifiedNickname'),avatar=document.getElementById('kdsUnifiedAvatar'),sourceName=document.getElementById('profileName'),sourceAvatar=document.getElementById('profileAvatar');const syncAccount=()=>{const n=sourceName?.textContent?.trim();if(name&&n&&n!=='Покупатель')name.textContent=n;if(avatar&&sourceAvatar){const img=sourceAvatar.querySelector('img');if(img){avatar.innerHTML='';const copy=img.cloneNode();avatar.appendChild(copy);}else avatar.textContent=(sourceAvatar.textContent||'K').trim().slice(0,2).toUpperCase();}};syncAccount();document.addEventListener('kds:profile-updated',syncAccount);if(sourceAvatar&&window.MutationObserver)new MutationObserver(syncAccount).observe(sourceAvatar,{childList:true,subtree:true,attributes:true,characterData:true});const security=document.querySelector('[data-settings-security]');security?.addEventListener('click',()=>{window.kdsRouteMainPage?.('profile');setTimeout(()=>document.getElementById('kdsAccountPasswordCard')?.scrollIntoView({behavior:'smooth',block:'center'}),180);});})();
 </script>
 
 <style id="kds-unified-navigation-v130-fix">
@@ -7672,6 +7696,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 }
 </style>
 
+
+
+
+
 </body></html>
 
 <style id="kds-v119-chat-scroll-and-centering">
@@ -7721,3 +7749,59 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 @media(max-width:600px){#app{padding-top:78px!important}#app>.kds-unified-header{top:7px!important;width:calc(100vw - 20px)!important;min-height:60px!important;padding:8px 9px!important}#market.page.active{padding-top:78px!important}#chats.page.active{top:78px!important}#chats.page.active.kds-chat-open{top:78px!important;bottom:calc(74px + env(safe-area-inset-bottom))!important}.kds-unified-menu.nav{top:75px!important;right:10px!important;width:calc(100vw - 20px)!important;padding:11px!important}.kds-unified-menu .navin{gap:6px!important}.kds-unified-menu .navin button{min-height:41px!important;padding:7px 8px!important}.kds-unified-menu .navin button small{font-size:10px!important}}
 @media(max-height:620px){.kds-unified-menu.nav{padding:10px!important}.kds-unified-menu-title{padding-bottom:6px}.kds-unified-account{padding:7px;margin-bottom:8px}.kds-unified-menu .navin{gap:5px!important}.kds-unified-menu .navin button{min-height:37px!important;padding:6px 8px!important}.kds-unified-locale{margin-top:6px;padding-top:6px}}
 </style>
+
+<style id="kds-v134-menu-overlays-active-i18n-fixes">
+/* Match the platform-statistics glass palette: cool blue, mint and restrained red. */
+#kdsMainNav.kds-unified-menu.nav{
+ top:90px!important;max-height:calc(100dvh - 104px)!important;overflow-y:auto!important;overflow-x:hidden!important;
+ background:radial-gradient(ellipse at 5% 0%,rgba(105,151,255,.19),transparent 48%),radial-gradient(ellipse at 100% 100%,rgba(66,220,177,.13),transparent 48%),linear-gradient(135deg,#202a40 0%,#151d2c 52%,#172d2b 100%)!important;
+ border:1px solid rgba(155,190,255,.30)!important;border-radius:21px!important;
+ box-shadow:0 18px 48px rgba(0,0,0,.62),inset 0 1px rgba(255,255,255,.12)!important;
+}
+#kdsMainNav .kds-unified-menu-title{color:#aabbd7!important;letter-spacing:1.35px!important}
+#kdsMainNav .kds-unified-account{background:linear-gradient(135deg,rgba(105,151,255,.13),rgba(255,255,255,.045) 52%,rgba(66,220,177,.09))!important;border-color:rgba(155,190,255,.20)!important}
+#kdsMainNav .kds-unified-avatar{background:linear-gradient(145deg,rgba(105,151,255,.22),rgba(66,220,177,.13))!important;border-color:rgba(139,190,255,.42)!important;color:#c4d8ff!important}
+#kdsMainNav .kds-unified-account-copy small{color:#9fb8c9!important}
+#kdsMainNav .navin>button{background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025))!important;border-color:rgba(172,194,225,.17)!important;color:#eaf0fa!important}
+#kdsMainNav .navin>button .kds-nav-icon{color:#a9c5ff!important}
+#kdsMainNav .navin>button.active{background:linear-gradient(125deg,rgba(243,61,82,.25),rgba(105,151,255,.13),rgba(66,220,177,.08))!important;border-color:rgba(255,105,129,.78)!important;color:#fff!important;box-shadow:0 0 0 1px rgba(255,80,110,.16),0 0 18px rgba(243,61,82,.22),inset 0 0 16px rgba(243,61,82,.08)!important}
+#kdsMainNav .navin>button[data-go="settings"].active{border-color:#ff657f!important;box-shadow:0 0 0 1px rgba(255,85,116,.30),0 0 10px rgba(255,65,98,.52),0 0 23px rgba(255,65,98,.32),inset 0 0 16px rgba(255,65,98,.14)!important}
+#kdsMainNav .kds-unified-locale{display:none!important}
+/* Header remains fixed, but never sits above dialogs, dropdowns or their close controls. */
+#app>.kds-unified-header{z-index:20!important}
+#kdsMainNav.kds-unified-menu.nav{z-index:30!important;top:90px!important}
+.kds-topup-overlay{z-index:100100!important}
+.modal-backdrop,.topup-modal-backdrop{z-index:100110!important}
+.product-modal,.topup-modal{position:relative;z-index:1}
+.kds-photo-viewer{z-index:100120!important}
+.kds-action-overlay{z-index:100130!important}
+#toast{z-index:100140!important}
+/* Give the home statistics panel a little breathing room below the fixed header. */
+#home #kdsPublicStats{margin-top:22px!important}
+@media(max-width:600px){
+ #kdsMainNav.kds-unified-menu.nav{top:84px!important;max-height:calc(100dvh - 96px)!important;right:10px!important;width:calc(100vw - 20px)!important}
+ #app>.kds-unified-header{z-index:20!important}
+ #home #kdsPublicStats{margin-top:24px!important}
+}
+</style>
+<script id="kds-v134-exclusive-navigation-active-fix">
+(()=>{
+ const nav=document.querySelector('#kdsMainNav .navin');if(!nav)return;
+ const items=[...nav.querySelectorAll(':scope>button')];let preferred=null,locking=false;
+ const setOnly=target=>{if(!target||!items.includes(target))return;locking=true;for(const item of items)item.classList.toggle('active',item===target);preferred=target;locking=false;};
+ const resolveCurrent=()=>{
+  const page=document.querySelector('#app>.page.active');const id=page?.id;
+  const view=document.querySelector('#market .kds-market-view.active');
+  if(id==='market'&&view){const key=({kdsMarketBuys:'buys',kdsMarketSales:'sales',kdsMarketProfile:'profile',kdsMarketFinance:'finance',kdsMarketReferrals:'referrals'})[view.id];const found=items.find(x=>x.dataset.marketView===key);if(found)return found;}
+  const direct=items.find(x=>x.dataset.go===id);
+  if(direct)return direct;
+  return preferred||items.find(x=>x.classList.contains('active'))||null;
+ };
+ nav.addEventListener('click',e=>{const item=e.target.closest('button');if(item&&items.includes(item))setOnly(item);},true);
+ const observer=new MutationObserver(()=>{if(locking)return;const active=items.filter(x=>x.classList.contains('active'));if(active.length>1){const target=resolveCurrent();if(target)setOnly(target);}else if(active.length===1)preferred=active[0];});
+ observer.observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});
+ const initial=resolveCurrent();if(initial)setOnly(initial);
+ document.addEventListener('click',e=>{if(e.target.closest('[data-go],[data-market-view]')){const item=e.target.closest('#kdsMainNav .navin>button');if(item)setOnly(item);}},true);
+})();
+</script>
+
