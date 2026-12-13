@@ -7390,6 +7390,44 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 @media(max-width:390px){.kds-header-chat{width:35px;height:35px;flex-basis:35px}#miniBalance{max-width:34vw;padding:7px 6px;font-size:clamp(8px,2.5vw,11px)}.header-actions{gap:4px}}
 @media(max-width:340px){#miniBalance{max-width:29vw;letter-spacing:-.45px}.kds-header-chat{width:32px;height:32px;flex-basis:32px}.notification-bell{width:32px;height:32px}}
 </style>
+
+<style id="kds-v135-global-background-scroll-lock">
+html.kds-overlay-scroll-locked,html.kds-overlay-scroll-locked body{overscroll-behavior:none!important}
+html.kds-overlay-scroll-locked body{position:fixed!important;left:0!important;right:0!important;width:100%!important;overflow:hidden!important}
+html.kds-overlay-scroll-locked #market.page.active{overflow:hidden!important;touch-action:none!important}
+</style>
+<script id="kds-v135-global-background-scroll-lock-script">
+(()=>{
+  if(window.__kdsGlobalOverlayScrollLockV135)return;
+  window.__kdsGlobalOverlayScrollLockV135=true;
+  const root=document.documentElement;
+  const selectors=['.modal-backdrop:not([hidden])','.kds-confirm-backdrop:not([hidden])','.kds-edit-modal:not([hidden])','.kds-photo-viewer:not([hidden])','.kds-order-action-modal:not([hidden])','.kds-action-overlay.show','.kds-topup-overlay.show'];
+  let locked=false, savedY=0, savedMarketY=0, savedBodyTop='';
+  const visible=el=>{if(!el||el.hidden)return false;const cs=getComputedStyle(el);return cs.display!=='none'&&cs.visibility!=='hidden'&&Number(cs.opacity||1)>0.01;};
+  const hasOverlay=()=>selectors.some(sel=>Array.from(document.querySelectorAll(sel)).some(visible));
+  const sync=()=>{
+    const shouldLock=hasOverlay();
+    const market=document.querySelector('#market.page.active');
+    if(shouldLock&&!locked){
+      locked=true;savedY=window.scrollY||window.pageYOffset||0;
+      savedMarketY=market?market.scrollTop:0;
+      savedBodyTop=document.body.style.top||'';
+      document.body.style.top=`-${savedY}px`;
+      root.classList.add('kds-overlay-scroll-locked');
+      if(market)market.dataset.kdsScrollLockV135='1';
+    }else if(!shouldLock&&locked){
+      locked=false;root.classList.remove('kds-overlay-scroll-locked');
+      document.body.style.top=savedBodyTop;
+      if(market){market.scrollTop=savedMarketY;delete market.dataset.kdsScrollLockV135;}
+      window.scrollTo(0,savedY);
+    }
+  };
+  const observer=new MutationObserver(sync);
+  const start=()=>{observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','aria-hidden']});sync();};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')requestAnimationFrame(sync)},true);
+})();
+</script>
 </body></html>
 
 <style id="kds-v119-chat-scroll-and-centering">
