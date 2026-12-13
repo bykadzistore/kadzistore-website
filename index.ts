@@ -664,7 +664,7 @@ async function sendExternalNotification(userId: string, body: any) {
     }
   }
   // Telegram is the fallback channel: send it only when no browser Push was delivered.
-  if (result.browser_push !== true && body.skip_telegram !== true && settings.telegram_notifications_enabled === true && Number(user.telegram_user_id) > 0 && BOT_TOKEN) {
+  if ((result.browser_push !== true || preferenceKey === "marketplace_price_offers" || preferenceKey === "marketplace_price_alerts") && body.skip_telegram !== true && settings.telegram_notifications_enabled === true && Number(user.telegram_user_id) > 0 && BOT_TOKEN) {
     const { data: subscriber, error: subscriberError } = await supabase!.from("kds_bot_subscribers")
       .select("chat_id").eq("telegram_user_id", user.telegram_user_id).eq("is_active", true).maybeSingle();
     if (subscriberError) throw subscriberError;
