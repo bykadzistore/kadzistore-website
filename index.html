@@ -1809,7 +1809,7 @@ body.kds-auth-dialog-open{touch-action:pan-x pan-y;}
 [class*="-suggestions"]::-webkit-scrollbar-thumb,
 [class*="-dropdown"]::-webkit-scrollbar-thumb,
 [class*="-popover"]::-webkit-scrollbar-thumb {
-  background:rgba(255,92,121,.48); border-radius:99px;
+  background:rgba(255,92,121,.55); border-radius:999px; background-clip:padding-box; border:1px solid transparent;
 }
 
 /* Lightweight premium button feedback. No continuous effects, blur, or animated shadows. */
@@ -2071,6 +2071,33 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, .card:focu
 @media(prefers-reduced-motion:reduce){#market .kds-finance-payout-chevron,#market .kds-finance-payout-content{transition:none!important;animation:none!important}}
 
 /* Finance refresh: one balance surface, compact stats, and a clear payout disclosure. */
+
+/* KADZI finance balance: three key figures first, details on demand. */
+#market .kds-finance-balance-details{margin:8px 0 10px;border:1px solid rgba(255,255,255,.13);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 68%,rgba(255,55,85,.035));overflow:hidden}
+#market .kds-finance-balance-details>summary{display:flex;align-items:center;gap:8px;padding:12px 11px;cursor:pointer;list-style:none}
+#market .kds-finance-balance-details>summary::-webkit-details-marker{display:none}
+#market .kds-finance-balance-primary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;flex:1;min-width:0}
+#market .kds-finance-balance-metric{display:flex;flex-direction:column;gap:5px;min-width:0}
+#market .kds-finance-balance-metric small{color:#aeb7c4;font-size:9px;line-height:1.25}
+#market .kds-finance-balance-metric b{color:#f4f6f8;font-size:clamp(12px,3.5vw,16px);font-weight:900;letter-spacing:-.25px;overflow-wrap:anywhere}
+#market .kds-finance-balance-metric.withdrawable{padding:7px 8px;margin:-7px 0;border:1px solid rgba(73,232,170,.24);border-radius:11px;background:linear-gradient(145deg,rgba(73,232,170,.12),rgba(73,232,170,.035))}
+#market .kds-finance-balance-metric.withdrawable small,#market .kds-finance-balance-metric.withdrawable b{color:#78eab4}
+#market .kds-finance-balance-chevron{flex:0 0 auto;color:#ff718c;font-size:19px;transition:transform .2s ease}
+#market .kds-finance-balance-details[open] .kds-finance-balance-chevron{transform:rotate(180deg)}
+#market .kds-finance-balance-extra{padding:0 12px 11px;border-top:1px solid rgba(255,255,255,.09)}
+#market .kds-finance-balance-extra>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.055);font-size:11px;color:#c4cbd4}
+#market .kds-finance-balance-extra>div small{display:block;margin-top:2px;color:#818b99;font-size:9px}
+#market .kds-finance-balance-extra>div b{color:#f4f6f8;font-size:12px}
+#market .kds-finance-balance-extra>div b.is-withdrawable{color:#78eab4}
+#market .kds-finance-balance-extra>p{margin:9px 0 0;color:#929ba8;font-size:10px;line-height:1.45}
+#market .kds-finance-payout-available{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:11px 12px;border:1px solid rgba(73,232,170,.25);border-radius:13px;background:linear-gradient(110deg,rgba(73,232,170,.12),rgba(73,232,170,.035))}
+#market .kds-finance-payout-available span{display:flex;flex-direction:column;gap:3px}
+#market .kds-finance-payout-available span small{color:#a8cbb8;font-size:10px}
+#market .kds-finance-payout-available span b{color:#78eab4;font-size:21px;font-weight:950;letter-spacing:-.4px}
+#market .kds-finance-payout-available>small{max-width:48%;color:#91a99b;font-size:9px;line-height:1.35;text-align:right}
+#market .kds-finance-payout-details>summary small{color:#9ba6b2}
+@media(max-width:360px){#market .kds-finance-balance-details>summary{padding:10px 8px}#market .kds-finance-balance-primary{gap:5px}#market .kds-finance-balance-metric small{font-size:8px}#market .kds-finance-balance-metric b{font-size:12px}#market .kds-finance-balance-metric.withdrawable{padding:6px 5px}}
+
 #market .kds-finance-balance-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:8px 0 6px;padding:5px;border:1px solid rgba(255,255,255,.14);border-radius:15px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 62%,rgba(255,55,85,.045));overflow:hidden}
 #market .kds-finance-balance-panel .kds-finance-stat{padding:9px 10px;border:0;border-radius:0;background:transparent;box-shadow:none;min-height:0}
 #market .kds-finance-balance-panel .kds-finance-stat:nth-child(odd):not(.total){border-right:1px solid rgba(255,255,255,.08)}
@@ -4585,13 +4612,15 @@ function renderFinance(){
  const names={all:'Все',deposit:'Пополнения',withdrawal:'Выводы',order:'Заказы',other:'Другое'};
  $('kdsMarketFinanceFilters').innerHTML=filters.map(k=>`<button type="button" class="kds-finance-filter ${m.financeFilter===k?'active':''}" data-finance-filter="${k}">${names[k]} · ${counts[k]}</button>`).join('');
  const available=Number(m.user?.balance_rub||0),frozen=Number(m.user?.frozen_balance_rub||0),topup=Number(m.user?.topup_balance_rub||0),earnings=Number(m.user?.seller_earnings_balance_rub||0),otherEarnings=Math.max(0,Number(m.user?.earnings_balance_rub||0)-earnings);
- $('kdsMarketFinanceBalance').innerHTML=`<div class="kds-market-finance-summary kds-finance-summary-compact kds-finance-balance-panel"><div class="kds-finance-stat total"><small>Общий баланс</small><b>${rub(available+frozen)}</b></div><div class="kds-finance-stat"><small>Доступно для покупок</small><b>${rub(available)}</b></div><div class="kds-finance-stat"><small>Пополнения · только покупки</small><b>${rub(topup)}</b></div><div class="kds-finance-stat"><small>Заработок продавца</small><b>${rub(earnings)}</b></div><div class="kds-finance-stat"><small>Медиа-вознаграждения</small><b>${rub(otherEarnings)}</b></div><div class="kds-finance-stat"><small>На удержании · 48 ч</small><b>${rub(frozen)}</b></div></div><details class="kds-finance-rules"><summary><span>Условия вывода средств</span><b aria-hidden="true">ⓘ</b></summary><p>Можно вывести только доступный заработок продавца и медиа-вознаграждения после завершения сделки и 48-часового удержания. Пополнения и замороженные средства выводу не подлежат.</p></details>`;
+ const withdrawable=Math.max(0,earnings+otherEarnings);
+ $('kdsMarketFinanceBalance').innerHTML=`<details class="kds-finance-balance-details"><summary><span class="kds-finance-balance-primary"><span class="kds-finance-balance-metric"><small>Общий баланс</small><b>${rub(available+frozen)}</b></span><span class="kds-finance-balance-metric withdrawable"><small>Доступно к выводу</small><b>${rub(withdrawable)}</b></span><span class="kds-finance-balance-metric"><small>Доступно к покупкам</small><b>${rub(available)}</b></span></span><span class="kds-finance-balance-chevron" aria-hidden="true">⌄</span></summary><div class="kds-finance-balance-extra"><div><span>Пополнения <small>только для покупок</small></span><b>${rub(topup)}</b></div><div><span>Заработок от продаж</span><b class="is-withdrawable">${rub(earnings)}</b></div><div><span>Медиа-вознаграждения</span><b class="is-withdrawable">${rub(otherEarnings)}</b></div><div><span>На удержании <small>48 часов</small></span><b>${rub(frozen)}</b></div><p>К выводу доступны заработок от завершённых продаж и медиа-вознаграждения после окончания 48-часового удержания. Пополнения и средства на удержании вывести нельзя.</p></div></details>`;
  const panel=$('kdsMarketWithdrawalPanel');
  if(panel){
   const statusLabel={pending:'В процессе',paid:'Успешно',rejected:'Отменено'};
   const withdrawalStatusColor={pending:'#f2c94c',paid:'#35d879',rejected:'#ff5b62'};
   const payoutMethodNames={bank_kg:'Банк Кыргызстана · KGS',kaspi_kz:'Kaspi.kz · KZT',sbp:'СБП',card:'Банковская карта',usdt_bep20:'USDT · BEP20',usdt_trc20:'USDT · TRC20',gram_ton:'Gram · TON Network · комиссия 1%',ltc:'Litecoin · LTC'};
-  const form=`<div class="kds-finance-payout-info">Оформить вывод можно только из доступного заработка продавца и медиа-вознаграждений.</div>${m.withdrawalsEnabled?`<section class="kds-withdrawal-form" aria-label="Заявка на вывод средств">
+  const withdrawable=Math.max(0,earnings+otherEarnings);
+  const form=`<div class="kds-finance-payout-available"><span><small>Доступно к выводу</small><b>${rub(withdrawable)}</b></span><small>Заработок от продаж + медиа-вознаграждения</small></div>${m.withdrawalsEnabled?`<section class="kds-withdrawal-form" aria-label="Заявка на вывод средств">
     <div class="kds-withdrawal-head"><div><span class="kds-withdrawal-kicker">KADZI PAYOUTS</span><h3>Вывод на:</h3></div><span class="kds-withdrawal-live"><i></i> Доступно 2 способа</span></div>
     <div class="kds-payout-method-grid">
       <button type="button" class="kds-payout-method is-disabled" disabled aria-label="СБП скоро будет доступна"><span class="kds-payout-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h13a3.5 3.5 0 0 1 0 7H8"/><path d="m11 11-3 4 3 4M20 5H6a3 3 0 0 0-3 3v8"/></svg></span><span class="kds-payout-copy"><b>СБП</b><small>Комиссия неизвестна</small></span><span class="kds-payout-status">Недоступно</span></button>
@@ -4611,7 +4640,7 @@ function renderFinance(){
     <p class="kds-withdrawal-footnote">Заявка проверяется администрацией. Перед отправкой внимательно проверь сеть и адрес: перевод в другую сеть может привести к потере средств.</p>
   </section>`:`<div class="notice" style="margin:14px 0">Вывод средств временно приостановлен. Попробуй позже.</div>`}`;
   const adminToggle='';
-  panel.innerHTML=`<details class="kds-finance-payout-details"><summary><span><b>＋ Вывести средства</b><small>USDT или Gram</small></span><span class="kds-finance-payout-chevron">⌄</span></summary><div class="kds-finance-payout-content">${form}</div></details><div class="kds-market-section-head"><h3>Мои заявки</h3></div>${withdrawals.length?withdrawals.map(x=>`<article class="kds-market-finance-row"><div><b>${x.payout_asset_net_amount?Number(x.payout_asset_net_amount).toLocaleString('ru-RU',{maximumFractionDigits:6})+' '+esc(x.payout_asset)+' · '+rub(x.amount_rub)+' экв.':rub(x.amount_rub)} · ${esc(payoutMethodNames[x.payout_method]||x.payout_method||'Выплата')}</b><small>${new Date(x.created_at).toLocaleString('ru-RU')} · ${statusLabel[x.status]||esc(x.status||'')}${x.payout_rate_source?' · курс '+esc(x.payout_rate_source):''}</small>${x.admin_note?`<small>${esc(x.admin_note)}</small>`:''}</div><span class="kds-market-finance-amount" style="color:${withdrawalStatusColor[x.status]||'inherit'};font-weight:800">${statusLabel[x.status]||esc(x.status||'')}</span></article>`).join(''):'<div class="empty">Заявок на вывод пока нет</div>'}${adminToggle}`;
+  panel.innerHTML=`<details class="kds-finance-payout-details"><summary><span><b>＋ Вывести средства</b><small>USDT или Gram · доступно ${rub(withdrawable)}</small></span><span class="kds-finance-payout-chevron">⌄</span></summary><div class="kds-finance-payout-content">${form}</div></details><div class="kds-market-section-head"><h3>Мои заявки</h3></div>${withdrawals.length?withdrawals.map(x=>`<article class="kds-market-finance-row"><div><b>${x.payout_asset_net_amount?Number(x.payout_asset_net_amount).toLocaleString('ru-RU',{maximumFractionDigits:6})+' '+esc(x.payout_asset)+' · '+rub(x.amount_rub)+' экв.':rub(x.amount_rub)} · ${esc(payoutMethodNames[x.payout_method]||x.payout_method||'Выплата')}</b><small>${new Date(x.created_at).toLocaleString('ru-RU')} · ${statusLabel[x.status]||esc(x.status||'')}${x.payout_rate_source?' · курс '+esc(x.payout_rate_source):''}</small>${x.admin_note?`<small>${esc(x.admin_note)}</small>`:''}</div><span class="kds-market-finance-amount" style="color:${withdrawalStatusColor[x.status]||'inherit'};font-weight:800">${statusLabel[x.status]||esc(x.status||'')}</span></article>`).join(''):'<div class="empty">Заявок на вывод пока нет</div>'}${adminToggle}`;
   if(typeof window.kdsInitWithdrawalForm==='function')window.kdsInitWithdrawalForm();
  }
  const visible=m.financeFilter==='all'?rows:rows.filter(x=>financeCategory(x)===m.financeFilter);
