@@ -6953,6 +6953,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+<script id="kds-finance-filter-scroll-indicator-v6">
+(()=>{let hideTimer=0;document.addEventListener('scroll',e=>{const rail=e.target;if(!rail||!rail.classList||!rail.classList.contains('kds-finance-filters'))return;rail.classList.add('is-scrolling');clearTimeout(hideTimer);hideTimer=setTimeout(()=>rail.classList.remove('is-scrolling'),850)},true);})();
+</script>
+<script src="/kds-universal-dropdown.js" defer></script>
 </body></html>
 
 <style id="kds-v119-chat-scroll-and-centering">
