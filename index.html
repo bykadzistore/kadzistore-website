@@ -4977,25 +4977,282 @@ if(rateNote){if(method==='gram_ton')rateNote.textContent=kdsGramRubRate>0?'Ку�
 
 
 // Saved payout methods are stored in Supabase and scoped to the authenticated KADZI account.
-let kdsSavedPayoutCache={},kdsSavedPayoutOwnerId='',kdsSavedPayoutLoadPromise=null;
+let kdsSavedPayoutCache={},kdsSavedPayoutOwnerId='',kdsSavedPayoutHydratedOwnerId='',kdsSavedPayoutLoadPromise=null,kdsSavedPayoutLoadVersion=0,kdsSavedPayoutLocalChanges={};
 const kdsPayoutNames={usdt:'USDT',gram:'Gram · TON',sbp:'СБП',card:'Банковская карта'};
 const kdsPayoutNetworkNames={usdt_trc20:'TRC20 · Tron',usdt_bep20:'BEP20 · BNB Smart Chain'};
 const kdsReadSavedPayouts=()=>kdsSavedPayoutCache&&typeof kdsSavedPayoutCache==='object'?kdsSavedPayoutCache:{};
 const kdsWriteSavedPayouts=v=>{kdsSavedPayoutCache=v&&typeof v==='object'?v:{};};
 let kdsSavedMethod='usdt',kdsSavedNetwork='usdt_trc20';
+const kdsSbpBankAliases=Object.freeze({
+ 'sбербанк':'Сбербанк','сбер банк':'Сбербанк','альфа банк':'Альфа-Банк',
+ 'райффайзен банк':'Райффайзенбанк','яндекс':'Яндекс Банк','мтс-банк':'МТС Банк',
+ 'промсвязьбанк':'ПСБ','промсвязьбанк (б2п)':'ПСБ','транскапиталбанк':'ТКБ Банк',
+ 'почта банк':'ВТБ','втб24':'ВТБ','втб банк':'ВТБ','рнкб':'ВТБ','рнкб банк':'ВТБ','российский национальный коммерческий банк':'ВТБ',
+ 'росбанк':'Т-Банк','росбанк филиал москва т-банк':'Т-Банк','тинькофф':'Т-Банк','тинькофф банк':'Т-Банк',
+ 'филиал открытие бм-банк':'БМ-Банк','банк открытие':'БМ-Банк','открытие':'БМ-Банк',
+ 'банк оранжевый':'ЭКСИ-Банк','экси банк':'ЭКСИ-Банк','витабанк':'Совкомбанк'
+});
+function kdsNormalizeSbpBankName(value){const raw=String(value||'').normalize('NFKC').trim().replace(/\s+/g,' ');return kdsSbpBankAliases[raw.toLocaleLowerCase('ru')]||raw.replace(/^s(?=бер)/i,'С');}
 async function kdsGetPayoutSupabaseOwner(){if(window.__kdsAuthReady)await window.__kdsAuthReady;const client=window.kdsSupabase;if(!client)throw new Error('Подключение к Supabase недоступно. Обнови страницу.');const {data,error}=await client.rpc('kds_current_app_user_id');if(error)throw error;const id=typeof data==='string'?data:(Array.isArray(data)?data[0]:data?.kds_current_app_user_id);if(!id)throw new Error('Не удалось определить аккаунт. Войди в KADZI STORE заново.');return {client,id};}
-function kdsPayoutRowToEntry(row){const key=row.method==='bank_card'?'card':row.method;const details=row.method==='sbp'?row.phone:row.method==='bank_card'?row.card_number:row.wallet_address;return [key,{details:String(details||''),...(row.method==='usdt'?{network:row.network==='BEP20'?'usdt_bep20':'usdt_trc20'}:{}),...(row.method==='sbp'?{bank:String(row.bank_name||'')}:{} )}];}
-async function kdsLoadSavedPayouts(){if(kdsSavedPayoutLoadPromise)return kdsSavedPayoutLoadPromise;kdsSavedPayoutLoadPromise=(async()=>{const {client,id}=await kdsGetPayoutSupabaseOwner();let {data,error}=await client.from('kds_user_payout_methods').select('id,user_id,method,network,wallet_address,phone,bank_name,card_number,updated_at').eq('user_id',id).order('updated_at',{ascending:false});if(error)throw error;let next={};for(const row of data||[]){const [key,value]=kdsPayoutRowToEntry(row);if(key&&!next[key])next[key]=value;}/* One-time migration from the old per-account local cache; never migrate guest data. */const legacyUid=m?.user?.id||m?.user?.user_id||'';if(legacyUid&&String(legacyUid)===String(id)){const legacyKey='kds_saved_payout_v2_'+String(legacyUid).replace(/[^a-zA-Z0-9_-]/g,'_');try{const legacy=JSON.parse(localStorage.getItem(legacyKey)||'{}');let migrated=false;for(const key of ['usdt','gram','sbp','card']){const entry=legacy?.[key];if(entry?.details&&!next[key]){await kdsSavePayoutEntry(key,entry);migrated=true;}}if(migrated)localStorage.removeItem(legacyKey);}catch(migrationError){console.warn('KADZI legacy payout migration:',migrationError);}}if(Object.keys(next).length===0){const refreshed=await client.from('kds_user_payout_methods').select('id,user_id,method,network,wallet_address,phone,bank_name,card_number,updated_at').eq('user_id',id).order('updated_at',{ascending:false});if(refreshed.error)throw refreshed.error;for(const row of refreshed.data||[]){const [key,value]=kdsPayoutRowToEntry(row);if(key&&!next[key])next[key]=value;}}kdsSavedPayoutOwnerId=id;kdsSavedPayoutCache=next;kdsRenderSavedPayoutSettings();if(typeof window.kdsInitWithdrawalForm==='function')window.kdsInitWithdrawalForm();return next;})().finally(()=>{kdsSavedPayoutLoadPromise=null;});return kdsSavedPayoutLoadPromise;}
-async function kdsSavePayoutEntry(key,entry){const {client,id}=await kdsGetPayoutSupabaseOwner();const method=key==='card'?'bank_card':key;const payload={user_id:id,method,network:null,wallet_address:null,phone:null,bank_name:null,card_number:null};if(method==='usdt'){payload.network=entry.network==='usdt_bep20'?'BEP20':'TRC20';payload.wallet_address=entry.details;}else if(method==='gram'){payload.network='TON';payload.wallet_address=entry.details;}else if(method==='sbp'){payload.phone=entry.details;payload.bank_name=entry.bank;}else if(method==='bank_card'){payload.card_number=entry.details;}const {error}=await client.from('kds_user_payout_methods').upsert(payload,{onConflict:'user_id,method'});if(error)throw error;kdsSavedPayoutOwnerId=id;kdsSavedPayoutCache={...kdsSavedPayoutCache,[key]:entry};}
-async function kdsDeletePayoutEntry(key){const {client,id}=await kdsGetPayoutSupabaseOwner();const method=key==='card'?'bank_card':key;const {error}=await client.from('kds_user_payout_methods').delete().eq('user_id',id).eq('method',method);if(error)throw error;const next={...kdsSavedPayoutCache};delete next[key];kdsSavedPayoutCache=next;}
+function kdsPayoutRowToEntry(row){const key=row.method==='bank_card'?'card':row.method;const details=row.method==='sbp'?row.phone:row.method==='bank_card'?row.card_number:row.wallet_address;return [key,{details:String(details||''),...(row.method==='usdt'?{network:row.network==='BEP20'?'usdt_bep20':'usdt_trc20'}:{}),...(row.method==='sbp'?{bank:kdsNormalizeSbpBankName(row.bank_name)}:{} )}];}
+async function kdsLoadSavedPayouts(){
+ if(kdsSavedPayoutLoadPromise)return kdsSavedPayoutLoadPromise;
+ const loadVersion=kdsSavedPayoutLoadVersion;
+ const pending=(async()=>{
+  const {client,id}=await kdsGetPayoutSupabaseOwner();
+  // Only skip the SELECT after a successful server hydration, never just because a save populated the in-memory cache.
+  if(kdsSavedPayoutHydratedOwnerId===id)return kdsReadSavedPayouts();
+  const {data,error}=await client.from('kds_user_payout_methods').select('id,user_id,method,network,wallet_address,phone,bank_name,card_number,updated_at').eq('user_id',id).order('updated_at',{ascending:false});
+  if(error)throw error;
+  const next={};
+  for(const row of data||[]){const [key,value]=kdsPayoutRowToEntry(row);if(key&&!next[key])next[key]=value;}
+  // Merge local writes completed while the SELECT was in flight, so an older response cannot overwrite a just-saved value.
+  if(kdsSavedPayoutOwnerId===id){for(const [key,value] of Object.entries(kdsSavedPayoutLocalChanges)){if(value===null)delete next[key];else next[key]=value;}}
+  // One-time migration from the old per-account local cache; never migrate guest data.
+  const legacyUid=id; // The account id comes from the authenticated Supabase session, even on the standalone settings route.
+  if(legacyUid&&String(legacyUid)===String(id)){
+   const legacyKey='kds_saved_payout_v2_'+String(legacyUid).replace(/[^a-zA-Z0-9_-]/g,'_');
+   try{const legacy=JSON.parse(localStorage.getItem(legacyKey)||'{}');let migrated=false;
+    for(const key of ['usdt','gram','sbp','card']){const entry=legacy?.[key];if(entry?.details&&!next[key]){const clean={details:String(entry.details),...(key==='usdt'?{network:entry.network==='usdt_bep20'?'usdt_bep20':'usdt_trc20'}:{}),...(key==='sbp'?{bank:kdsNormalizeSbpBankName(entry.bank)}:{})};await kdsSavePayoutEntry(key,clean);next[key]=clean;migrated=true;}}
+    if(migrated)localStorage.removeItem(legacyKey);
+   }catch(migrationError){console.warn('KADZI legacy payout migration:',migrationError);}
+  }
+  if(loadVersion!==kdsSavedPayoutLoadVersion)return {};
+  kdsSavedPayoutOwnerId=id;kdsSavedPayoutHydratedOwnerId=id;kdsSavedPayoutCache=next;kdsSavedPayoutLocalChanges={};
+  kdsRenderSavedPayoutSettings();
+  if(typeof window.kdsInitWithdrawalForm==='function')window.kdsInitWithdrawalForm();
+  return next;
+ })();
+ kdsSavedPayoutLoadPromise=pending;
+ try{return await pending;}finally{if(kdsSavedPayoutLoadPromise===pending)kdsSavedPayoutLoadPromise=null;}
+}
+async function kdsSavePayoutEntry(key,entry){
+ const {client,id}=await kdsGetPayoutSupabaseOwner();
+ const method=key==='card'?'bank_card':key;
+ const cleanEntry={...entry,...(key==='sbp'?{bank:kdsNormalizeSbpBankName(entry.bank)}:{})};
+ const payload={user_id:id,method,network:null,wallet_address:null,phone:null,bank_name:null,card_number:null};
+ if(method==='usdt'){payload.network=cleanEntry.network==='usdt_bep20'?'BEP20':'TRC20';payload.wallet_address=cleanEntry.details;}
+ else if(method==='gram'){payload.network='TON';payload.wallet_address=cleanEntry.details;}
+ else if(method==='sbp'){payload.phone=cleanEntry.details;payload.bank_name=cleanEntry.bank;}
+ else if(method==='bank_card'){payload.card_number=cleanEntry.details;}
+ const {error}=await client.from('kds_user_payout_methods').upsert(payload,{onConflict:'user_id,method'});
+ if(error)throw error;
+ if(kdsSavedPayoutOwnerId!==id){kdsSavedPayoutCache={};kdsSavedPayoutLocalChanges={};kdsSavedPayoutHydratedOwnerId='';}
+ kdsSavedPayoutOwnerId=id;kdsSavedPayoutCache={...kdsSavedPayoutCache,[key]:cleanEntry};kdsSavedPayoutLocalChanges[key]=cleanEntry;
+}
+async function kdsDeletePayoutEntry(key){
+ const {client,id}=await kdsGetPayoutSupabaseOwner();
+ const method=key==='card'?'bank_card':key;
+ const {error}=await client.from('kds_user_payout_methods').delete().eq('user_id',id).eq('method',method);
+ if(error)throw error;
+ if(kdsSavedPayoutOwnerId!==id){kdsSavedPayoutCache={};kdsSavedPayoutLocalChanges={};kdsSavedPayoutHydratedOwnerId='';}
+ kdsSavedPayoutOwnerId=id;const next={...kdsSavedPayoutCache};delete next[key];kdsSavedPayoutCache=next;kdsSavedPayoutLocalChanges[key]=null;
+}
+function kdsResetSavedPayoutState(){kdsSavedPayoutLoadVersion++;kdsSavedPayoutCache={};kdsSavedPayoutOwnerId='';kdsSavedPayoutHydratedOwnerId='';kdsSavedPayoutLocalChanges={};kdsRenderSavedPayoutSettings();}
+function kdsRestoreSavedPayoutsForWeb(){if(window.__kdsWebMode!==true)return Promise.resolve({});const authReady=window.__kdsAuthReady||window.__kdsWebReady||Promise.resolve();return Promise.resolve(authReady).then(()=>{if(window.__kdsWebAuthenticated!==true||window.__kdsWebLegalAccepted!==true)return {};return kdsLoadSavedPayouts();}).catch(error=>{console.warn('KADZI saved payout restore:',error?.message||error);const empty=$('kdsSavedPayoutEmpty');if(empty&&!kdsSavedPayoutOwnerId){empty.hidden=false;empty.textContent='Не удалось загрузить реквизиты. Обнови страницу и попробуй снова.';}return null;});}
+// Restore saved requisites on every authenticated website route, not only after marketplace bootstrap.
+if(window.__kdsWebMode===true){window.__kdsSavedPayoutRestorePromise=kdsRestoreSavedPayoutsForWeb();window.kdsSupabase?.auth?.onAuthStateChange?.((event,session)=>{if(event==='SIGNED_OUT'){kdsResetSavedPayoutState();return;}if(session?.access_token){const previous=kdsSavedPayoutLoadPromise;window.setTimeout(()=>Promise.resolve(previous).catch(()=>{}).then(()=>kdsRestoreSavedPayoutsForWeb()),0);}});}
 const kdsSavedDetailsLabel=method=>({usdt:'Адрес кошелька',gram:'Адрес кошелька',sbp:'Номер телефона для СБП',card:'Номер банковской карты'}[method]||'Реквизиты');
 const kdsSavedDetailsPlaceholder=method=>({usdt:'Адрес USDT',gram:'TON-адрес Gram (UQ… / EQ…)',sbp:'',card:'Номер банковской карты'}[method]||'Введи реквизиты');
 function kdsSetSavedMethod(method){kdsSavedMethod=method;const val=$('kdsSavedPayoutMethodValue'),net=$('kdsSavedUsdtNetworkWrap'),label=$('kdsSavedPayoutDetailsLabel'),details=$('kdsSavedPayoutDetails'),bankWrap=$('kdsSavedSbpBankWrap'),phoneWrap=$('kdsSavedPayoutPhoneWrap');if(val)val.textContent=kdsPayoutNames[method];if(net)net.hidden=method!=='usdt';if(bankWrap)bankWrap.hidden=method!=='sbp';if(phoneWrap)phoneWrap.hidden=method!=='sbp';if(label)label.textContent=kdsSavedDetailsLabel(method);if(details)details.placeholder=kdsSavedDetailsPlaceholder(method);if(details)details.hidden=method==='sbp';document.querySelectorAll('[data-saved-method]').forEach(x=>{const yes=x.dataset.savedMethod===method;x.classList.toggle('is-selected',yes);x.setAttribute('aria-selected',String(yes));});}
 const kdsSbpBanks = [
-'Sбербанк','Т-Банк','Альфа Банк','ВТБ','Озон Банк (Ozon)','ЮМани','Промсвязьбанк','РНКБ Банк','Райффайзен Банк','Яндекс','Газпромбанк','Почта Банк','Банк Русский Стандарт','Филиал Открытие БМ-Банк','МТС-Банк','ОТП Банк','Россельхозбанк','Хоум Кредит Банк (Хоум Банк)','Золотая Корона — Korona (РНКО Платежный Центр)','Банк Синара','Ак Барс Банк','Росбанк филиал Москва Т-Банк','Совкомбанк','УБРиР','Ренессанс Банк (Ренессанс Кредит)','Промсвязьбанк (Б2П)','ТРАНСКАПИТАЛБАНК','ГЕНБАНК','Банк ФИНАМ','МКБ (Московский кредитный банк)','БАНК УРАЛСИБ','Кредит Европа Банк (Россия)','Банк АВАНГАРД','Банк Санкт-Петербург','ЮниКредит Банк','Абсолют Банк','Банк ВБРР','Кубань Кредит','Далена Банк','Банк Левобережный','Бланк банк','БКС Банк','ЮНИСТРИМ БАНК','Газэнергобанк','Экспобанк','Банк ЗЕНИТ','Металлинвестбанк','Банк Йошкар-Ола','КБ Хлынов','VK Pay - ВК Платёжные решения','ВЛАДБИЗНЕСБАНК','Центр-инвест','МОНЕТА','НОКССБАНК','Кредит Урал Банк','Земский банк','Новый век','Платежи и Расчеты','СДМ-Банк','Датабанк','НС Банк','Братский АНКБ','Wallet One (РНКО Единая касса)','Ингосстрах Банк','Алмазэргиэнбанк','Форштадт','Банк ДОМ.РФ','Дальневосточный банк','РосДорБанк','ЭЛПЛАТ','Банк ПСКБ','СКБ Примсоцбанк','Контур.Банк','БАНК СНГБ','БыстроБанк','Углеметбанк','ЧЕЛЯБИНВЕСТБАНК','АБ РОССИЯ','Банк Уралфинанс','КБ РостФинанс','КБ Модульбанк','ЭЛЕКСНЕТ','Банк Агророс','КБ Пойдём','Эс-Би-Ай Банк','ЧЕЛИНДБАНК','АКИБАНК','Азиатско-Тихоокеанский Банк','КБ Москоммерцбанк','ГАРАНТ-ИНВЕСТ БАНК','Алеф-Банк','НИКО-БАНК','ПроБанк','КБ АГРОПРОМКРЕДИТ','КБ Солидарность','ИК Банк','НКО МОБИ.Деньги','БАНК ОРЕНБУРГ','ГОРБАНК','Банк Саратов','Хакасский муниципальный банк','КБ АРЕСБАНК','ББР Банк','НБД-Банк','Банк Акцепт','МЕТКОМБАНК','Первый Дортрансбанк','Тойота Банк','КБ ЭНЕРГОТРАНСБАНК','МБ Банк','УРАЛПРОМБАНК','Банк 131','Тимер Банк','НКО Расчетные Решения','КОШЕЛЕВ-БАНК','СИНКО-БАНК','ГУТА-БАНК','Урал ФД','Тольяттихимбанк','Банк Венец','Банк Аверс','Банк ИТУРУП','Энергобанк','ЮГ-Инвестбанк','КБ ЛОКО-Банк','Банк Снежинский','КЭБ ЭйчЭнБи Банк','Русьуниверсалбанк','СИБСОЦБАНК','АКБ ЕВРОФИНАНС МОСНАРБАНК','Мир Привилегий (МП Банк)','Банк Интеза','МОРСКОЙ БАНК','Банк Развитие-Столица','Таврический Банк','Первый Инвестиционный Банк','АКБ Тендер Банк','МОСКОМБАНК','Банк НОВИКОМ (НОВИКОМБАНК)','Кубаньторгбанк','Автоторгбанк','Банк Объединенный капитал','Газтрансбанк','АКБ НРБанк','Нацинвестпромбанк','Банк РЕСО Кредит','ТАТСОЦБАНК','КБЭР Банк Казани','Банк МБА МОСКВА','КБ Стройлесбанк','РУСНАРБАНК','Кузнецкбизнесбанк','Инбанк','Трансстройбанк','Экономбанк','ИШБАНК','АКБ СЛАВИЯ','Банк Кремлевский','Норвик Банк','МЕЖДУНАРОДНЫЙ ФИНАНСОВЫЙ КЛУБ','Банк Заречье','Томскпромстройбанк','Дойче банк','Северный Народный Банк','Банк АЛЕКСАНДРОВСКИЙ','КБ Крокус Банк','ВУЗ-банк','Банк Финсервис','ФОРА-БАНК','БАНК СГБ','Новобанк','СОЦИУМ БАНК','УКБ Белгородсоцбанк','Банк Приморье','Прио-Внешторгбанк','МС Банк Рус','Солид Банк','Банк ЦентроКредит','Реалист Банк','НК Банк','БАНК МОСКВА СИТИ','АКБ Держава','Банк ИПБ','ИС Банк','Национальный расчетный депозитарий','Банк Национальный стандарт','АКБ Ланта Банк','МСП Банк','банк Раунд','ВНЕШФИНБАНК','ИНЭКО','Драйв Клик Банк','НКО МКС (ООО)','Авто Финанс Банк','Банк Кузнецкий','Банк ПТБ','Банк Вологжанин','АИКБ Енисейский объединенный банк','Wildberries (Вайлдберриз Банк)','Банк БЖФ','НКО Перспектива','Роял Кредит Банк','Цифра банк','банк Элита','Ставропольпромстройбанк','Банк ЧБРР','КБ Долинск','Кошелек ЦУПИС (Мобильная карта)','Хайс','Банк Пермь','НКО ЭЛЕКСИР','Алтайкапиталбанк','ФИНСТАР БАНК','Свой Банк','ЦМРБанк','НДБанк','Точка Банк','ООО Промсельхозбанк','Банк Оранжевый','Альтернатива','Платёжный конструктор','МТС Деньги (ЭКСИ Банк)','ЯРИНТЕРБАНК','ПЕРВОУРАЛЬСКБАНК','ЖИВАГО БАНК','Плайт (филиал Центральный Совкомбанк)','Банк РСИ','МБ РУС Банк','Межрегиональное операционное УФК','Рокетбанк','Авито Кошелек (Платежный конструктор)'
+  "Сбербанк",
+  "Т-Банк",
+  "Альфа-Банк",
+  "ВТБ",
+  "ПСБ",
+  "Райффайзенбанк",
+  "Яндекс Банк",
+  "Газпромбанк",
+  "Банк Русский Стандарт",
+  "БМ-Банк",
+  "МТС Банк",
+  "ОТП Банк",
+  "Россельхозбанк",
+  "Банк Синара",
+  "Ак Барс Банк",
+  "Совкомбанк",
+  "УБРиР",
+  "Ренессанс Банк",
+  "ТКБ Банк",
+  "Генбанк",
+  "Банк ФИНАМ",
+  "Московский кредитный банк",
+  "Банк Уралсиб",
+  "Кредит Европа Банк (Россия)",
+  "Авангард",
+  "Банк Санкт-Петербург",
+  "ЮниКредит Банк",
+  "Абсолют Банк",
+  "ВБРР",
+  "Кубань Кредит",
+  "Далена Банк",
+  "Банк Левобережный",
+  "Бланк",
+  "БКС Банк",
+  "ЮНИСТРИМ БАНК",
+  "Газэнергобанк",
+  "Экспобанк",
+  "Банк ЗЕНИТ",
+  "Металлинвестбанк",
+  "Банк Йошкар-Ола",
+  "КБ Хлынов",
+  "Владбизнесбанк",
+  "Центр-инвест",
+  "НОКССБАНК",
+  "Кредит Урал Банк",
+  "Земский банк",
+  "Новый век",
+  "СДМ-Банк",
+  "Датабанк",
+  "НС Банк",
+  "Братский АНКБ",
+  "Ингосстрах Банк",
+  "Алмазэргиэнбанк",
+  "Форштадт",
+  "Банк ДОМ.РФ",
+  "Дальневосточный банк",
+  "РосДорБанк",
+  "Примсоцбанк",
+  "Контур.Банк",
+  "Банк СГБ",
+  "БыстроБанк",
+  "Углеметбанк",
+  "Челябинвестбанк",
+  "Банк «Россия»",
+  "Банк Уралфинанс",
+  "РостФинанс",
+  "Модульбанк",
+  "Агророс",
+  "Банк Пойдём",
+  "SBI Банк",
+  "ЧЕЛИНДБАНК",
+  "Акибанк",
+  "Азиатско-Тихоокеанский Банк",
+  "Москоммерцбанк",
+  "Гарант-Инвест Банк",
+  "Алеф-Банк",
+  "Нико-Банк",
+  "Агропромкредит",
+  "Банк Солидарность",
+  "ИК Банк",
+  "Банк Оренбург",
+  "Горбанк",
+  "Банк Саратов",
+  "Хакасский муниципальный банк",
+  "Аресбанк",
+  "ББР Банк",
+  "НБД-Банк",
+  "Банк Акцепт",
+  "Меткомбанк",
+  "Первый Дортрансбанк",
+  "Тойота Банк",
+  "Энерготрансбанк",
+  "МБ Банк",
+  "Уралпромбанк",
+  "Банк 131",
+  "Тимер Банк",
+  "КОШЕЛЕВ-БАНК",
+  "Синко-Банк",
+  "Гута-Банк",
+  "Урал ФД",
+  "Тольяттихимбанк",
+  "Банк Венец",
+  "Банк Аверс",
+  "Банк Итуруп",
+  "Энергобанк",
+  "ЮГ-Инвестбанк",
+  "ЛОКО-Банк",
+  "Банк Снежинский",
+  "КЭБ ЭйчЭнБи Банк",
+  "Русьуниверсалбанк",
+  "Сибсоцбанк",
+  "Еврофинанс Моснарбанк",
+  "МП Банк",
+  "Банк Интеза",
+  "Морской Банк",
+  "Банк Развитие-Столица",
+  "Первый Инвестиционный Банк",
+  "Тендер Банк",
+  "Москомбанк",
+  "НОВИКОМБАНК",
+  "Кубаньторгбанк",
+  "Автоторгбанк",
+  "Банк Объединённый капитал",
+  "Газтрансбанк",
+  "НРБанк",
+  "Нацинвестпромбанк",
+  "РЕСО Кредит",
+  "Татсоцбанк",
+  "Банк Казани",
+  "МБА МОСКВА",
+  "Стройлесбанк",
+  "Руснарбанк",
+  "Кузнецкбизнесбанк",
+  "Инбанк",
+  "Трансстройбанк",
+  "Экономбанк",
+  "Ишбанк",
+  "Банк Славия",
+  "Банк Кремлевский",
+  "Норвик Банк",
+  "Международный финансовый клуб",
+  "Банк Заречье",
+  "Томскпромстройбанк",
+  "Дойче банк",
+  "Северный Народный Банк",
+  "КБ Крокус Банк",
+  "Банк Финсервис",
+  "Фора-Банк",
+  "Новобанк",
+  "Социум Банк",
+  "Белгородсоцбанк",
+  "Банк Приморье",
+  "Прио-Внешторгбанк",
+  "МБ РУС Банк",
+  "Солид Банк",
+  "Банк ЦентроКредит",
+  "Реалист Банк",
+  "НК Банк",
+  "Банк Москва Сити",
+  "Банк Держава",
+  "Банк ИПБ",
+  "ИС Банк",
+  "Банк Национальный стандарт",
+  "Ланта-Банк",
+  "МСП Банк",
+  "Банк Раунд",
+  "Внешфинбанк",
+  "ИНЭКО",
+  "Авто Финанс Банк",
+  "Банк Кузнецкий",
+  "Банк ПТБ",
+  "Банк Вологжанин",
+  "Енисейский объединённый банк",
+  "Вайлдберриз Банк",
+  "БЖФ Банк",
+  "Роял Кредит Банк",
+  "Цифра банк",
+  "Банк Элита",
+  "Ставропольпромстройбанк",
+  "Банк ЧБРР",
+  "КБ Долинск",
+  "Банк Пермь",
+  "Алтайкапиталбанк",
+  "Финстар Банк",
+  "Свой Банк",
+  "ЦМРБанк",
+  "НДБанк",
+  "Точка Банк",
+  "Промсельхозбанк",
+  "ЭКСИ-Банк",
+  "Яринтербанк",
+  "Первоуральскбанк",
+  "Живаго Банк",
+  "Банк РСИ"
 ];
-function kdsSetSbpBank(value){const input=$('kdsSavedSbpBank'),label=$('kdsSavedSbpBankValue');if(input)input.value=value||'';if(label)label.textContent=value||'Выбери банк';}
-function kdsRenderSbpBanks(query=''){const box=$('kdsSavedSbpBankOptions');if(!box)return;const q=String(query||'').trim().toLocaleLowerCase('ru');const filtered=kdsSbpBanks.filter(name=>!q||name.toLocaleLowerCase('ru').includes(q));box.innerHTML=filtered.map((name,i)=>`<button type="button" role="option" aria-selected="${$('kdsSavedSbpBank')?.value===name?'true':'false'}" data-sbp-bank="${esc(name)}"><span>${esc(name)}</span>${$('kdsSavedSbpBank')?.value===name?'<i>✓</i>':''}</button>`).join('')||'<div class="kds-sbp-bank-no-results">Ничего не найдено</div>';}
+function kdsSetSbpBank(value){const normalized=kdsNormalizeSbpBankName(value);const input=$('kdsSavedSbpBank'),label=$('kdsSavedSbpBankValue');if(input)input.value=normalized;if(label)label.textContent=normalized||'Выбери банк';}
+function kdsRenderSbpBanks(query=''){const box=$('kdsSavedSbpBankOptions');if(!box)return;const q=kdsNormalizeSbpBankName(query).toLocaleLowerCase('ru');const filtered=kdsSbpBanks.filter(name=>!q||name.toLocaleLowerCase('ru').includes(q));box.innerHTML=filtered.map((name,i)=>`<button type="button" role="option" aria-selected="${$('kdsSavedSbpBank')?.value===name?'true':'false'}" data-sbp-bank="${esc(name)}"><span>${esc(name)}</span>${$('kdsSavedSbpBank')?.value===name?'<i>✓</i>':''}</button>`).join('')||'<div class="kds-sbp-bank-no-results">Ничего не найдено</div>';}
 function kdsSetSavedPayoutDetails(value){const isSbp=kdsSavedMethod==='sbp',area=$('kdsSavedPayoutDetails'),phone=$('kdsSavedPayoutPhone');if(area)area.value=isSbp?'':(value||'');if(phone)phone.value=isSbp?(value||''):'';}
 function kdsGetSavedPayoutDetails(){return String((kdsSavedMethod==='sbp'?$('kdsSavedPayoutPhone')?.value:$('kdsSavedPayoutDetails')?.value)||'').trim();}
 function kdsRenderSavedPayoutSettings(){const saved=kdsReadSavedPayouts(),empty=$('kdsSavedPayoutEmpty'),list=$('kdsSavedPayoutList'),editor=$('kdsSavedPayoutEditor');if(!list||!editor)return;const entries=['usdt','gram','sbp','card'].filter(k=>saved[k]&&saved[k].details).map(k=>`<div class="kds-saved-payout-item"><div><b>${kdsPayoutNames[k]}${k==='usdt'?' · '+(kdsPayoutNetworkNames[saved[k].network]||''):''}</b><small>${esc(saved[k].details)}${k==='sbp'&&saved[k].bank?' · '+esc(saved[k].bank):''}</small></div><button type="button" class="subcat" data-edit-saved-payout="${k}">Изменить</button><button type="button" class="subcat" data-delete-saved-payout="${k}">Удалить</button></div>`);list.innerHTML=entries.join('');if(empty)empty.hidden=entries.length>0;editor.hidden=entries.length===4;const methodSelect=$('kdsSavedPayoutMethodTrigger');if(methodSelect)methodSelect.disabled=entries.length===4;}
