@@ -2839,9 +2839,12 @@ function kdsHandleRealtimeNotification(row){
  if(!row?.id||kdsSeenNotificationIds.has(String(row.id)))return;
  kdsSeenNotificationIds.add(String(row.id));
  if(kdsSeenNotificationIds.size>500){const keep=[...kdsSeenNotificationIds].slice(-300);kdsSeenNotificationIds=new Set(keep);}
- if(row.notification_type==="marketplace_chat"){
-  const now=Date.now();
-  if(!kdsIsViewingNotifiedChat(row)&&now-kdsLastChatSoundAt>=60000){kdsLastChatSoundAt=now;window.kdsPlayNotificationSound("chat");}
+ const notificationType=String(row.notification_type||"").toLowerCase();
+ if(notificationType==="marketplace_chat"||notificationType.includes("chat")){
+  // Do not throttle chat alerts globally: each new message outside the open
+  // conversation should produce its own sound. The active-chat guard alone
+  // prevents sound while the recipient is reading that conversation.
+  if(!kdsIsViewingNotifiedChat(row))window.kdsPlayNotificationSound("chat");
  }else if(kdsIsPaymentNotification(row))window.kdsPlayNotificationSound("payment");
  else window.kdsPlayNotificationSound("general");
  state.notifications=[row,...(state.notifications||[]).filter(x=>String(x.id)!==String(row.id))].slice(0,30);
@@ -4294,7 +4297,7 @@ async function markChatRead(group,refreshRow=false){if(!group?.orders?.length)re
 // Fetch immediately after the website session is ready; do not wait for the first visit to Chats.
 if(window.__kdsWebReady)Promise.resolve(window.__kdsWebReady).then(()=>refreshHeaderChatUnread()).catch(()=>{});else refreshHeaderChatUnread();
 window.addEventListener('focus',()=>refreshHeaderChatUnread());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshHeaderChatUnread();});
-setInterval(()=>{if(document.visibilityState==='visible')refreshHeaderChatUnread();},15000);
+setInterval(()=>{if(document.visibilityState==='visible'){refreshHeaderChatUnread();if($('chats')?.classList.contains('active'))loadOrders(true).catch(error=>console.warn('KADZI fast chat-list refresh:',error?.message||error));}},5000);
 document.getElementById('kdsHeaderChats')?.addEventListener('click',()=>{const target=document.querySelector('#kdsMainNav [data-go="chats"]');if(target)target.click();else if(typeof go==='function')go('chats');});
 function renderChatListLoading(percent,label){const box=$('kdsChatList');if(!box)return;const value=Math.max(0,Math.min(100,Number(percent)||0));box.innerHTML=`<div class="kds-chat-progress-card" role="status" aria-live="polite"><span class="kds-chat-progress-orb"></span><b>${esc(label||'Загружаем переписки…')}</b><small>Этап загрузки · ${value}%</small><span class="kds-chat-progress-track"><i style="width:${value}%"></i></span></div>`;}
 async function loadChatList(){if(m.chatListLoading)return;if(m.ordersLoaded){m.chatListLoading=false;renderChats();if(Date.now()-Number(m.ordersLoadedAt||0)>30000)loadOrders().catch(error=>console.warn('KADZI background chats refresh:',error?.message||error));return;}m.chatListLoading=true;renderChatListLoading(14,'Подготавливаем переписки…');try{await Promise.all([bootstrap(),m.ordersPromise||loadOrders()]);m.chatListLoading=false;renderChats();}catch(error){m.chatListLoading=false;$('kdsChatList').innerHTML=`<div class="kds-chat-error"><b>Не удалось загрузить переписки</b><span>${esc(error?.message||'Проверь соединение и попробуй ещё раз.')}</span><button type="button" id="kdsChatListRetry">Повторить</button></div>`;}}
