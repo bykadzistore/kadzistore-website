@@ -2824,10 +2824,15 @@ window.kdsPlayNotificationSound=function(kind){
 function kdsIsPaymentNotification(n){const type=String(n?.notification_type||"").toLowerCase(),label=(String(n?.title||"")+" "+String(n?.body||"")).toLowerCase();return type.includes("payment")||/оплат|paid|payment/.test(label);}
 function kdsIsViewingNotifiedChat(row){
  const room=$("kdsChatRoom");
- if(!room?.classList.contains("show")||document.visibilityState!=="visible"||(document.hasFocus&&!document.hasFocus()))return false;
+ // In embedded mobile browsers document.hasFocus() can be false while the
+ // user is actively reading the visible chat. Visibility + open room is the
+ // reliable foreground signal; do not interrupt an open chat with a sound.
+ if(!room?.classList.contains("show")||document.visibilityState!=="visible")return false;
  const currentOrderIds=new Set((m.chatOrders||[]).map(order=>String(order.id)));
  const metadata=row?.metadata&&typeof row.metadata==="object"?row.metadata:{};
  const notifiedIds=[row?.order_id,row?.chat_order_id,metadata.order_id,metadata.chat_order_id,...(Array.isArray(row?.order_ids)?row.order_ids:[]),...(Array.isArray(metadata.order_ids)?metadata.order_ids:[])].filter(value=>value!==undefined&&value!==null&&value!=="").map(String);
+ // Match the active chat when IDs exist; legacy notifications without IDs
+ // are also suppressed while any chat is open in the foreground.
  return notifiedIds.length?notifiedIds.some(id=>currentOrderIds.has(id)):true;
 }
 function kdsHandleRealtimeNotification(row){
