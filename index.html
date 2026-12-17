@@ -2500,7 +2500,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, .card:focu
  <div class="kds-market-view" id="kdsMarketPublicProfile"><button class="kds-market-back" id="kdsMarketPublicProfileBack" type="button">← Назад</button><div id="kdsMarketPublicProfileContent"></div></div>
  <div class="kds-market-view" id="kdsMarketFinance"><div class="kds-market-section-head"><h3>Финансы</h3><small>Сводка баланса и движения средств</small></div><div id="kdsMarketFinanceBalance"></div><div id="kdsMarketWithdrawalPanel"></div><div class="kds-market-section-head"><h3>Операции</h3><small>Фильтруй историю по типу</small></div><div class="kds-finance-filters" id="kdsMarketFinanceFilters"><button type="button" class="kds-finance-filter active" data-finance-filter="all">Все</button><button type="button" class="kds-finance-filter" data-finance-filter="deposit">Пополнения</button><button type="button" class="kds-finance-filter" data-finance-filter="withdrawal">Выводы</button><button type="button" class="kds-finance-filter" data-finance-filter="order">Заказы</button><button type="button" class="kds-finance-filter" data-finance-filter="other">Другое</button></div><div id="kdsMarketFinanceHistory"><div class="empty">Загрузка истории…</div></div><p class="kds-market-note">Категории формируются по типу существующих операций. Если выводы ещё не подключены, фильтр выводов останется пустым.</p></div>
  <div class="kds-market-view" id="kdsMarketCreate">
-  <button class="kds-market-back" data-market-view="home">← В маркетплейс</button>
+  <button class="kds-market-back" data-market-view="game" type="button">← Назад к категории</button>
   <div class="kds-market-section-head"><h3>Создать объявление</h3></div>
   <div class="kds-market-form" id="kdsMarketListingForm">
    <div class="kds-market-form-step"><b>1. Что продаёшь?</b><small>Выбери категорию и нужный раздел.</small></div>
@@ -3818,11 +3818,23 @@ function routeForMarketView(name){if(name==='home')return '/marketplace';if(name
 function showViewBase(name){if(window.__kdsWebMode&&(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted)&&['buys','sales','profile','referrals','finance','create'].includes(name)){window.kdsStartWebLogin?.();return;}window.kdsPerfSetScreen?.('market:'+name);const ids={home:'kdsMarketHome',game:'kdsMarketGameView',detail:'kdsMarketDetailView',buys:'kdsMarketBuys',sales:'kdsMarketSales',profile:'kdsMarketProfile',referrals:'kdsMarketReferrals',publicProfile:'kdsMarketPublicProfile',finance:'kdsMarketFinance',create:'kdsMarketCreate',support:'kdsMarketSupport',rules:'kdsMarketRules'};for(const [key,id] of Object.entries(ids))$(id)?.classList.toggle('active',key===name);document.querySelectorAll('#kdsMarketMenu [data-market-view]').forEach(b=>b.classList.toggle('active',b.dataset.marketView===name));if(name==='home'&&$('market')?.classList.contains('active')){window.kdsSafeLoadPublicStats?.();scheduleMarketplaceSectionWarmup();}const route=routeForMarketView(name);if(route&&$('market')?.classList.contains('active'))setKdsRoutePath(route);}
 // V136: preserve the marketplace list scroll position when entering and leaving a listing detail view.
 let kdsMarketReturnScrollY=null;
+// Preserve the category directory position when opening a category and returning to the directory.
+let kdsMarketHomeReturnScrollY=null;
 function showView(name){
   const market=document.getElementById('market');
-  const wasDetail=!!document.querySelector('#market .kds-market-view.active#kdsMarketDetailView');
+  const activeView=document.querySelector('#market .kds-market-view.active');
+  const wasDetail=activeView?.id==='kdsMarketDetailView';
+  const wasHome=activeView?.id==='kdsMarketHome';
+  const wasGame=activeView?.id==='kdsMarketGameView';
+  if(name==='game'&&wasHome&&kdsMarketHomeReturnScrollY===null&&market){kdsMarketHomeReturnScrollY=market.scrollTop||0;}
   if(name==='detail'&&!wasDetail&&kdsMarketReturnScrollY===null&&market){kdsMarketReturnScrollY=market.scrollTop||0;}
   showViewBase(name);
+  if(name==='home'&&wasGame&&kdsMarketHomeReturnScrollY!==null){
+    const restoreHomeY=kdsMarketHomeReturnScrollY;
+    kdsMarketHomeReturnScrollY=null;
+    const restoreHome=()=>{const page=document.getElementById('market');if(page&&page.classList.contains('active')&&document.getElementById('kdsMarketHome')?.classList.contains('active'))page.scrollTop=restoreHomeY;};
+    restoreHome();requestAnimationFrame(restoreHome);setTimeout(restoreHome,80);
+  }
   if(name!=='detail'&&wasDetail&&kdsMarketReturnScrollY!==null){
     const restoreY=kdsMarketReturnScrollY;
     kdsMarketReturnScrollY=null;
