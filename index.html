@@ -2794,9 +2794,11 @@ window.kdsPlayNotificationSound=function(kind,preview=false,chatIsOpen=false){
   if(!preview&&prefs.sound_notifications_enabled===false)return;
   if(!preview&&kind==="payment"&&prefs.sound_payment_enabled===false)return;
   if(!preview&&kind==="chat"&&prefs.sound_chat_enabled===false)return;
+  // Do not play a chat alert when the user is already viewing that conversation.
+  if(!preview&&kind==="chat"&&chatIsOpen)return;
   const selectedVolume=normalizeKdsSoundVolume(prefs.sound_volume,50);
   if(selectedVolume<=0)return;
-  const effectiveVolume=(kind==="chat"&&chatIsOpen)?Math.min(selectedVolume,5):selectedVolume;
+  const effectiveVolume=selectedVolume;
   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
   if(!kdsNotificationAudioContext)kdsNotificationAudioContext=new Ctx();
   const ctx=kdsNotificationAudioContext;
