@@ -2790,9 +2790,9 @@ window.kdsNotificationRealtimeConnected=false;
 window.kdsNotificationAudioPlayers=window.kdsNotificationAudioPlayers||{};
 window.kdsNotificationAudioPlayers=window.kdsNotificationAudioPlayers||{};
 const KDS_CUSTOM_NOTIFICATION_SOUNDS={
- chat:"./calm-sound-of-the-appearance-in-the-system.mp3",
- payment:"./melodic-calm-sound.mp3",
- general:"./melodic-calm-sound.mp3"
+ chat:"/calm-sound-of-the-appearance-in-the-system.mp3",
+ payment:"/melodic-calm-sound.mp3",
+ general:"/melodic-calm-sound.mp3"
 };
 let kdsCustomAudioUnlocked=false;
 function kdsGetCustomNotificationPlayer(kind){
@@ -2826,12 +2826,27 @@ window.kdsPlayNotificationSound=function(kind,preview=false,chatIsOpen=false){
   if(!preview&&prefs.sound_payment_enabled===false&&kind==="payment")return;
   if(!preview&&prefs.sound_chat_enabled===false&&kind==="chat")return;
   if(kind==="chat"&&chatIsOpen)return;
-  const volume=normalizeKdsSoundVolume(prefs.sound_volume,50);
+  const volume=normalizeKdsSoundVolume(prefs.sound_volume,30);
   if(volume<=0)return;
   const player=kdsGetCustomNotificationPlayer(kind);
-  player.pause();player.currentTime=0;player.volume=Math.max(0,Math.min(1,volume/100));player.muted=false;
+  player.pause();try{player.currentTime=0;}catch(_){}
+  player.volume=Math.max(0,Math.min(1,volume/100));player.muted=false;player.load?.();
   const attempt=player.play();
-  if(attempt&&typeof attempt.catch==="function")attempt.catch(error=>console.warn("KDS_CUSTOM_NOTIFICATION_SOUND_BLOCKED",error?.message||error));
+  if(attempt&&typeof attempt.catch==="function")attempt.catch(error=>{
+   console.warn("KDS_CUSTOM_NOTIFICATION_SOUND_BLOCKED",error?.message||error);
+   try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+    if(!kdsNotificationAudioContext)kdsNotificationAudioContext=new Ctx();
+    const ctx=kdsNotificationAudioContext;if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+    const now=ctx.currentTime,notes=kind==="chat"?[659.25,783.99]:[587.33,739.99];
+    notes.forEach((frequency,index)=>{
+     const osc=ctx.createOscillator(),gain=ctx.createGain(),t=now+index*.13;
+     osc.type="sine";osc.frequency.setValueAtTime(frequency,t);
+     gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(Math.max(.0001,.055*volume/100),t+.025);gain.gain.exponentialRampToValueAtTime(.0001,t+.23);
+     osc.connect(gain);gain.connect(ctx.destination);osc.start(t);osc.stop(t+.25);
+    });
+   }catch(fallbackError){console.warn("KDS_NOTIFICATION_AUDIO_FALLBACK_FAILED",fallbackError?.message||fallbackError);}
+  });
  }catch(error){console.warn("KDS_CUSTOM_NOTIFICATION_SOUND_FAILED",error);}
 };
 
@@ -3287,7 +3302,10 @@ $("kdsCreatorPushTest")?.addEventListener("click",async()=>{
 });
 $("prefSoundVolume")?.addEventListener("input",event=>{const output=$("prefSoundVolumeValue");if(output)output.textContent=Number(event.currentTarget.value)===0?"Выкл.":event.currentTarget.value+"%";updateKdsVolumeRange(event.currentTarget);state.notification_settings={...(state.notification_settings||{}),sound_volume:normalizeKdsSoundVolume(event.currentTarget.value,50)};});document.querySelectorAll(".kds-volume-level[data-volume]").forEach(button=>button.addEventListener("click",()=>{const input=$("prefSoundVolume");if(!input)return;input.value=String(normalizeKdsSoundVolume(button.dataset.volume,50));const output=$("prefSoundVolumeValue");if(output)output.textContent=Number(input.value)===0?"Выкл.":input.value+"%";updateKdsVolumeRange(input);state.notification_settings={...(state.notification_settings||{}),sound_volume:normalizeKdsSoundVolume(input.value,50)};saveKdsSoundPreferences();}));
 $("prefSoundVolume")?.addEventListener("change",saveKdsSoundPreferences);updateKdsVolumeRange($("prefSoundVolume"));
-function unlockKdsNotificationAudio(){unlockKdsCustomNotificationAudio();}
+function unlockKdsNotificationAudio(){
+ unlockKdsCustomNotificationAudio();
+ try{const Ctx=window.AudioContext||window.webkitAudioContext;if(Ctx&&!kdsNotificationAudioContext)kdsNotificationAudioContext=new Ctx();if(kdsNotificationAudioContext?.state==="suspended")kdsNotificationAudioContext.resume().catch(()=>{});}catch(_){}
+}
 // Browsers require a real user gesture before background notification audio can play.
 document.addEventListener("pointerdown",unlockKdsNotificationAudio,{passive:true});
 document.addEventListener("touchstart",unlockKdsNotificationAudio,{passive:true});
@@ -4315,7 +4333,19 @@ function orderMatchesFilters(o,role){const prefix=role==='buyer'?'kdsBuy':'kdsSa
 function renderOrders(){const buys=m.orders.filter(o=>o.role==='buyer'),sales=m.orders.filter(o=>o.role==='seller');const fb=buys.filter(o=>orderMatchesFilters(o,'buyer')),fs=sales.filter(o=>orderMatchesFilters(o,'seller'));$('kdsMarketBuyOrders').innerHTML=fb.length?fb.map(o=>orderCard(o,'buyer')).join(''):(buys.length?'<div class="empty">По этим фильтрам покупок не найдено</div>':'<div class="empty">Покупок пока нет</div>');$('kdsMarketSalesOrders').innerHTML=fs.length?fs.map(o=>orderCard(o,'seller')).join(''):(sales.length?'<div class="empty">По этим фильтрам продаж не найдено</div>':'<div class="empty">Продаж пока нет</div>');}
 function partnerIdFor(o){return o.buyer_id===m.user?.id?o.seller_id:o.buyer_id;}
 function chatGroups(){const valid=m.orders.filter(o=>['paid','delivered','disputed','confirmed','refunded'].includes(o.status));const map=new Map();for(const o of valid){const pid=partnerIdFor(o);if(!pid)continue;if(!map.has(pid))map.set(pid,[]);map.get(pid).push(o);}return [...map.entries()].map(([pid,orders])=>{orders.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));const partner=orders[0].partner||{};const active=orders.find(o=>['paid','delivered','confirmed'].includes(o.status))||orders[0];return {id:pid,partner,orders,active,latest:orders[0],hasUnread:orders.some(order=>order.has_unread_messages===true||order.has_unread_chat===true||Number(order.unread_messages_count||order.unread_chat_count||0)>0)};}).sort((a,b)=>new Date(b.latest.created_at)-new Date(a.latest.created_at));}
-function updateHeaderChatUnread(){const badge=document.getElementById('kdsHeaderChatUnread');if(!badge)return;let count=Number(m.unreadChatsCount);if(!Number.isFinite(count)){const groups=chatGroups();const unreadGroups=new Set();for(const group of groups){const hasUnread=group.orders.some(order=>order.has_unread_messages===true||order.has_unread_chat===true||Number(order.unread_messages_count||order.unread_chat_count||0)>0);if(hasUnread)unreadGroups.add(String(group.id));}count=unreadGroups.size;}count=Math.max(0,Math.floor(count));badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;badge.setAttribute('aria-label',count+' чатов с непрочитанными сообщениями');}
+function updateHeaderChatUnread(){
+ const badge=document.getElementById('kdsHeaderChatUnread'),button=document.getElementById('kdsHeaderChats');
+ if(!badge||!button)return;
+ let count=Number(m.unreadChatsCount);
+ if(!Number.isFinite(count)){
+  const groups=typeof chatGroups==="function"?chatGroups():[],unreadGroups=new Set();
+  for(const group of groups){const hasUnread=(group.orders||[]).some(order=>order.has_unread_messages===true||order.has_unread_chat===true||Number(order.unread_messages_count||order.unread_chat_count||0)>0);if(hasUnread)unreadGroups.add(String(group.id));}
+  count=unreadGroups.size;
+ }
+ count=Math.max(0,Math.floor(count));badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;
+ badge.setAttribute('aria-label',count+' чатов с непрочитанными сообщениями');
+ button.hidden=false;button.style.setProperty('display','grid','important');button.style.setProperty('visibility','visible','important');
+}
 let kdsUnreadChatCountInitialized=false;
 async function refreshHeaderChatUnread(){if(window.__kdsWebMode===true&&(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted)){if(window.__kdsWebReady){try{await window.__kdsWebReady;}catch(_){}if(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted)return;}else return;}try{const d=await api('GET',null,'unread_chats');if(Number.isFinite(Number(d.unread_chats_count))){const next=Math.max(0,Number(d.unread_chats_count)),previous=Number(m.unreadChatsCount);if(kdsUnreadChatCountInitialized&&Number.isFinite(previous)&&next>previous){if(!($('kdsChatRoom')?.classList.contains('show')&&document.visibilityState==='visible'))kdsPlayChatSoundOnce(false);if(typeof loadOrders==="function")loadOrders(true).catch(error=>console.warn("KADZI unread chat-list refresh:",error?.message||error));}m.unreadChatsCount=next;kdsUnreadChatCountInitialized=true;updateHeaderChatUnread();}}catch(error){console.warn('KADZI unread chat count refresh:',error?.message||error);}}
 async function markChatRead(group,refreshRow=false){if(!group?.orders?.length)return;const orderIds=[...new Set(group.orders.map(o=>o.id).filter(Boolean))];if(!orderIds.length)return;const d=await api('POST',{action:'mark_chat_read',order_ids:orderIds},'');group.hasUnread=false;for(const order of group.orders){order.has_unread_messages=false;order.has_unread_chat=false;order.unread_messages_count=0;order.unread_chat_count=0;}if(m.chatGroups){const cached=m.chatGroups.find(x=>x.id===group.id);if(cached)cached.hasUnread=false;}if(Number.isFinite(Number(d.unread_chats_count)))m.unreadChatsCount=Math.max(0,Number(d.unread_chats_count));updateHeaderChatUnread();if(refreshRow&&!$('kdsChatRoom')?.classList.contains('show'))renderChats();return d;}
