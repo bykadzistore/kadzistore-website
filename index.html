@@ -2878,7 +2878,7 @@ async function kdsStartNotificationRealtime(){
  const key=String(userId)+":"+String(token.slice(-12));if(kdsNotificationRealtimeKey===key&&kdsNotificationRealtimeChannel)return;
  try{
   if(kdsNotificationRealtimeChannel&&kdsNotificationRealtimeClient)await kdsNotificationRealtimeClient.removeChannel(kdsNotificationRealtimeChannel);
-  kdsNotificationRealtimeClient=window.supabase.createClient(location.origin+"/api/supabase","sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi",{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  kdsNotificationRealtimeClient=window.supabase.createClient("https://yyqryyhrxnscvtyfcoqt.supabase.co","sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi",{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   kdsNotificationRealtimeClient.realtime.setAuth(token);
   kdsNotificationRealtimeKey=key;
   kdsNotificationRealtimeChannel=kdsNotificationRealtimeClient.channel("kds-notifications-"+userId)
