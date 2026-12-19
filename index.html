@@ -2790,35 +2790,60 @@ window.kdsNotificationRealtimeConnected=false;
 window.kdsNotificationAudioPlayers=window.kdsNotificationAudioPlayers||{};
 window.kdsNotificationAudioPlayers=window.kdsNotificationAudioPlayers||{};
 const KDS_CUSTOM_NOTIFICATION_SOUNDS={
- chat:"/calm-sound-of-the-appearance-in-the-system.mp3",
- payment:"/melodic-calm-sound.mp3",
- general:"/melodic-calm-sound.mp3"
+ chat:"./calm-sound-of-the-appearance-in-the-system.mp3",
+ payment:"./melodic-calm-sound.mp3",
+ general:"./melodic-calm-sound.mp3"
 };
 let kdsCustomAudioUnlocked=false;
 function kdsGetCustomNotificationPlayer(kind){
  const key=kind==="chat"?"chat":kind==="payment"?"payment":"general";
  if(!window.kdsNotificationAudioPlayers[key]){
-  const player=new Audio(KDS_CUSTOM_NOTIFICATION_SOUNDS[key]);
-  player.preload="auto";player.playsInline=true;
+  const player=new Audio(new URL(KDS_CUSTOM_NOTIFICATION_SOUNDS[key],document.baseURI).href);
+  player.preload="auto";player.playsInline=true;player.setAttribute("playsinline","");
+  player.addEventListener("error",()=>console.warn("KDS notification audio file failed:",player.currentSrc,player.error?.code));
   window.kdsNotificationAudioPlayers[key]=player;
  }
  return window.kdsNotificationAudioPlayers[key];
 }
+function kdsUnlockAudioContext(){
+ try{
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  if(!Ctx)return;
+  if(!kdsNotificationAudioContext)kdsNotificationAudioContext=new Ctx();
+  if(kdsNotificationAudioContext.state==="suspended")kdsNotificationAudioContext.resume().catch(()=>{});
+ }catch(error){console.warn("KDS audio context unlock failed:",error?.message||error);}
+}
 function unlockKdsCustomNotificationAudio(){
- if(kdsCustomAudioUnlocked)return;
- const players=["chat","payment"].map(kdsGetCustomNotificationPlayer);
- let unlocked=0;
+ kdsUnlockAudioContext();
+ const players=["chat","payment","general"].map(kdsGetCustomNotificationPlayer);
  players.forEach(player=>{
   try{
+   const wasMuted=player.muted,wasVolume=player.volume;
    player.muted=true;player.volume=0;
    const attempt=player.play();
    if(attempt&&typeof attempt.then==="function")attempt.then(()=>{
-    player.pause();player.currentTime=0;player.muted=false;player.volume=1;
-    unlocked++;if(unlocked>=players.length)kdsCustomAudioUnlocked=true;
-   }).catch(()=>{player.muted=false;player.volume=1;});
-   else {player.muted=false;player.volume=1;}
-  }catch(_){player.muted=false;player.volume=1;}
+    player.pause();try{player.currentTime=0;}catch(_){}
+    player.muted=wasMuted;player.volume=wasVolume;
+    kdsCustomAudioUnlocked=true;
+   }).catch(()=>{player.muted=wasMuted;player.volume=wasVolume;});
+   else {player.muted=wasMuted;player.volume=wasVolume;}
+  }catch(_){}
  });
+}
+function kdsPlayFallbackNotificationTone(kind,volume){
+ try{
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  if(!Ctx)return;
+  if(!kdsNotificationAudioContext)kdsNotificationAudioContext=new Ctx();
+  const ctx=kdsNotificationAudioContext;
+  const start=()=>{const now=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();
+   osc.type="sine";osc.frequency.setValueAtTime(kind==="chat"?740:kind==="payment"?880:660,now);
+   osc.frequency.exponentialRampToValueAtTime(kind==="chat"?980:kind==="payment"?660:880,now+0.16);
+   gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime(Math.max(0.0001,0.12*volume/100),now+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,now+0.24);
+   osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+0.25);
+  };
+  if(ctx.state==="suspended")ctx.resume().then(start).catch(()=>{});else start();
+ }catch(error){console.warn("KDS fallback notification tone failed:",error?.message||error);}
 }
 window.kdsPlayNotificationSound=function(kind,preview=false,chatIsOpen=false){
  try{
@@ -2830,24 +2855,14 @@ window.kdsPlayNotificationSound=function(kind,preview=false,chatIsOpen=false){
   if(volume<=0)return;
   const player=kdsGetCustomNotificationPlayer(kind);
   player.pause();try{player.currentTime=0;}catch(_){}
-  player.volume=Math.max(0,Math.min(1,volume/100));player.muted=false;player.load?.();
+  player.volume=Math.max(0,Math.min(1,volume/100));player.muted=false;
   const attempt=player.play();
   if(attempt&&typeof attempt.catch==="function")attempt.catch(error=>{
    console.warn("KDS_CUSTOM_NOTIFICATION_SOUND_BLOCKED",error?.message||error);
-   try{
-    const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
-    if(!kdsNotificationAudioContext)kdsNotificationAudioContext=new Ctx();
-    const ctx=kdsNotificationAudioContext;if(ctx.state==="suspended")ctx.resume().catch(()=>{});
-    const now=ctx.currentTime,notes=kind==="chat"?[659.25,783.99]:[587.33,739.99];
-    notes.forEach((frequency,index)=>{
-     const osc=ctx.createOscillator(),gain=ctx.createGain(),t=now+index*.13;
-     osc.type="sine";osc.frequency.setValueAtTime(frequency,t);
-     gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(Math.max(.0001,.055*volume/100),t+.025);gain.gain.exponentialRampToValueAtTime(.0001,t+.23);
-     osc.connect(gain);gain.connect(ctx.destination);osc.start(t);osc.stop(t+.25);
-    });
-   }catch(fallbackError){console.warn("KDS_NOTIFICATION_AUDIO_FALLBACK_FAILED",fallbackError?.message||fallbackError);}
+   kdsPlayFallbackNotificationTone(kind,volume);
   });
- }catch(error){console.warn("KDS_CUSTOM_NOTIFICATION_SOUND_FAILED",error);}
+  else if(!attempt)kdsPlayFallbackNotificationTone(kind,volume);
+ }catch(error){console.warn("KDS_CUSTOM_NOTIFICATION_SOUND_FAILED",error);kdsPlayFallbackNotificationTone(kind,normalizeKdsSoundVolume(state.notification_settings?.sound_volume,30));}
 };
 
 function kdsPlayChatSoundOnce(chatIsOpen=false){
@@ -3157,9 +3172,9 @@ document.addEventListener('click',async e=>{if(e.target.closest('#kdsAvatarChoos
 document.addEventListener('change',async e=>{if(e.target?.id!=='kdsAvatarInput')return;const file=e.target.files?.[0];e.target.value='';if(!file)return;try{await saveKdsAvatar(file);}catch(err){$('kdsAvatarStatus').textContent=err.message||'Не удалось загрузить фото.';toast(err.message||'Не удалось загрузить фото.');}});
 window.addEventListener("kds:balance-updated",e=>{if(state.user&&e.detail){state.user.balance_rub=e.detail.balance_rub;state.user.topup_balance_rub=e.detail.topup_balance_rub;state.user.earnings_balance_rub=e.detail.earnings_balance_rub;state.user.frozen_balance_rub=e.detail.frozen_balance_rub;renderUser();}});
 function updateNotificationBadge(){const count=Number(state.unread_count||0);$("notificationDot").hidden=count===0;$("notificationEntryDot").hidden=count===0;$("notificationSummary").textContent=count?`Новых сообщений: ${count}`:"Все важные сообщения магазина";}
-function normalizeKdsSoundVolume(value,fallback=50){const n=Number(value);const safe=Number.isFinite(n)?Math.max(0,Math.min(100,n)):fallback;return Math.round(safe/25)*25;}
+function normalizeKdsSoundVolume(value,fallback=30){const n=Number(value);const safe=Number.isFinite(n)?Math.max(0,Math.min(100,n)):fallback;return Math.round(safe/25)*25;}
 function updateKdsVolumeRange(input){if(!input)return;const min=Number(input.min||0),max=Number(input.max||100),value=Math.max(min,Math.min(max,Number(input.value)||0));input.style.setProperty("--range-progress",((value-min)/(max-min||1)*100)+"%");document.querySelectorAll(".kds-volume-level[data-volume]").forEach(button=>{const active=Number(button.dataset.volume)===value;button.classList.toggle("active",active);button.setAttribute("aria-pressed",active?"true":"false");const dot=button.querySelector(".kds-volume-dot");if(dot)dot.textContent=active?"●":"○";});}
-function renderNotifications(){const s=state.notification_settings||{};for(const [id,key] of [["prefPayment","payment_confirmation"],["prefStatus","order_status"],["prefFulfilled","order_fulfilled"],["prefAnnouncements","announcements"]])$(id).checked=s[key]!==false;const soundPayment=$("prefSoundPayment"),soundChat=$("prefSoundChat"),soundVolume=$("prefSoundVolume"),soundVolumeValue=$("prefSoundVolumeValue");if(soundPayment)soundPayment.checked=s.sound_payment_enabled!==false;if(soundChat)soundChat.checked=s.sound_chat_enabled!==false;if(soundVolume){soundVolume.value=String(normalizeKdsSoundVolume(s.sound_volume,50));if(soundVolumeValue)soundVolumeValue.textContent=Number(soundVolume.value)===0?"Выкл.":soundVolume.value+"%";updateKdsVolumeRange(soundVolume);}const rows=state.notifications||[];$("notificationList").innerHTML=rows.length?rows.map((n,i)=>`<article class="order notification-item ${n.read_at?"":"unread"}" data-notification-id="${esc(n.id)}" style="padding:12px;margin:8px 0;--notification-index:${i}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(n.title)}</b>${n.read_at?"":"<span style=\"color:var(--red)\">●</span>"}</div><div class="muted" style="margin-top:5px;white-space:pre-line">${esc(String(n.body||"").replace(/(?:\\n|\r?\n)\s*За последние 60 секунд:\s*\d+\.?/giu,"").replace(/\\n/g,"\n").trim())}</div><div class="muted" style="font-size:10px;margin-top:6px">${new Date(n.created_at).toLocaleString(window.KDS_I18N?.language==='en'?'en-US':'ru-RU',{timeZone:"Europe/Moscow",hourCycle:"h23"})}</div></article>`).join(""):`<div class="empty">Уведомлений пока нет</div>`;$("notificationCountLabel").textContent=rows.length?`Показано: ${rows.length}`:"Пока сообщений нет";$("notificationEnd").hidden=notificationHasMore||!rows.length;updateNotificationBadge();}
+function renderNotifications(){const s=state.notification_settings||{};for(const [id,key] of [["prefPayment","payment_confirmation"],["prefStatus","order_status"],["prefFulfilled","order_fulfilled"],["prefAnnouncements","announcements"]])$(id).checked=s[key]!==false;const soundPayment=$("prefSoundPayment"),soundChat=$("prefSoundChat"),soundVolume=$("prefSoundVolume"),soundVolumeValue=$("prefSoundVolumeValue");if(soundPayment)soundPayment.checked=s.sound_payment_enabled!==false;if(soundChat)soundChat.checked=s.sound_chat_enabled!==false;if(soundVolume){soundVolume.value=String(normalizeKdsSoundVolume(s.sound_volume,30));if(soundVolumeValue)soundVolumeValue.textContent=Number(soundVolume.value)===0?"Выкл.":soundVolume.value+"%";updateKdsVolumeRange(soundVolume);}const rows=state.notifications||[];$("notificationList").innerHTML=rows.length?rows.map((n,i)=>`<article class="order notification-item ${n.read_at?"":"unread"}" data-notification-id="${esc(n.id)}" style="padding:12px;margin:8px 0;--notification-index:${i}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(n.title)}</b>${n.read_at?"":"<span style=\"color:var(--red)\">●</span>"}</div><div class="muted" style="margin-top:5px;white-space:pre-line">${esc(String(n.body||"").replace(/(?:\\n|\r?\n)\s*За последние 60 секунд:\s*\d+\.?/giu,"").replace(/\\n/g,"\n").trim())}</div><div class="muted" style="font-size:10px;margin-top:6px">${new Date(n.created_at).toLocaleString(window.KDS_I18N?.language==='en'?'en-US':'ru-RU',{timeZone:"Europe/Moscow",hourCycle:"h23"})}</div></article>`).join(""):`<div class="empty">Уведомлений пока нет</div>`;$("notificationCountLabel").textContent=rows.length?`Показано: ${rows.length}`:"Пока сообщений нет";$("notificationEnd").hidden=notificationHasMore||!rows.length;updateNotificationBadge();}
 
 let kdsNotificationChannelsLoaded=false;
 let kdsNotificationStatusBusy=false;
@@ -3190,7 +3205,7 @@ async function loadNotificationChannels(force=false){
   state.notification_settings={...(state.notification_settings||{}),...settings};
   if($("prefSoundPayment"))$("prefSoundPayment").checked=settings.sound_payment_enabled!==false;
   if($("prefSoundChat"))$("prefSoundChat").checked=settings.sound_chat_enabled!==false;
-  if($("prefSoundVolume")){$("prefSoundVolume").value=String(normalizeKdsSoundVolume(settings.sound_volume,50));if($("prefSoundVolumeValue"))$("prefSoundVolumeValue").textContent=Number($("prefSoundVolume").value)===0?"Выкл.":$("prefSoundVolume").value+"%";updateKdsVolumeRange($("prefSoundVolume"));}
+  if($("prefSoundVolume")){$("prefSoundVolume").value=String(normalizeKdsSoundVolume(settings.sound_volume,30));if($("prefSoundVolumeValue"))$("prefSoundVolumeValue").textContent=Number($("prefSoundVolume").value)===0?"Выкл.":$("prefSoundVolume").value+"%";updateKdsVolumeRange($("prefSoundVolume"));}
   const telegramLinked=data.telegram?.linked===true;
   const emailVerified=data.email?.verified===true;
   const pushActive=data.browser_push===true;
@@ -3271,11 +3286,11 @@ $("kdsSendEmailCode")?.addEventListener("click",async()=>{const button=$("kdsSen
 $("kdsVerifyEmailCode")?.addEventListener("click",async()=>{const button=$("kdsVerifyEmailCode"),message=$("kdsNotificationChannelsMessage"),code=$("kdsNotificationEmailCode")?.value.trim()||"";if(button)button.disabled=true;if(message)message.textContent="Проверяем код…";try{await kdsNotificationApi("verify_email_code",{code});await loadNotificationChannels(true);if(message)message.textContent="Email подтверждён. Уведомления на почту включены.";}catch(error){if(message)message.textContent=kdsNotificationErrorText(error);}finally{if(button)button.disabled=false;}});
 $("kdsTelegramNotifications")?.addEventListener("change",async event=>{const control=event.currentTarget,message=$("kdsNotificationChannelsMessage");control.disabled=true;try{await kdsNotificationApi("save_preferences",{telegram_notifications_enabled:control.checked});if(message)message.textContent="Настройки Telegram сохранены.";}catch(error){if(message)message.textContent=kdsNotificationErrorText(error);await loadNotificationChannels(true);}finally{control.disabled=!kdsNotificationTelegramLinked;}});
 $("kdsEmailNotifications")?.addEventListener("change",async event=>{const control=event.currentTarget,message=$("kdsNotificationChannelsMessage");control.disabled=true;try{await kdsNotificationApi("save_preferences",{email_notifications_enabled:control.checked});if(message)message.textContent="Настройки email сохранены.";}catch(error){if(message)message.textContent=kdsNotificationErrorText(error);await loadNotificationChannels(true);}finally{control.disabled=!kdsNotificationEmailVerified;}});
-async function saveKdsSoundPreferences(){const payload={sound_payment_enabled:$("prefSoundPayment")?.checked!==false,sound_chat_enabled:$("prefSoundChat")?.checked!==false,sound_volume:normalizeKdsSoundVolume($("prefSoundVolume")?.value,50)};const message=$("notificationSettingsMsg");try{await kdsNotificationApi("save_preferences",payload);state.notification_settings={...(state.notification_settings||{}),...payload};if(message)message.textContent="Настройки звука сохранены.";}catch(error){if(message)message.textContent=kdsNotificationErrorText(error);}}
+async function saveKdsSoundPreferences(){const payload={sound_payment_enabled:$("prefSoundPayment")?.checked!==false,sound_chat_enabled:$("prefSoundChat")?.checked!==false,sound_volume:normalizeKdsSoundVolume($("prefSoundVolume")?.value,30)};const message=$("notificationSettingsMsg");try{await kdsNotificationApi("save_preferences",payload);state.notification_settings={...(state.notification_settings||{}),...payload};if(message)message.textContent="Настройки звука сохранены.";}catch(error){if(message)message.textContent=kdsNotificationErrorText(error);}}
 $("prefSoundPayment")?.addEventListener("change",saveKdsSoundPreferences);
 $("prefSoundChat")?.addEventListener("change",saveKdsSoundPreferences);
-$("previewPaymentSound")?.addEventListener("click",()=>{state.notification_settings={...(state.notification_settings||{}),sound_volume:normalizeKdsSoundVolume($("prefSoundVolume")?.value,50)};window.kdsPlayNotificationSound?.("payment",true);});
-$("previewChatSound")?.addEventListener("click",()=>{state.notification_settings={...(state.notification_settings||{}),sound_volume:normalizeKdsSoundVolume($("prefSoundVolume")?.value,50)};window.kdsPlayNotificationSound?.("chat",true);});
+$("previewPaymentSound")?.addEventListener("click",()=>{state.notification_settings={...(state.notification_settings||{}),sound_volume:normalizeKdsSoundVolume($("prefSoundVolume")?.value,30)};window.kdsPlayNotificationSound?.("payment",true);});
+$("previewChatSound")?.addEventListener("click",()=>{state.notification_settings={...(state.notification_settings||{}),sound_volume:normalizeKdsSoundVolume($("prefSoundVolume")?.value,30)};window.kdsPlayNotificationSound?.("chat",true);});
 $("kdsCreatorPushTest")?.addEventListener("click",async()=>{
  const button=$("kdsCreatorPushTest"),status=$("kdsCreatorPushTestStatus");
  if(String(state.user?.telegram_user_id||"")!=="8960651311"){if(status)status.textContent="Недостаточно прав.";return;}
@@ -3300,12 +3315,9 @@ $("kdsCreatorPushTest")?.addEventListener("click",async()=>{
   if(status)status.textContent=message;
  }finally{if(button)button.disabled=false;}
 });
-$("prefSoundVolume")?.addEventListener("input",event=>{const output=$("prefSoundVolumeValue");if(output)output.textContent=Number(event.currentTarget.value)===0?"Выкл.":event.currentTarget.value+"%";updateKdsVolumeRange(event.currentTarget);state.notification_settings={...(state.notification_settings||{}),sound_volume:normalizeKdsSoundVolume(event.currentTarget.value,50)};});document.querySelectorAll(".kds-volume-level[data-volume]").forEach(button=>button.addEventListener("click",()=>{const input=$("prefSoundVolume");if(!input)return;input.value=String(normalizeKdsSoundVolume(button.dataset.volume,50));const output=$("prefSoundVolumeValue");if(output)output.textContent=Number(input.value)===0?"Выкл.":input.value+"%";updateKdsVolumeRange(input);state.notification_settings={...(state.notification_settings||{}),sound_volume:normalizeKdsSoundVolume(input.value,50)};saveKdsSoundPreferences();}));
+$("prefSoundVolume")?.addEventListener("input",event=>{const output=$("prefSoundVolumeValue");if(output)output.textContent=Number(event.currentTarget.value)===0?"Выкл.":event.currentTarget.value+"%";updateKdsVolumeRange(event.currentTarget);state.notification_settings={...(state.notification_settings||{}),sound_volume:normalizeKdsSoundVolume(event.currentTarget.value,30)};});document.querySelectorAll(".kds-volume-level[data-volume]").forEach(button=>button.addEventListener("click",()=>{const input=$("prefSoundVolume");if(!input)return;input.value=String(normalizeKdsSoundVolume(button.dataset.volume,30));const output=$("prefSoundVolumeValue");if(output)output.textContent=Number(input.value)===0?"Выкл.":input.value+"%";updateKdsVolumeRange(input);state.notification_settings={...(state.notification_settings||{}),sound_volume:normalizeKdsSoundVolume(input.value,30)};saveKdsSoundPreferences();}));
 $("prefSoundVolume")?.addEventListener("change",saveKdsSoundPreferences);updateKdsVolumeRange($("prefSoundVolume"));
-function unlockKdsNotificationAudio(){
- unlockKdsCustomNotificationAudio();
- try{const Ctx=window.AudioContext||window.webkitAudioContext;if(Ctx&&!kdsNotificationAudioContext)kdsNotificationAudioContext=new Ctx();if(kdsNotificationAudioContext?.state==="suspended")kdsNotificationAudioContext.resume().catch(()=>{});}catch(_){}
-}
+function unlockKdsNotificationAudio(){unlockKdsCustomNotificationAudio();}
 // Browsers require a real user gesture before background notification audio can play.
 document.addEventListener("pointerdown",unlockKdsNotificationAudio,{passive:true});
 document.addEventListener("touchstart",unlockKdsNotificationAudio,{passive:true});
@@ -4333,26 +4345,51 @@ function orderMatchesFilters(o,role){const prefix=role==='buyer'?'kdsBuy':'kdsSa
 function renderOrders(){const buys=m.orders.filter(o=>o.role==='buyer'),sales=m.orders.filter(o=>o.role==='seller');const fb=buys.filter(o=>orderMatchesFilters(o,'buyer')),fs=sales.filter(o=>orderMatchesFilters(o,'seller'));$('kdsMarketBuyOrders').innerHTML=fb.length?fb.map(o=>orderCard(o,'buyer')).join(''):(buys.length?'<div class="empty">По этим фильтрам покупок не найдено</div>':'<div class="empty">Покупок пока нет</div>');$('kdsMarketSalesOrders').innerHTML=fs.length?fs.map(o=>orderCard(o,'seller')).join(''):(sales.length?'<div class="empty">По этим фильтрам продаж не найдено</div>':'<div class="empty">Продаж пока нет</div>');}
 function partnerIdFor(o){return o.buyer_id===m.user?.id?o.seller_id:o.buyer_id;}
 function chatGroups(){const valid=m.orders.filter(o=>['paid','delivered','disputed','confirmed','refunded'].includes(o.status));const map=new Map();for(const o of valid){const pid=partnerIdFor(o);if(!pid)continue;if(!map.has(pid))map.set(pid,[]);map.get(pid).push(o);}return [...map.entries()].map(([pid,orders])=>{orders.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));const partner=orders[0].partner||{};const active=orders.find(o=>['paid','delivered','confirmed'].includes(o.status))||orders[0];return {id:pid,partner,orders,active,latest:orders[0],hasUnread:orders.some(order=>order.has_unread_messages===true||order.has_unread_chat===true||Number(order.unread_messages_count||order.unread_chat_count||0)>0)};}).sort((a,b)=>new Date(b.latest.created_at)-new Date(a.latest.created_at));}
-function updateHeaderChatUnread(){
- const badge=document.getElementById('kdsHeaderChatUnread'),button=document.getElementById('kdsHeaderChats');
- if(!badge||!button)return;
- let count=Number(m.unreadChatsCount);
- if(!Number.isFinite(count)){
-  const groups=typeof chatGroups==="function"?chatGroups():[],unreadGroups=new Set();
-  for(const group of groups){const hasUnread=(group.orders||[]).some(order=>order.has_unread_messages===true||order.has_unread_chat===true||Number(order.unread_messages_count||order.unread_chat_count||0)>0);if(hasUnread)unreadGroups.add(String(group.id));}
-  count=unreadGroups.size;
- }
- count=Math.max(0,Math.floor(count));badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;
- badge.setAttribute('aria-label',count+' чатов с непрочитанными сообщениями');
- button.hidden=false;button.style.setProperty('display','grid','important');button.style.setProperty('visibility','visible','important');
-}
+function updateHeaderChatUnread(){const badge=document.getElementById('kdsHeaderChatUnread');if(!badge)return;let count=Number(m.unreadChatsCount);if(!Number.isFinite(count)){const groups=chatGroups();const unreadGroups=new Set();for(const group of groups){const hasUnread=group.orders.some(order=>order.has_unread_messages===true||order.has_unread_chat===true||Number(order.unread_messages_count||order.unread_chat_count||0)>0);if(hasUnread)unreadGroups.add(String(group.id));}count=unreadGroups.size;}count=Math.max(0,Math.floor(count));badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;badge.style.display=count>0?'grid':'none';badge.setAttribute('aria-label',count+' чатов с непрочитанными сообщениями');}
 let kdsUnreadChatCountInitialized=false;
-async function refreshHeaderChatUnread(){if(window.__kdsWebMode===true&&(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted)){if(window.__kdsWebReady){try{await window.__kdsWebReady;}catch(_){}if(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted)return;}else return;}try{const d=await api('GET',null,'unread_chats');if(Number.isFinite(Number(d.unread_chats_count))){const next=Math.max(0,Number(d.unread_chats_count)),previous=Number(m.unreadChatsCount);if(kdsUnreadChatCountInitialized&&Number.isFinite(previous)&&next>previous){if(!($('kdsChatRoom')?.classList.contains('show')&&document.visibilityState==='visible'))kdsPlayChatSoundOnce(false);if(typeof loadOrders==="function")loadOrders(true).catch(error=>console.warn("KADZI unread chat-list refresh:",error?.message||error));}m.unreadChatsCount=next;kdsUnreadChatCountInitialized=true;updateHeaderChatUnread();}}catch(error){console.warn('KADZI unread chat count refresh:',error?.message||error);}}
+let kdsUnreadRefreshInFlight=false;
+async function refreshHeaderChatUnread(){
+ if(kdsUnreadRefreshInFlight)return;
+ if(window.__kdsWebMode===true&&(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted)){
+  if(window.__kdsWebReady){try{await window.__kdsWebReady;}catch(_){}if(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted)return;}
+  else return;
+ }
+ kdsUnreadRefreshInFlight=true;
+ try{
+  let count=null;
+  try{
+   const d=await api('GET',null,'unread_chats');
+   if(d&&Object.prototype.hasOwnProperty.call(d,'unread_chats_count')&&d.unread_chats_count!==null&&d.unread_chats_count!==undefined&&Number.isFinite(Number(d.unread_chats_count)))count=Math.max(0,Number(d.unread_chats_count));
+  }catch(error){console.warn('KADZI unread_chats endpoint unavailable; using orders fallback:',error?.message||error);}
+  // The orders endpoint is the authoritative fallback used by the Chats page itself.
+  if(count===null){
+   const d=await api('GET',null,'orders');
+   const rows=Array.isArray(d?.orders)?d.orders:[];
+   m.orders=rows;
+   const unreadPartners=new Set();
+   for(const order of rows){
+    const unread=order.has_unread_messages===true||order.has_unread_chat===true||Number(order.unread_messages_count||order.unread_chat_count||0)>0;
+    if(!unread)continue;
+    const partner=order.buyer_id===m.user?.id?order.seller_id:order.buyer_id;
+    if(partner)unreadPartners.add(String(partner));
+   }
+   count=Number.isFinite(Number(d?.unread_chats_count))?Math.max(0,Number(d.unread_chats_count)):unreadPartners.size;
+   m.ordersLoaded=true;m.ordersLoadedAt=Date.now();
+  }
+  const previous=Number(m.unreadChatsCount);
+  if(kdsUnreadChatCountInitialized&&Number.isFinite(previous)&&count>previous){
+   if(!($('kdsChatRoom')?.classList.contains('show')&&document.visibilityState==='visible'))kdsPlayChatSoundOnce(false);
+   if(typeof renderChats==="function"&&$('chats')?.classList.contains('active'))renderChats();
+  }
+  m.unreadChatsCount=count;kdsUnreadChatCountInitialized=true;updateHeaderChatUnread();
+ }catch(error){console.warn('KADZI unread chat refresh failed:',error?.message||error);}
+ finally{kdsUnreadRefreshInFlight=false;}
+}
 async function markChatRead(group,refreshRow=false){if(!group?.orders?.length)return;const orderIds=[...new Set(group.orders.map(o=>o.id).filter(Boolean))];if(!orderIds.length)return;const d=await api('POST',{action:'mark_chat_read',order_ids:orderIds},'');group.hasUnread=false;for(const order of group.orders){order.has_unread_messages=false;order.has_unread_chat=false;order.unread_messages_count=0;order.unread_chat_count=0;}if(m.chatGroups){const cached=m.chatGroups.find(x=>x.id===group.id);if(cached)cached.hasUnread=false;}if(Number.isFinite(Number(d.unread_chats_count)))m.unreadChatsCount=Math.max(0,Number(d.unread_chats_count));updateHeaderChatUnread();if(refreshRow&&!$('kdsChatRoom')?.classList.contains('show'))renderChats();return d;}
 // Fetch immediately after the website session is ready; do not wait for the first visit to Chats.
 if(window.__kdsWebReady)Promise.resolve(window.__kdsWebReady).then(()=>refreshHeaderChatUnread()).catch(()=>{});else refreshHeaderChatUnread();
 window.addEventListener('focus',()=>refreshHeaderChatUnread());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshHeaderChatUnread();});
-setInterval(()=>{if(document.visibilityState==='visible'){refreshHeaderChatUnread();if($('chats')?.classList.contains('active'))loadOrders(true).catch(error=>console.warn('KADZI fast chat-list refresh:',error?.message||error));}},2000);
+setInterval(()=>{if(document.visibilityState==='visible')refreshHeaderChatUnread();},3500);
 document.getElementById('kdsHeaderChats')?.addEventListener('click',()=>{const target=document.querySelector('#kdsMainNav [data-go="chats"]');if(target)target.click();else if(typeof go==='function')go('chats');});
 function renderChatListLoading(percent,label){const box=$('kdsChatList');if(!box)return;const value=Math.max(0,Math.min(100,Number(percent)||0));box.innerHTML=`<div class="kds-chat-progress-card" role="status" aria-live="polite"><span class="kds-chat-progress-orb"></span><b>${esc(label||'Загружаем переписки…')}</b><small>Этап загрузки · ${value}%</small><span class="kds-chat-progress-track"><i style="width:${value}%"></i></span></div>`;}
 async function loadChatList(){if(m.chatListLoading)return;if(m.ordersLoaded){m.chatListLoading=false;renderChats();if(Date.now()-Number(m.ordersLoadedAt||0)>30000)loadOrders().catch(error=>console.warn('KADZI background chats refresh:',error?.message||error));return;}m.chatListLoading=true;renderChatListLoading(14,'Подготавливаем переписки…');try{await Promise.all([bootstrap(),m.ordersPromise||loadOrders()]);m.chatListLoading=false;renderChats();}catch(error){m.chatListLoading=false;$('kdsChatList').innerHTML=`<div class="kds-chat-error"><b>Не удалось загрузить переписки</b><span>${esc(error?.message||'Проверь соединение и попробуй ещё раз.')}</span><button type="button" id="kdsChatListRetry">Повторить</button></div>`;}}
