@@ -2476,10 +2476,10 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, .card:focu
 </section>
 </div>
 <section class="page" id="market">
- <div class="kds-market-topbar"><div class="kds-market-topbrand"><div><div class="eyebrow">KADZI P2P</div><b>Маркетплейс</b></div><small>Покупай и продавай напрямую у игроков</small></div><div class="kds-market-top-actions"><button type="button" id="kdsMarketMenuToggle" aria-expanded="false">☰ Разделы</button><button type="button" id="kdsMarketClose">✕ Закрыть</button></div></div>
+ <div class="kds-market-topbar"><div class="kds-market-topbrand"><div><div class="eyebrow">KADZI P2P</div><b>Маркетплейс</b></div><small>Покупай и продавай напрямую у игроков</small></div><div class="kds-market-top-actions"><button type="button" id="kdsMarketChatsButton" class="kds-market-chats-button" aria-label="Открыть чаты"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg><span>Чаты</span><i id="kdsMarketChatUnread" hidden>0</i></button><button type="button" id="kdsMarketMenuToggle" aria-expanded="false">☰ Разделы</button><button type="button" id="kdsMarketClose">✕ Закрыть</button></div></div>
  <div class="kds-market-menu" id="kdsMarketMenu" hidden>
   <button data-market-view="home" class="active"><b class="kds-market-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></b><span>Главная</span></button>
-  <button data-market-view="chats" class="kds-market-chat-entry"><b class="kds-market-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></b><span>Мои чаты <i id="kdsMarketChatUnread" hidden>0</i></span></button>
+
   <button data-market-view="buys"><b class="kds-market-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v17H5z"/><path d="M9 8h6M9 12h6M9 16h3"/><path d="m15 18 2 2 4-4"/></svg></b><span>Мои покупки</span></button>
   <button data-market-view="sales"><b class="kds-market-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h18l-2 14H5L3 7Z"/><path d="M8 7V5a4 4 0 0 1 8 0v2M12 17v-6m-3 3 3-3 3 3"/></svg></b><span>Мои продажи</span></button>
   <button data-market-view="profile"><b class="kds-market-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></b><span>Профиль</span></button>
@@ -4401,32 +4401,22 @@ async function refreshHeaderChatUnread(){
  }
  kdsUnreadRefreshInFlight=true;
  try{
-  let count=null;
-  try{
-   const d=await api('GET',null,'unread_chats');
-   if(d&&Object.prototype.hasOwnProperty.call(d,'unread_chats_count')&&d.unread_chats_count!==null&&d.unread_chats_count!==undefined&&Number.isFinite(Number(d.unread_chats_count)))count=Math.max(0,Number(d.unread_chats_count));
-  }catch(error){console.warn('KADZI unread_chats endpoint unavailable; using orders fallback:',error?.message||error);}
-  // The orders endpoint is the authoritative fallback used by the Chats page itself.
-  if(count===null){
-   const d=await api('GET',null,'orders');
-   const rows=Array.isArray(d?.orders)?d.orders:[];
-   m.orders=rows;
-   const unreadPartners=new Set();
-   for(const order of rows){
-    const unread=order.has_unread_messages===true||order.has_unread_chat===true||Number(order.unread_messages_count||order.unread_chat_count||0)>0;
-    if(!unread)continue;
-    const partner=order.buyer_id===m.user?.id?order.seller_id:order.buyer_id;
-    if(partner)unreadPartners.add(String(partner));
-   }
-   count=Number.isFinite(Number(d?.unread_chats_count))?Math.max(0,Number(d.unread_chats_count)):unreadPartners.size;
-   m.ordersLoaded=true;m.ordersLoadedAt=Date.now();
-  }
+  // Use the same fresh orders payload as the Chats page. The separate unread_chats
+  // aggregate can lag behind message delivery, leaving navigation badges at zero.
+  const d=await api('GET',null,'orders',null,{cache:'no-store'});
+  const rows=Array.isArray(d?.orders)?d.orders:[];
+  m.orders=rows;
+  m.ordersLoaded=true;
+  m.ordersLoadedAt=Date.now();
+  const count=chatGroups().filter(group=>group.hasUnread).length;
   const previous=Number(m.unreadChatsCount);
   if(kdsUnreadChatCountInitialized&&Number.isFinite(previous)&&count>previous){
    if(!($('kdsChatRoom')?.classList.contains('show')&&document.visibilityState==='visible'))kdsPlayChatSoundOnce(false);
-   if(typeof renderChats==="function"&&$('chats')?.classList.contains('active'))renderChats();
   }
-  m.unreadChatsCount=count;kdsUnreadChatCountInitialized=true;updateHeaderChatUnread();
+  m.unreadChatsCount=count;
+  kdsUnreadChatCountInitialized=true;
+  updateHeaderChatUnread();
+  if($('chats')?.classList.contains('active')&&typeof renderChats==="function")renderChats();
  }catch(error){console.warn('KADZI unread chat refresh failed:',error?.message||error);}
  finally{
   kdsUnreadRefreshInFlight=false;
@@ -5123,6 +5113,7 @@ function bind(){
  input.addEventListener('input',update);input.addEventListener('focus',update);list.addEventListener('click',e=>{const b=e.target.closest('[data-game-suggest]');if(!b)return;const game=m.games.find(g=>g.id===b.dataset.gameSuggest);if(!game)return;input.value=game.name;list.hidden=true;renderOrders();});document.addEventListener('click',e=>{if(!wrap.contains(e.target))list.hidden=true;});input.addEventListener('keydown',e=>{if(e.key==='Escape')list.hidden=true;});}
  setupGameAutocomplete('kdsBuy');setupGameAutocomplete('kdsSales');
  $('kdsMarketMenuToggle').onclick=()=>{$('kdsMarketMenu').hidden=!$('kdsMarketMenu').hidden;$('kdsMarketMenuToggle').setAttribute('aria-expanded',String(!$('kdsMarketMenu').hidden));};
+ $('kdsMarketChatsButton')?.addEventListener('click',async()=>{ $('kdsMarketMenu').hidden=true;$('kdsMarketMenuToggle')?.setAttribute('aria-expanded','false');goPage('chats');await loadOrders(true).catch(error=>console.warn('KADZI marketplace chats refresh:',error?.message||error));if(typeof loadChatList==='function')await loadChatList(); });
  $('kdsMarketClose').onclick=()=>goPage('home');
  document.querySelectorAll('[data-market-view]').forEach(b=>b.addEventListener('click',async()=>{const v=b.dataset.marketView;if(v==='chats'){$('kdsMarketMenu').hidden=true;$('kdsMarketMenuToggle')?.setAttribute('aria-expanded','false');goPage('chats');if(typeof loadOrders==='function')await loadOrders(true);if(typeof renderChats==='function')renderChats();return;}if(v==='finance'){$('kdsMarketMenu').hidden=true;await activateFinanceView();return;}if(v==='create'){if(!m.gameId||!m.categoryId){toast('Чтобы выставить товар, выбери категорию и её раздел в каталоге.');return;}$('kdsSellGame').value=m.gameId;fillCategories();$('kdsSellCategory').value=m.categoryId;syncSellFields();renderSellDropdowns();}showView(v);$('kdsMarketMenu').hidden=true;if(v==='profile')await loadOwnProfile();if(v==='referrals')await loadReferralCard();if(v==='buys'||v==='sales')await loadOrders();}));
  $('kdsMarketGameSearch').addEventListener('input',renderGames);$('kdsMarketAlphabet').addEventListener('click',e=>{const b=e.target.closest('[data-market-letter]');if(!b)return;window.kdsMarketLetter=b.dataset.marketLetter;renderAlphabet();renderGames();});
@@ -8121,4 +8112,14 @@ html.kds-overlay-scroll-locked #market.page.active{overflow:hidden!important;tou
 #kdsMarketMenu .kds-market-chat-entry span{display:flex;align-items:center;gap:7px}
 #kdsMarketChatUnread{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:linear-gradient(135deg,#ff4057,#d91f3b);color:#fff;font-size:10px;font-style:normal;font-weight:950;line-height:1;box-shadow:0 0 10px #ff405744}
 #kdsMarketChatUnread[hidden]{display:none!important}
+
+
+/* KADZI: always-visible marketplace chat shortcut */
+#market .kds-market-top-actions{align-items:center;gap:6px}
+#market .kds-market-top-actions #kdsMarketChatsButton{display:inline-flex;align-items:center;justify-content:center;gap:5px;position:relative;min-height:36px;padding:8px 10px;border:1px solid rgba(255,91,116,.58);border-radius:11px;background:linear-gradient(145deg,#38202a,#211820);color:#ffb0bd;box-shadow:inset 0 1px rgba(255,255,255,.07),0 3px 12px rgba(255,55,85,.12)}
+#kdsMarketChatsButton svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#kdsMarketChatsButton span{font-size:11px;font-weight:850}
+#kdsMarketChatUnread{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:linear-gradient(135deg,#ff4057,#d91f3b);color:#fff;font-size:10px;font-style:normal;font-weight:950;line-height:1;box-shadow:0 0 10px #ff405744}
+#kdsMarketChatUnread[hidden]{display:none!important}
+@media(max-width:390px){#market .kds-market-top-actions{gap:4px}#market .kds-market-top-actions button{padding:8px 6px;font-size:9px}#kdsMarketChatsButton span{font-size:10px}}
 </style>
