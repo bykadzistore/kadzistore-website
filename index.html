@@ -2901,34 +2901,47 @@ function kdsHandleRealtimeNotification(row){
  state.unread_count=Number(state.unread_count||0)+1;updateNotificationBadge();
  if($("notifications")?.classList.contains("active"))renderNotifications();
 }
+let kdsNotificationRealtimeStartPromise=null;
 async function kdsStartNotificationRealtime(){
  const token=window.__kdsAuthSession?.access_token,userId=state.user?.id;
- if(!token||!userId||!window.supabase?.createClient){if(kdsNotificationRealtimeChannel&&kdsNotificationRealtimeClient){try{await kdsNotificationRealtimeClient.removeChannel(kdsNotificationRealtimeChannel);}catch(_){}}kdsNotificationRealtimeChannel=null;kdsNotificationRealtimeClient=null;kdsNotificationRealtimeKey="";window.kdsNotificationRealtimeConnected=false;return;}
- const key=String(userId)+":"+String(token.slice(-12));if(kdsNotificationRealtimeKey===key&&kdsNotificationRealtimeChannel)return;
- try{
-  if(kdsNotificationRealtimeChannel&&kdsNotificationRealtimeClient)await kdsNotificationRealtimeClient.removeChannel(kdsNotificationRealtimeChannel);
-  if(!kdsNotificationRealtimeClient)kdsNotificationRealtimeClient=window.supabase.createClient("https://yyqryyhrxnscvtyfcoqt.supabase.co","sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi",{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-  kdsNotificationRealtimeClient.realtime.setAuth(token);
-  kdsNotificationRealtimeKey=key;
-  kdsNotificationRealtimeChannel=kdsNotificationRealtimeClient.channel("kds-notifications-"+userId)
-   .on("postgres_changes",{event:"INSERT",schema:"public",table:"kds_notifications",filter:"user_id=eq."+userId},payload=>kdsHandleRealtimeNotification(payload.new))
-   .on("postgres_changes",{event:"INSERT",schema:"public",table:"kds_marketplace_messages"},payload=>{
-    const message=payload?.new;
-    if(!message?.id||String(message.sender_id)===String(userId))return;
-    // Update the badge and visible chat row immediately; reconcile with the server count afterward.
-    kdsApplyRealtimeChatMessage(message,userId);
-   })
-   .subscribe(status=>{
-    window.kdsNotificationRealtimeConnected=status==="SUBSCRIBED";
-    if(status==="SUBSCRIBED")window.dispatchEvent(new Event("kds:refresh-chat-unread"));
-    if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
-     kdsNotificationRealtimeKey="";
-     const failedChannel=kdsNotificationRealtimeChannel;
-     kdsNotificationRealtimeChannel=null;
-     if(failedChannel&&kdsNotificationRealtimeClient)kdsNotificationRealtimeClient.removeChannel(failedChannel).catch(()=>{});
-    }
-   });
- }catch(error){window.kdsNotificationRealtimeConnected=false;kdsNotificationRealtimeKey="";console.warn("KADZI notification realtime unavailable:",error?.message||error);}
+ if(!token||!userId||!window.supabase?.createClient){
+  window.kdsNotificationRealtimeConnected=false;
+  if(kdsNotificationRealtimeChannel&&kdsNotificationRealtimeClient){try{await kdsNotificationRealtimeClient.removeChannel(kdsNotificationRealtimeChannel);}catch(_){}}
+  kdsNotificationRealtimeChannel=null;kdsNotificationRealtimeKey="";
+  return false;
+ }
+ const key=String(userId)+":"+String(token);
+ if(kdsNotificationRealtimeKey===key&&kdsNotificationRealtimeChannel&&window.kdsNotificationRealtimeConnected)return true;
+ if(kdsNotificationRealtimeStartPromise)return kdsNotificationRealtimeStartPromise;
+ kdsNotificationRealtimeStartPromise=(async()=>{
+  try{
+   window.kdsNotificationRealtimeConnected=false;
+   if(kdsNotificationRealtimeChannel&&kdsNotificationRealtimeClient){const old=kdsNotificationRealtimeChannel;kdsNotificationRealtimeChannel=null;try{await kdsNotificationRealtimeClient.removeChannel(old);}catch(_){}}
+   if(!kdsNotificationRealtimeClient)kdsNotificationRealtimeClient=window.supabase.createClient("https://yyqryyhrxnscvtyfcoqt.supabase.co","sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi",{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+   kdsNotificationRealtimeClient.realtime.setAuth(token);
+   kdsNotificationRealtimeKey=key;
+   const channelName="kds-notifications-"+userId;
+   const channel=kdsNotificationRealtimeClient.channel(channelName)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"kds_notifications",filter:"user_id=eq."+userId},payload=>kdsHandleRealtimeNotification(payload?.new))
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"kds_marketplace_messages"},payload=>{
+     const message=payload?.new;
+     if(!message?.id||String(message.sender_id)===String(userId))return;
+     kdsApplyRealtimeChatMessage(message,userId);
+    })
+    .subscribe(status=>{
+     if(kdsNotificationRealtimeChannel!==channel)return;
+     window.kdsNotificationRealtimeConnected=status==="SUBSCRIBED";
+     if(status==="SUBSCRIBED")window.dispatchEvent(new Event("kds:refresh-chat-unread"));
+     if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)){
+      window.kdsNotificationRealtimeConnected=false;kdsNotificationRealtimeKey="";kdsNotificationRealtimeChannel=null;
+      if(kdsNotificationRealtimeClient)kdsNotificationRealtimeClient.removeChannel(channel).catch(()=>{});
+     }
+    });
+   kdsNotificationRealtimeChannel=channel;
+   return true;
+  }catch(error){window.kdsNotificationRealtimeConnected=false;kdsNotificationRealtimeKey="";kdsNotificationRealtimeChannel=null;console.warn("KADZI notification realtime unavailable:",error?.message||error);return false;}
+ })();
+ try{return await kdsNotificationRealtimeStartPromise;}finally{kdsNotificationRealtimeStartPromise=null;}
 }
 window.kdsEnsureNotificationRealtime=()=>state.user?.id&&window.__kdsAuthSession?.access_token?kdsStartNotificationRealtime():Promise.resolve(false);
 let storeOrdersLoaded=false,storeOrdersPromise=null,storeOrdersLoadedAt=0;
@@ -4355,16 +4368,51 @@ function statusText(s){return ({paid:'Оплачено · ожидает пер�
 function orderReviewHtml(o,isBuyer){const r=o.review;if(!r){return isBuyer&&o.status==='confirmed'?`<div class="kds-review-actions"><button type="button" class="subcat" data-review-edit="${o.id}">Оставить отзыв</button></div>`:'';}const stars=Number(r.stars)||0;return `<section class="kds-order-review"><div class="kds-order-review-head"><b>Отзыв покупателя</b><span>${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</span></div><p translate="no">${esc(r.review_text||'Без комментария')}</p><small>${new Date(r.created_at).toLocaleDateString('ru-RU',{timeZone:"Europe/Moscow"})}</small>${isBuyer?`<div class="kds-review-actions"><button type="button" class="subcat" data-review-edit="${o.id}">Изменить отзыв</button><button type="button" class="subcat danger" data-review-delete="${o.id}">Удалить</button></div>`:''}${r.seller_response?`<div class="kds-seller-reply"><b>Ответ продавца</b><p>${esc(r.seller_response)}</p><small>${r.seller_response_updated_at?new Date(r.seller_response_updated_at).toLocaleDateString('ru-RU',{timeZone:"Europe/Moscow"}):''}</small>${!isBuyer?`<div class="kds-review-actions"><button type="button" class="subcat" data-reply-edit="${o.id}">Изменить ответ</button><button type="button" class="subcat danger" data-reply-delete="${o.id}">Удалить ответ</button></div>`:''}</div>`:(!isBuyer?`<div class="kds-review-actions"><button type="button" class="subcat" data-reply-edit="${o.id}">Ответить на отзыв</button></div>`:'')}</section>`;}
 function orderCard(o,role){const l=o.kds_marketplace_listings||{};const partner=o.partner?.seller_nickname||'Участник сделки';const isBuyer=role==='buyer';const counterparty=partner;let actions='';if(['paid','delivered'].includes(o.status)&&isBuyer)actions+=`<button class="primary" data-confirm-order="${o.id}">Подтвердить выполнение</button>`;if(o.status==='paid'&&!isBuyer)actions+=`<button class="primary" data-deliver-order="${o.id}">Подтвердить выполнение заказа</button>`;if(['paid','delivered','confirmed','disputed'].includes(o.status)&&!isBuyer)actions+=`<button type="button" class="subcat" data-refund-order="${o.id}">Вернуть средства</button>`;if(['paid','delivered'].includes(o.status))actions+=`<button type="button" class="subcat" data-dispute-order="${o.id}">Открыть спор</button>`;return `<article class="kds-market-order"><h4 translate="no">${esc(marketLotTitle(l)||'Заказ маркетплейса')}</h4><p>${esc(l.kds_games?.name||'Категория')} · ${isBuyer?'Покупка':'Продажа'}</p><p>${isBuyer?'Продавец':'Покупатель'}: ${esc(counterparty)} · ${presenceLabel(o.partner)} · ${isBuyer?'Оплачено: '+rub(o.total_rub):'К получению: '+rub(o.seller_total_rub??o.total_rub)}</p><div class="kds-market-order-number">#${esc(o.order_code)}</div><span class="kds-market-status">${statusText(o.status)}</span><p class="kds-market-note">Количество: ${o.quantity} · ${new Date(o.created_at).toLocaleString(window.KDS_I18N?.language==='en'?'en-US':'ru-RU',{timeZone:"Europe/Moscow",hourCycle:"h23"})}</p>${orderReviewHtml(o,isBuyer)}<div class="kds-market-order-actions"><button type="button" class="primary" data-open-paid-order="${o.id}">Подробности заказа</button><button type="button" class="subcat" data-open-chat="${o.id}">Открыть чат</button>${actions}</div>${o.status==='paid'&&!isBuyer&&new Date(o.seller_deadline_at)<new Date()?'<p class="kds-market-note">Срок передачи истёк. Покупатель может открыть обращение в разделе «Поддержка».</p>':''}</article>`;}
 async function openPaidOrderDetail(order){if(!order?.id)return;const listingId=order.listing_id||order.kds_marketplace_listings?.id;if(!listingId){toast('Не удалось определить объявление этого заказа.');return;}goPage('market');showView('detail');try{await openLot(listingId);const host=$('kdsMarketFullDetail');if(!host||!m.lot)return;host.classList.add('kds-paid-order-open');host.querySelectorAll('.kds-paid-order-detail').forEach(x=>x.remove());const isBuyer=order.role==='buyer';const actions=[];if(isBuyer&&order.status==='confirmed'&&!order.review)actions.push(`<button type="button" class="primary" data-review-edit="${order.id}">Оставить отзыв</button>`);if(isBuyer&&order.review)actions.push(`<button type="button" class="subcat" data-review-edit="${order.id}">Изменить отзыв</button>`);if(!isBuyer&&['paid','delivered','confirmed','disputed'].includes(order.status))actions.push(`<button type="button" class="subcat" data-refund-order="${order.id}">Возврат средств</button>`);if(['paid','delivered'].includes(order.status))actions.push(`<button type="button" class="subcat" data-dispute-order="${order.id}">Открыть спор</button>`);const panel=document.createElement('section');panel.className='kds-paid-order-detail';panel.innerHTML=`<div class="kds-paid-order-detail-head"><div><small>ОПЛАЧЕННЫЙ ЗАКАЗ</small><b>#${esc(order.order_code||'—')}</b></div><span class="kds-market-status">${esc(statusText(order.status))}</span></div><div class="kds-paid-order-detail-meta"><span>Сумма: <b>${rub(order.total_rub)}</b></span><span>Количество: <b>${Number(order.quantity||1)}</b></span><span>${isBuyer?'Продавец':'Покупатель'}: <b>${esc(order.partner?.seller_nickname||'Участник сделки')}</b></span></div>${orderReviewHtml(order,isBuyer)}<div class="kds-market-order-actions">${actions.join('')}</div><button type="button" class="subcat" data-paid-order-chat="${order.id}">Перейти в чат по заказу</button></section>`;host.prepend(panel);host.scrollIntoView({behavior:'instant',block:'start'});}catch(err){toast(err?.message||'Не удалось открыть подробности заказа.');}}
-async function loadOrders(force=false){if(m.ordersPromise)return m.ordersPromise;if(m.ordersLoaded&&!force){if(Date.now()-Number(m.ordersLoadedAt||0)>20000)loadOrders(true).catch(error=>console.warn('KADZI background orders refresh:',error?.message||error));return m.orders;}const run=(async()=>{const buyer=$('kdsMarketBuyOrders'),seller=$('kdsMarketSalesOrders');if(buyer)buyer.innerHTML=m.ordersLoaded?buyer.innerHTML:marketSkeleton(2);if(seller)seller.innerHTML=m.ordersLoaded?seller.innerHTML:marketSkeleton(2);try{const d=await api('GET',null,'orders',force?{kds_orders_refresh:Date.now()}:undefined,force?{cache:'no-store'}:{});m.orders=Array.isArray(d.orders)?d.orders:[];m.unreadChatsCount=kdsCountUnreadChatPartners(m.orders,d.unread_chats_count);m.ordersLoaded=true;m.ordersLoadedAt=Date.now();renderOrders();renderChats();updateHeaderChatUnread();}catch(e){if(!m.ordersLoaded){if(buyer)buyer.innerHTML='<div class="empty">Не удалось загрузить покупки. Открой раздел повторно.</div>';if(seller)seller.innerHTML='<div class="empty">Не удалось загрузить продажи. Открой раздел повторно.</div>';}throw e;}})();m.ordersPromise=run;try{return await run;}finally{if(m.ordersPromise===run)m.ordersPromise=null;}}
+async function loadOrders(force=false){if(m.ordersPromise)return m.ordersPromise;if(m.ordersLoaded&&!force){if(Date.now()-Number(m.ordersLoadedAt||0)>20000)loadOrders(true).catch(error=>console.warn('KADZI background orders refresh:',error?.message||error));return m.orders;}const run=(async()=>{const buyer=$('kdsMarketBuyOrders'),seller=$('kdsMarketSalesOrders');if(buyer)buyer.innerHTML=m.ordersLoaded?buyer.innerHTML:marketSkeleton(2);if(seller)seller.innerHTML=m.ordersLoaded?seller.innerHTML:marketSkeleton(2);try{const d=await api('GET',null,'orders',force?{kds_orders_refresh:Date.now(),kds_chat_unread_sync:Date.now()}:undefined,force?{cache:'no-store',headers:{'Cache-Control':'no-cache, no-store','Pragma':'no-cache'}}:{});m.orders=Array.isArray(d.orders)?d.orders:[];m.serverUnreadChatsCount=d.unread_chats_count===undefined||d.unread_chats_count===null?null:Number(d.unread_chats_count);m.unreadChatsCount=kdsCountUnreadChatPartners(m.orders,m.serverUnreadChatsCount);m.ordersLoaded=true;m.ordersLoadedAt=Date.now();renderOrders();renderChats();updateHeaderChatUnread();}catch(e){if(!m.ordersLoaded){if(buyer)buyer.innerHTML='<div class="empty">Не удалось загрузить покупки. Открой раздел повторно.</div>';if(seller)seller.innerHTML='<div class="empty">Не удалось загрузить продажи. Открой раздел повторно.</div>';}throw e;}})();m.ordersPromise=run;try{return await run;}finally{if(m.ordersPromise===run)m.ordersPromise=null;}}
 function orderMatchesFilters(o,role){const prefix=role==='buyer'?'kdsBuy':'kdsSales',l=o.kds_marketplace_listings||{};const gameSearch=($(prefix+'GameSearch')?.value||'').trim().toLocaleLowerCase('ru'),gameName=String(l.kds_games?.name||m.games.find(g=>g.id===l.game_id)?.name||'').toLocaleLowerCase('ru'),status=$(prefix+'StatusFilter')?.value||'',number=($(prefix+'NumberFilter')?.value||'').trim().toLowerCase(),nick=($(prefix+'NickFilter')?.value||'').trim().toLocaleLowerCase('ru');const other=o.partner?.seller_nickname||'';return (!gameSearch||gameName.includes(gameSearch))&&(!status||o.status===status)&&(!number||String(o.order_code||'').toLowerCase().includes(number))&&(!nick||String(other).toLocaleLowerCase('ru').includes(nick));}
 function renderOrders(){const buys=m.orders.filter(o=>o.role==='buyer'),sales=m.orders.filter(o=>o.role==='seller');const fb=buys.filter(o=>orderMatchesFilters(o,'buyer')),fs=sales.filter(o=>orderMatchesFilters(o,'seller'));$('kdsMarketBuyOrders').innerHTML=fb.length?fb.map(o=>orderCard(o,'buyer')).join(''):(buys.length?'<div class="empty">По этим фильтрам покупок не найдено</div>':'<div class="empty">Покупок пока нет</div>');$('kdsMarketSalesOrders').innerHTML=fs.length?fs.map(o=>orderCard(o,'seller')).join(''):(sales.length?'<div class="empty">По этим фильтрам продаж не найдено</div>':'<div class="empty">Продаж пока нет</div>');}
 function partnerIdFor(o){return o.buyer_id===m.user?.id?o.seller_id:o.buyer_id;}
 function chatGroups(){const valid=m.orders.filter(o=>['paid','delivered','disputed','confirmed','refunded'].includes(o.status));const map=new Map();for(const o of valid){const pid=partnerIdFor(o);if(!pid)continue;if(!map.has(pid))map.set(pid,[]);map.get(pid).push(o);}return [...map.entries()].map(([pid,orders])=>{orders.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));const partner=orders[0].partner||{};const active=orders.find(o=>['paid','delivered','confirmed'].includes(o.status))||orders[0];return {id:pid,partner,orders,active,latest:orders[0],hasUnread:orders.some(order=>order.has_unread_messages===true||order.has_unread_chat===true||Number(order.unread_messages_count||order.unread_chat_count||0)>0)};}).sort((a,b)=>new Date(b.latest.created_at)-new Date(a.latest.created_at));}
-function kdsCountUnreadChatPartners(rows,serverCount){const valid=(Array.isArray(rows)?rows:[]).filter(order=>['paid','delivered','disputed','confirmed','refunded'].includes(order.status));const hasFlags=valid.some(order=>['has_unread_messages','has_unread_chat','unread_messages_count','unread_chat_count'].some(key=>Object.prototype.hasOwnProperty.call(order,key)));const unreadPartners=new Set();for(const order of valid){const unread=order.has_unread_messages===true||order.has_unread_chat===true||Number(order.unread_messages_count||order.unread_chat_count||0)>0;if(!unread)continue;const partner=order.role==='buyer'?order.seller_id:order.role==='seller'?order.buyer_id:(order.buyer_id===m.user?.id?order.seller_id:order.buyer_id);if(partner)unreadPartners.add(String(partner));}if(hasFlags)return unreadPartners.size;const n=Number(serverCount);return Number.isFinite(n)?Math.max(0,Math.floor(n)):0;}
-function updateHeaderChatUnread(){let count=Number(m.unreadChatsCount);if(!Number.isFinite(count))count=kdsCountUnreadChatPartners(m.orders,0);count=Math.max(0,Math.floor(count));for(const id of ['kdsHeaderChatUnread','kdsMarketChatUnread']){const badge=document.getElementById(id);if(!badge)continue;badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;badge.style.display=count>0?'grid':'none';badge.setAttribute('aria-label',count+' чатов с непрочитанными сообщениями');}}
-let kdsUnreadChatCountInitialized=false;
-let kdsUnreadRefreshInFlight=false;
-let kdsUnreadRefreshQueued=false;
+const kdsPendingRealtimeUnreadOrders=new Map();
+function kdsOrderHasUnreadFlag(order){
+ return order?.has_unread_messages===true||order?.has_unread_chat===true||Number(order?.unread_messages_count||order?.unread_chat_count||0)>0;
+}
+function kdsCountUnreadChatPartners(rows,serverCount){
+ const valid=(Array.isArray(rows)?rows:[]).filter(order=>['paid','delivered','disputed','confirmed','refunded'].includes(String(order.status||'').toLowerCase()));
+ const unreadPartners=new Set(),pendingUnknown=new Set();
+ const partnerFor=order=>order.role==='buyer'?order.seller_id:order.role==='seller'?order.buyer_id:(order.buyer_id===m.user?.id?order.seller_id:order.buyer_id);
+ for(const order of valid){
+  if(!kdsOrderHasUnreadFlag(order))continue;
+  const partner=partnerFor(order);if(partner)unreadPartners.add(String(partner));
+ }
+ for(const [orderId,at] of kdsPendingRealtimeUnreadOrders){
+  const order=valid.find(item=>String(item.id)===String(orderId));
+  if(order){
+   const hasServerFlag=['has_unread_messages','has_unread_chat','unread_messages_count','unread_chat_count'].some(key=>order[key]!==undefined&&order[key]!==null&&order[key]!=='');
+   if(kdsOrderHasUnreadFlag(order)){kdsPendingRealtimeUnreadOrders.delete(orderId);const partner=partnerFor(order);if(partner)unreadPartners.add(String(partner));else pendingUnknown.add(String(orderId));}
+   else if(hasServerFlag&&Date.now()-at>12000)kdsPendingRealtimeUnreadOrders.delete(orderId);
+   else {const partner=partnerFor(order);if(partner)unreadPartners.add(String(partner));else pendingUnknown.add(String(orderId));}
+  }else if(Date.now()-at<120000)pendingUnknown.add(String(orderId));
+  else kdsPendingRealtimeUnreadOrders.delete(orderId);
+ }
+ const server=Number(serverCount),serverValid=Number.isFinite(server)?Math.max(0,Math.floor(server)):0;
+ const anyFlags=valid.some(order=>['has_unread_messages','has_unread_chat','unread_messages_count','unread_chat_count'].some(key=>order[key]!==undefined&&order[key]!==null&&order[key]!==''));
+ const completeFlags=valid.length>0&&valid.every(order=>['has_unread_messages','has_unread_chat','unread_messages_count','unread_chat_count'].some(key=>order[key]!==undefined&&order[key]!==null&&order[key]!==''));
+ const calculated=unreadPartners.size+pendingUnknown.size;
+ if(completeFlags)return calculated;
+ if(anyFlags)return Math.max(calculated,serverValid);
+ return Math.max(calculated,serverValid);
+}
+function updateHeaderChatUnread(){
+ let count=Number(m.unreadChatsCount);if(!Number.isFinite(count))count=kdsCountUnreadChatPartners(m.orders,0);
+ count=Math.max(0,Math.floor(count));
+ for(const id of ['kdsHeaderChatUnread','kdsMarketChatUnread']){
+  const badge=document.getElementById(id);if(!badge)continue;
+  badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;badge.style.display=count>0?'grid':'none';
+  badge.setAttribute('aria-label',count+' чатов с непрочитанными сообщениями');
+ }
+}
+let kdsUnreadChatCountInitialized=false,kdsUnreadRefreshInFlight=false,kdsUnreadRefreshQueued=false;
 async function refreshHeaderChatUnread(urgent=false){
  if(kdsUnreadRefreshInFlight){if(urgent)kdsUnreadRefreshQueued=true;return;}
  if(window.__kdsWebMode===true&&(!window.__kdsWebAuthenticated||!window.__kdsWebLegalAccepted)){
@@ -4373,38 +4421,34 @@ async function refreshHeaderChatUnread(urgent=false){
  }
  kdsUnreadRefreshInFlight=true;
  try{
-  // One fresh orders response drives the chat list and both badges. The old
-  // unread_chats endpoint could return a cached zero and suppress the fallback.
-  const d=await api('GET',null,'orders',{kds_unread_refresh:Date.now()},{cache:'no-store'});
-  if(Array.isArray(d?.orders)){
-   m.orders=d.orders;
-   m.ordersLoaded=true;
-   m.ordersLoadedAt=Date.now();
-  }
-  const count=kdsCountUnreadChatPartners(Array.isArray(d?.orders)?d.orders:m.orders,d?.unread_chats_count);
+  // Reuse the marketplace order loader so the list, header badge and marketplace badge
+  // always consume the same response and cannot overwrite one another out of order.
+  await loadOrders(true);
+  const count=Math.max(0,Math.floor(Number(m.unreadChatsCount)||0));
   const previous=Number(m.unreadChatsCount);
   if(kdsUnreadChatCountInitialized&&Number.isFinite(previous)&&count>previous){
    if(!($('kdsChatRoom')?.classList.contains('show')&&document.visibilityState==='visible'))kdsPlayChatSoundOnce(false);
   }
-  m.unreadChatsCount=count;
-  kdsUnreadChatCountInitialized=true;
-  updateHeaderChatUnread();
-  if(typeof renderChats==='function'&&$('chats')?.classList.contains('active')&&!$('kdsChatRoom')?.classList.contains('show'))renderChats();
+  m.unreadChatsCount=count;kdsUnreadChatCountInitialized=true;updateHeaderChatUnread();
+  if($('chats')?.classList.contains('active')&&!$('kdsChatRoom')?.classList.contains('show'))renderChats();
  }catch(error){console.warn('KADZI unread chat refresh failed:',error?.message||error);}
  finally{
   kdsUnreadRefreshInFlight=false;
-  if(kdsUnreadRefreshQueued){kdsUnreadRefreshQueued=false;Promise.resolve().then(()=>refreshHeaderChatUnread());}
+  if(kdsUnreadRefreshQueued){kdsUnreadRefreshQueued=false;Promise.resolve().then(()=>refreshHeaderChatUnread(true));}
  }
 }
-async function markChatRead(group,refreshRow=false){if(!group?.orders?.length)return;const orderIds=[...new Set(group.orders.map(o=>o.id).filter(Boolean))];if(!orderIds.length)return;const d=await api('POST',{action:'mark_chat_read',order_ids:orderIds},'');group.hasUnread=false;for(const order of group.orders){order.has_unread_messages=false;order.has_unread_chat=false;order.unread_messages_count=0;order.unread_chat_count=0;}if(m.chatGroups){const cached=m.chatGroups.find(x=>x.id===group.id);if(cached)cached.hasUnread=false;}m.unreadChatsCount=chatGroups().filter(item=>item.hasUnread).length;updateHeaderChatUnread();if(refreshRow&&!$('kdsChatRoom')?.classList.contains('show'))renderChats();return d;}
+async function markChatRead(group,refreshRow=false){if(!group?.orders?.length)return;const orderIds=[...new Set(group.orders.map(o=>o.id).filter(Boolean))];if(!orderIds.length)return;const d=await api('POST',{action:'mark_chat_read',order_ids:orderIds},'');group.hasUnread=false;for(const order of group.orders){kdsPendingRealtimeUnreadOrders.delete(String(order.id));order.has_unread_messages=false;order.has_unread_chat=false;order.unread_messages_count=0;order.unread_chat_count=0;}if(m.chatGroups){const cached=m.chatGroups.find(x=>x.id===group.id);if(cached)cached.hasUnread=false;}m.unreadChatsCount=chatGroups().filter(item=>item.hasUnread).length;m.serverUnreadChatsCount=m.unreadChatsCount;updateHeaderChatUnread();if(refreshRow&&!$('kdsChatRoom')?.classList.contains('show'))renderChats();return d;}
 // Fetch immediately after the website session is ready; do not wait for the first visit to Chats.
-if(window.__kdsWebReady)Promise.resolve(window.__kdsWebReady).then(()=>refreshHeaderChatUnread(true)).catch(()=>{});else refreshHeaderChatUnread(true);
-window.addEventListener('focus',()=>refreshHeaderChatUnread(true));
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshHeaderChatUnread(true);});
+if(window.__kdsWebReady)Promise.resolve(window.__kdsWebReady).then(()=>{refreshHeaderChatUnread(true);window.kdsEnsureNotificationRealtime?.();}).catch(()=>{});else{refreshHeaderChatUnread(true);window.kdsEnsureNotificationRealtime?.();}
+const kdsResumeChatSync=()=>{if(document.visibilityState==='visible'){refreshHeaderChatUnread(true);window.kdsEnsureNotificationRealtime?.();}};
+window.addEventListener('focus',kdsResumeChatSync);
+window.addEventListener('online',kdsResumeChatSync);
+document.addEventListener('visibilitychange',kdsResumeChatSync);
 setInterval(()=>{
  if(document.visibilityState!=='visible')return;
  refreshHeaderChatUnread();
- if(!window.kdsNotificationRealtimeConnected)window.kdsEnsureNotificationRealtime?.().catch(error=>console.warn('KADZI realtime reconnect:',error?.message||error));
+ // Always re-check the current auth token, not only a disconnected flag; tokens can rotate.
+ window.kdsEnsureNotificationRealtime?.().catch(error=>console.warn('KADZI realtime reconnect:',error?.message||error));
 },3500);
 const openKdsChats=()=>{const target=document.querySelector('#kdsMainNav [data-go="chats"]');if(target)target.click();else window.kdsRouteMainPage?.('chats');};
 document.getElementById('kdsHeaderChats')?.addEventListener('click',openKdsChats);
@@ -4422,18 +4466,19 @@ window.addEventListener("kds:marketplace-chat-notification",()=>refreshHeaderCha
 window.addEventListener("kds:marketplace-chat-message",event=>{
  const message=event.detail?.message,userId=event.detail?.userId;
  if(!message?.order_id||!message?.id||String(message.sender_id)===String(userId))return;
- const active=m.chatGroup;
- const viewingThisChat=!!(active?.orders?.some(order=>String(order.id)===String(message.order_id))&&$("kdsChatRoom")?.classList.contains("show")&&document.visibilityState==="visible");
+ const orderId=String(message.order_id),active=m.chatGroup;
+ const viewingThisChat=!!(active?.orders?.some(order=>String(order.id)===orderId)&&$("kdsChatRoom")?.classList.contains("show")&&document.visibilityState==="visible");
  if(viewingThisChat){refreshChatMessages(active.id,true,false);refreshHeaderChatUnread(true);return;}
- const order=(m.orders||[]).find(item=>String(item.id)===String(message.order_id));
+ kdsPendingRealtimeUnreadOrders.set(orderId,Date.now());
+ const order=(m.orders||[]).find(item=>String(item.id)===orderId);
  if(order){
   order.has_unread_messages=true;order.has_unread_chat=true;
   order.unread_messages_count=Math.max(1,Number(order.unread_messages_count||order.unread_chat_count||0));
   order.unread_chat_count=order.unread_messages_count;
-  m.unreadChatsCount=chatGroups().filter(group=>group.hasUnread).length;
-  updateHeaderChatUnread();
-  if($("chats")?.classList.contains("active")&&typeof renderChats==="function")renderChats();
  }
+ m.unreadChatsCount=kdsCountUnreadChatPartners(m.orders,m.serverUnreadChatsCount);
+ updateHeaderChatUnread();
+ if($("chats")?.classList.contains("active")&&typeof renderChats==="function")renderChats();
  refreshHeaderChatUnread(true);
 });
 function renderChatListLoading(percent,label){const box=$('kdsChatList');if(!box)return;const value=Math.max(0,Math.min(100,Number(percent)||0));box.innerHTML=`<div class="kds-chat-progress-card" role="status" aria-live="polite"><span class="kds-chat-progress-orb"></span><b>${esc(label||'Загружаем переписки…')}</b><small>Этап загрузки · ${value}%</small><span class="kds-chat-progress-track"><i style="width:${value}%"></i></span></div>`;}
