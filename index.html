@@ -2902,45 +2902,33 @@ function kdsHandleRealtimeNotification(row){
  state.unread_count=Number(state.unread_count||0)+1;updateNotificationBadge();
  if($("notifications")?.classList.contains("active"))renderNotifications();
 }
-let kdsNotificationRealtimeRetryTimer=0;
 async function kdsStartNotificationRealtime(){
  const token=window.__kdsAuthSession?.access_token,userId=state.user?.id;
- if(!token||!userId||!window.supabase?.createClient){
-  if(kdsNotificationRealtimeChannel&&kdsNotificationRealtimeClient){try{await kdsNotificationRealtimeClient.removeChannel(kdsNotificationRealtimeChannel);}catch(_){}}
-  kdsNotificationRealtimeChannel=null;kdsNotificationRealtimeClient=null;kdsNotificationRealtimeKey="";window.kdsNotificationRealtimeConnected=false;return;
- }
- const key=String(userId)+":"+String(token.slice(-12));
- if(kdsNotificationRealtimeKey===key&&kdsNotificationRealtimeChannel)return;
+ if(!token||!userId||!window.supabase?.createClient){if(kdsNotificationRealtimeChannel&&kdsNotificationRealtimeClient){try{await kdsNotificationRealtimeClient.removeChannel(kdsNotificationRealtimeChannel);}catch(_){}}kdsNotificationRealtimeChannel=null;kdsNotificationRealtimeClient=null;kdsNotificationRealtimeKey="";window.kdsNotificationRealtimeConnected=false;return;}
+ const key=String(userId)+":"+String(token.slice(-12));if(kdsNotificationRealtimeKey===key&&kdsNotificationRealtimeChannel)return;
  try{
   if(kdsNotificationRealtimeChannel&&kdsNotificationRealtimeClient)await kdsNotificationRealtimeClient.removeChannel(kdsNotificationRealtimeChannel);
-  kdsNotificationRealtimeChannel=null;
   kdsNotificationRealtimeClient=window.supabase.createClient("https://yyqryyhrxnscvtyfcoqt.supabase.co","sb_publishable_CoMVy5ujMwXQIIGoq0jYUw_xnzweWvi",{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   kdsNotificationRealtimeClient.realtime.setAuth(token);
   kdsNotificationRealtimeKey=key;
   kdsNotificationRealtimeChannel=kdsNotificationRealtimeClient.channel("kds-notifications-"+userId)
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"kds_notifications",filter:"user_id=eq."+userId},payload=>kdsHandleRealtimeNotification(payload.new))
-   .subscribe(status=>{
-    const connected=status==="SUBSCRIBED";
-    window.kdsNotificationRealtimeConnected=connected;
-    if(connected){
-     if(typeof refreshHeaderChatUnread==="function")refreshHeaderChatUnread();
-    }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
-     kdsNotificationRealtimeKey="";
-     if(kdsNotificationRealtimeRetryTimer)clearTimeout(kdsNotificationRealtimeRetryTimer);
-     kdsNotificationRealtimeRetryTimer=setTimeout(()=>{kdsNotificationRealtimeRetryTimer=0;kdsStartNotificationRealtime();},2000);
+   .on("postgres_changes",{event:"INSERT",schema:"public",table:"kds_marketplace_messages"},payload=>{
+    const message=payload?.new;
+    if(!message?.id||String(message.sender_id)===String(userId))return;
+    // RLS restricts message events to authenticated order participants.
+    if(typeof refreshHeaderChatUnread==="function")refreshHeaderChatUnread();
+    if(typeof loadOrders==="function")loadOrders(true).catch(error=>console.warn("KADZI realtime message order refresh:",error?.message||error));
+    const active=m.chatGroup;
+    if(active?.orders?.some(order=>String(order.id)===String(message.order_id))&&$("kdsChatRoom")?.classList.contains("show")){
+     refreshChatMessages(active.id,true,false);
+    }else if(typeof renderChats==="function"&&$("chats")?.classList.contains("active")){
+     renderChats();
     }
-   });
- }catch(error){
-  window.kdsNotificationRealtimeConnected=false;kdsNotificationRealtimeKey="";
-  console.warn("KADZI notification realtime unavailable:",error?.message||error);
-  if(kdsNotificationRealtimeRetryTimer)clearTimeout(kdsNotificationRealtimeRetryTimer);
-  kdsNotificationRealtimeRetryTimer=setTimeout(()=>{kdsNotificationRealtimeRetryTimer=0;kdsStartNotificationRealtime();},4000);
- }
+   })
+   .subscribe(status=>{window.kdsNotificationRealtimeConnected=status==="SUBSCRIBED";});
+ }catch(error){window.kdsNotificationRealtimeConnected=false;kdsNotificationRealtimeKey="";console.warn("KADZI notification realtime unavailable:",error?.message||error);}
 }
-window.addEventListener("online",()=>kdsStartNotificationRealtime());
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)kdsStartNotificationRealtime();});
-setInterval(()=>{if(!document.hidden&&!window.kdsNotificationRealtimeConnected)kdsStartNotificationRealtime();},10000);
-
 let storeOrdersLoaded=false,storeOrdersPromise=null,storeOrdersLoadedAt=0;
 let notificationOffset=0,notificationHasMore=true,notificationLoading=false,notificationsLoaded=false,selectedCertificatePlanId="";
 let selectedGame="Все игры",selectedSub="Все",selectedSubcategory="Все",selectedPlatform="Все",activeProduct=null;
